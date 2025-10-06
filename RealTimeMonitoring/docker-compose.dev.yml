@@ -58,7 +58,5 @@ services:
       - /app/node_modules
     tty: true # enables terminal support
     stdin_open: true # keeps stdin open for input
-    depends_on:
-      - backend
     networks:
       - realtimemonitoring-net

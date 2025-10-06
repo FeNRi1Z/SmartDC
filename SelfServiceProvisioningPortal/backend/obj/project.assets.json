@@ -447,19 +447,19 @@
     ]
   },
   "packageFolders": {
-    "/Users/dewphakawat/.nuget/packages/": {}
+    "/root/.nuget/packages/": {}
   },
   "project": {
     "version": "1.0.0",
     "restore": {
-      "projectUniqueName": "/Users/dewphakawat/dev/CPE/WIL-Project/SmartDC/SelfServiceProvisioningPortal/backend/backend.csproj",
+      "projectUniqueName": "/app/backend.csproj",
       "projectName": "backend",
-      "projectPath": "/Users/dewphakawat/dev/CPE/WIL-Project/SmartDC/SelfServiceProvisioningPortal/backend/backend.csproj",
-      "packagesPath": "/Users/dewphakawat/.nuget/packages/",
-      "outputPath": "/Users/dewphakawat/dev/CPE/WIL-Project/SmartDC/SelfServiceProvisioningPortal/backend/obj/",
+      "projectPath": "/app/backend.csproj",
+      "packagesPath": "/root/.nuget/packages/",
+      "outputPath": "/app/obj/",
       "projectStyle": "PackageReference",
       "configFilePaths": [
-        "/Users/dewphakawat/.nuget/NuGet/NuGet.Config"
+        "/root/.nuget/NuGet/NuGet.Config"
       ],
       "originalTargetFrameworks": [
         "net8.0"
@@ -512,7 +512,7 @@
             "privateAssets": "all"
           }
         },
-        "runtimeIdentifierGraphPath": "/usr/local/share/dotnet/sdk/8.0.411/PortableRuntimeIdentifierGraph.json"
+        "runtimeIdentifierGraphPath": "/usr/share/dotnet/sdk/8.0.414/PortableRuntimeIdentifierGraph.json"
       }
     }
   }

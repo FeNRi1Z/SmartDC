@@ -1,0 +1,43 @@
+# ===========================
+# Backend Docker Ignore
+# ===========================
+
+# Build outputs
+bin/
+obj/
+out/
+publish/
+debug/
+.vs/
+
+# User-specific
+*.user
+*.suo
+
+# OS / Editor
+.DS_Store
+Thumbs.db
+.vscode/
+.idea/
+
+# Git
+.git/
+.gitignore
+
+# Docker files themselves
+Dockerfile*
+docker-compose*.yml
+
+# Environment & Secrets
+.env
+.env.*
+secrets.json
+
+# Logs
+*.log
+logs/
+
+# Temporary files
+*.tmp
+*.bak
+*.old

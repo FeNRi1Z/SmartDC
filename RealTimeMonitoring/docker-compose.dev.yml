@@ -1,0 +1,64 @@
+# ==========================
+# Development docker-compose
+# ==========================
+
+name: RealTimeMonitoring
+
+volumes:
+  postgres_data:
+  
+networks:
+  realtimemonitoring-net:
+    driver: bridge
+
+services:
+  db:
+    image: postgres
+    container_name: database-dev
+    restart: unless-stopped
+    environment:
+      POSTGRES_USER: user
+      POSTGRES_PASSWORD: password
+      POSTGRES_DB: smartDC_db
+    ports:
+      - "5432:5432"
+    volumes:
+      - postgres_data:/var/lib/postgresql/data
+    networks:
+      - realtimemonitoring-net
+
+  backend:
+    build:
+      context: ./backend
+      dockerfile: Dockerfile.dev
+    container_name: backend-dev
+    ports:
+      - "5181:5181"
+      - "9229:9229"
+    environment:
+      - ASPNETCORE_ENVIRONMENT=Development
+    volumes:
+      - ./backend:/app
+      - ~/.nuget/packages:/root/.nuget/packages:ro
+    networks:
+      - realtimemonitoring-net
+
+  frontend:
+    build:
+      context: ./frontend
+      dockerfile: Dockerfile.dev
+    container_name: frontend-dev
+    ports:
+      - "5173:5173"
+    environment:
+      - NODE_ENV=development
+      - VITE_API_BASE_URL=http://backend:5181
+    volumes:
+      - ./frontend:/app
+      - /app/node_modules
+    tty: true # enables terminal support
+    stdin_open: true # keeps stdin open for input
+    depends_on:
+      - backend
+    networks:
+      - realtimemonitoring-net

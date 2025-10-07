@@ -7,7 +7,7 @@ name: RealTimeMonitoring
 volumes:
   postgres_data:
   nuget_cache:
-  
+
 networks:
   realtimemonitoring-net:
     driver: bridge
@@ -35,9 +35,11 @@ services:
     container_name: realtimemonitoring-backend-dev
     ports:
       - "5181:5181"
-      - "9229:9229"
     environment:
       - ASPNETCORE_ENVIRONMENT=Development
+      - DOTNET_USE_POLLING_FILE_WATCHER=true
+      - DOTNET_WATCH_RESTART_ON_RUDE_EDIT=false
+      - DOTNET_STARTUP_HOOKS=
     volumes:
       - ./backend:/app
       - nuget_cache:/root/.nuget/packages

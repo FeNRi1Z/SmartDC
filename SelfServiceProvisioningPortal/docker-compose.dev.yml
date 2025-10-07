@@ -35,7 +35,6 @@ services:
     container_name: selfserviceprovisioningportal-backend-dev
     ports:
       - "5181:5181"
-      - "9229:9229"
     environment:
       - ASPNETCORE_ENVIRONMENT=Development
     volumes:

@@ -1,8 +1,9 @@
-# ======================
-# Development Dockerfile
-# ======================
+# ==============================
+# Backend Development Dockerfile
+# ==============================
 
 FROM mcr.microsoft.com/dotnet/sdk:8.0 AS dev
+
 WORKDIR /app
 EXPOSE 5181
 EXPOSE 9229

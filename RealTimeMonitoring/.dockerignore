@@ -1,0 +1,64 @@
+# ==============================
+# Root .dockerignore for SmartDC
+# ==============================
+
+# --- OS / Editor ---
+.DS_Store
+Thumbs.db
+.vscode/
+.idea/
+*.log
+*.tmp
+
+# --- Git ---
+.git/
+.gitignore
+.gitattributes
+
+# --- Node / Frontend ---
+frontend/node_modules/
+frontend/dist/
+frontend/.pnpm-store/
+frontend/.vite/
+frontend/.cache/
+frontend/.output/
+
+# --- .NET / Backend ---
+backend/bin/
+backend/obj/
+backend/.vs/
+backend/*.user
+backend/*.suo
+
+# --- Database / Volumes ---
+postgres_data/
+pgdata/
+*.sql~
+*.db
+*.sqlite
+
+# --- Docker files themselves ---
+Dockerfile*
+docker-compose*.yml
+
+# --- Environment & Secrets ---
+.env
+.env.*
+secrets.json
+
+# --- Temp / Backup files ---
+*.swp
+*.bak
+*.tmp
+*.old
+*.pid
+
+# --- Build artifacts ---
+**/publish/
+**/out/
+**/coverage/
+
+# --- Exclude unnecessary top-level dirs (if exist) ---
+logs/
+tests/
+media/

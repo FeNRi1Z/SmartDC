@@ -1,0 +1,49 @@
+# ============================================
+# ⚙️ SmartDC - Cross Platform Line Ending Rules
+# ============================================
+
+# Normalize all text files to LF (for mac, linux, docker compatibility)
+* text=auto eol=lf
+
+# Common source code
+*.cs text eol=lf
+*.json text eol=lf
+*.yml text eol=lf
+*.yaml text eol=lf
+*.xml text eol=lf
+*.config text eol=lf
+
+# Web frontend files
+*.js text eol=lf
+*.ts text eol=lf
+*.vue text eol=lf
+*.html text eol=lf
+*.css text eol=lf
+*.scss text eol=lf
+*.env text eol=lf
+
+# Shell / Docker
+*.sh text eol=lf
+*.Dockerfile text eol=lf
+*.dockerignore text eol=lf
+
+# Solution / Project files
+*.sln text eol=lf
+*.csproj text eol=lf
+*.props text eol=lf
+*.targets text eol=lf
+
+# Binary / assets
+*.png binary
+*.jpg binary
+*.jpeg binary
+*.gif binary
+*.ico binary
+*.pdf binary
+*.zip binary
+*.exe binary
+*.dll binary
+
+# Merge-friendly lockfiles
+pnpm-lock.yaml merge=union
+package-lock.json merge=union

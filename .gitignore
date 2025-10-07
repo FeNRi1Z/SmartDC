@@ -1,0 +1,59 @@
+# ============================================
+# 🧠 SmartDC - Global .gitignore
+# ============================================
+
+# --- OS / Editor ---
+.DS_Store
+Thumbs.db
+.vscode/
+.idea/
+*.log
+
+# --- .NET Backend ---
+**/bin/
+**/obj/
+**/out/
+**/publish/
+**/.vs/
+*.user
+*.suo
+
+# --- Frontend Node ---
+**/node_modules/
+**/dist/
+**/.vite/
+**/.pnpm-store/
+**/.cache/
+
+# --- Docker ---
+Dockerfile*
+docker-compose*.yml
+**/docker-compose.override.yml
+**/docker-compose.prod.yml
+**/docker-compose.local.yml
+
+# --- Environment / Secrets ---
+.env
+.env.*
+secrets.json
+appsettings.Development.json
+appsettings.Local.json
+
+# --- Database ---
+postgres_data/
+pgdata/
+*.sql~
+*.db
+*.sqlite
+
+# --- Misc / Temp ---
+*.tmp
+*.bak
+*.old
+*.pid
+*.swp
+*.log
+
+# --- Coverage / Test ---
+TestResults/
+coverage/

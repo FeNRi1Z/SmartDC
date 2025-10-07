@@ -30,10 +30,6 @@ Thumbs.db
 secrets.json
 appsettings.Development.json  # optional, ถ้ามีข้อมูลเฉพาะเครื่อง
 
-# Docker files (ไม่จำเป็นใน image)
-Dockerfile*
-docker-compose*.yml
-
 # Cache / NuGet
 # ไม่จำเป็นต้อง ignore ~/.nuget/packages เพราะอยู่นอก project
 *.nupkg

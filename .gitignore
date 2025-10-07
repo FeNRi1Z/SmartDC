@@ -31,6 +31,9 @@ docker-compose*.yml
 **/docker-compose.override.yml
 **/docker-compose.prod.yml
 **/docker-compose.local.yml
+# ✅ Allow dev Dockerfiles and dev compose
+!**/Dockerfile.dev
+!**/docker-compose.dev.yml
 
 # --- Environment / Secrets ---
 .env

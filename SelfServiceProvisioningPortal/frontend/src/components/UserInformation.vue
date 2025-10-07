@@ -1,0 +1,126 @@
+<template>
+  
+  <el-form
+    :model="formData"
+    label-width="950px"
+    :inline="true"
+    label-position="top"
+  >
+  <h1>User Information</h1>
+    <el-form-item label="First Name" label-position="top">
+      <el-input v-model="formData.firstName" type="text"></el-input>
+    </el-form-item>
+    <el-form-item label="Last Name" label-position="top">
+      <el-input v-model="formData.lastName" type="text"></el-input>
+    </el-form-item>
+    <el-form-item label="Phone Number" label-position="top">
+      <el-input v-model="formData.phoneNumber" type="tel"></el-input>
+    </el-form-item>
+    <el-form-item label="Email" label-position="top">
+      <el-input v-model="formData.email" type="email"></el-input>
+    </el-form-item>
+    <el-form-item label="Address" label-position="top">
+      <el-input v-model="formData.address"></el-input>
+    </el-form-item>
+    <el-form-item label="Postal Code" label-position="top">
+      <el-input v-model="formData.postalCode"></el-input>
+    </el-form-item>
+    <el-form-item class="actions">
+      <el-button @click="Cancel" type="danger" class="cancel">Cancel</el-button>
+      <el-button type="primary" @click="Save" class="save">Save</el-button>
+    </el-form-item>
+  </el-form>
+</template>
+
+<script>
+import { onUpdated } from "vue";
+export default {
+  name: "UserInformation",
+  data() {
+    return {
+      formData: {
+        firstName: "",
+        lastName: "",
+        phoneNumber: "",
+        email: "",
+        address: "",
+        postalCode: "",
+      },
+      SaveData: {
+        firstName: "",
+        lastName: "",
+        phoneNumber: "",
+        email: "",
+        address: "",
+        postalCode: "",
+      },
+    };
+  },
+  methods: {
+    Save() {
+      this.SaveData = JSON.parse(JSON.stringify(this.formData));
+      alert("Changes Saved");
+    },
+    Cancel() {
+      this.formData = JSON.parse(JSON.stringify(this.SaveData));
+      alert("Changes Discarded");
+    },
+  },
+};
+</script>
+
+<style scoped>
+h1{
+    width: 950px;
+    font-size: 52px;
+    font-weight: bold;
+  color: var(--foundationprimarynormal);
+  font-family: "Inter", Helvetica;
+}
+
+
+:deep(.el-form-item__label) {
+  font-size: 24px;
+  color: var(--foundationprimarydark-hover);
+  font-family: "Inter", Helvetica;
+}
+.el-form {
+  color: var(--foundationprimarydark-hover);
+  font-family: "Inter", Helvetica;
+  justify-content: center;
+  width: 900px;
+  margin-left: auto;
+  margin-right: auto;
+  margin-top: 5%;
+}
+.el-form-item {
+  margin-top: 5%;
+  width: 400px;
+  height: 50px;
+}
+.el-input {
+  margin-top: 2%;
+  height: 50px;
+  font-size: 18px;
+}
+.actions {
+  margin-left: 77%;
+}
+.cancel {
+  background-color: var(--foundationseptenarynormal);
+  border-color: var(--foundationsecondarynormal);
+  color: var(--foundationsecondarynormal);
+}
+.cancel:hover {
+  background-color: white;
+  color: var(--foundationsecondarynormal);
+}
+.save {
+  background-color: var(--foundationsecondarynormal);
+  color: var(--foundationseptenarynormal);
+}
+.save:hover {
+  background-color: var(--foundationprimarynormal);
+  color: var(--foundationseptenarynormal);
+}
+</style>

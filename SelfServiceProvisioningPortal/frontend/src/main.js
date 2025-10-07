@@ -1,5 +1,33 @@
 import { createApp } from 'vue'
 import './style.css'
+import { createRouter, createWebHistory } from 'vue-router';
+import ElementPlus from 'element-plus'
+import 'element-plus/dist/index.css'
 import App from './App.vue'
+import Homepage from './components/Homepage.vue'
+import Login from './components/Login.vue'
+import Dashboard from './components/Dashboard.vue'
+import UserInformation from './components/UserInformation.vue'
+import ManageAlert from './components/ManageAlert.vue';
+import Events from './components/Events.vue';
+import ColocationRack from './components/ColocationRack.vue';
+import ColocationPackage from './components/ColocationPackage.vue';
 
-createApp(App).mount('#app')
+const app = createApp(App)
+const router = createRouter({
+    history: createWebHistory(),
+    routes: [
+        {path: '/', component: Homepage},
+        {path: '/Login',component: Login},
+        {path: '/Dashboard',component: Dashboard},
+        {path: '/UserInformation',component: UserInformation},
+        {path: '/ManageAlert', component: ManageAlert},
+        {path: '/Events',component: Events},
+        {path: '/Management/Colocation', component: ColocationRack},
+        {path: '/Management/Colocation/:id',name: 'ColocationPackage', component: ColocationPackage, props:true}
+    ]
+})
+
+app.use(router)
+app.use(ElementPlus)
+app.mount('#app')

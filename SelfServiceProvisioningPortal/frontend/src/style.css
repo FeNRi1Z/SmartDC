@@ -1,79 +1,62 @@
 :root {
-  font-family: system-ui, Avenir, Helvetica, Arial, sans-serif;
-  line-height: 1.5;
-  font-weight: 400;
-
-  color-scheme: light dark;
-  color: rgba(255, 255, 255, 0.87);
-  background-color: #242424;
-
-  font-synthesis: none;
-  text-rendering: optimizeLegibility;
-  -webkit-font-smoothing: antialiased;
-  -moz-osx-font-smoothing: grayscale;
-}
-
-a {
-  font-weight: 500;
-  color: #646cff;
-  text-decoration: inherit;
-}
-a:hover {
-  color: #535bf2;
-}
-
-body {
-  margin: 0;
-  display: flex;
-  place-items: center;
-  min-width: 320px;
-  min-height: 100vh;
-}
-
-h1 {
-  font-size: 3.2em;
-  line-height: 1.1;
-}
-
-button {
-  border-radius: 8px;
-  border: 1px solid transparent;
-  padding: 0.6em 1.2em;
-  font-size: 1em;
-  font-weight: 500;
-  font-family: inherit;
-  background-color: #1a1a1a;
-  cursor: pointer;
-  transition: border-color 0.25s;
-}
-button:hover {
-  border-color: #646cff;
-}
-button:focus,
-button:focus-visible {
-  outline: 4px auto -webkit-focus-ring-color;
-}
-
-.card {
-  padding: 2em;
-}
-
-#app {
-  max-width: 1280px;
-  margin: 0 auto;
-  padding: 2rem;
-  text-align: center;
-}
-
-@media (prefers-color-scheme: light) {
-  :root {
-    color: #213547;
-    background-color: #ffffff;
-  }
-  a:hover {
-    color: #747bff;
-  }
-  button {
-    background-color: #f9f9f9;
-  }
+  --foundation-accentdark: rgba(103, 130, 166, 1);
+  --foundation-accentdark-active: rgba(62, 78, 99, 1);
+  --foundation-accentdark-hover: rgba(82, 104, 133, 1);
+  --foundation-accentdarker: rgba(48, 61, 77, 1);
+  --foundation-accentlight: rgba(243, 247, 252, 1);
+  --foundation-accentlight-active: rgba(218, 230, 244, 1);
+  --foundation-accentlight-hover: rgba(237, 243, 250, 1);
+  --foundation-accentnormal: rgba(137, 173, 221, 1);
+  --foundation-accentnormal-active: rgba(110, 138, 177, 1);
+  --foundation-accentnormal-hover: rgba(123, 156, 199, 1);
+  --foundation-primarydark: rgba(41, 66, 100, 1);
+  --foundation-primarydarker: rgba(19, 31, 47, 1);
+  --foundation-primarylight: rgba(235, 238, 243, 1);
+  --foundation-primarylight-active: rgba(193, 203, 217, 1);
+  --foundation-primarylight-hover: rgba(225, 230, 237, 1);
+  --foundation-primarynormal-hover: rgba(49, 79, 120, 1);
+  --foundation-quinarydark: rgba(131, 149, 176, 1);
+  --foundation-quinarydark-active: rgba(79, 90, 106, 1);
+  --foundation-quinarydark-hover: rgba(105, 119, 141, 1);
+  --foundation-quinarydarker: rgba(61, 70, 82, 1);
+  --foundation-quinarylight: rgba(247, 249, 253, 1);
+  --foundation-quinarylight-active: rgba(230, 238, 249, 1);
+  --foundation-quinarylight-hover: rgba(243, 247, 252, 1);
+  --foundation-quinarynormal: rgba(175, 199, 235, 1);
+  --foundation-quinarynormal-active: rgba(140, 159, 188, 1);
+  --foundation-quinarynormal-hover: rgba(158, 179, 212, 1);
+  --foundation-secondarydark: rgba(72, 107, 151, 1);
+  --foundation-secondarydark-active: rgba(43, 64, 90, 1);
+  --foundation-secondarydark-hover: rgba(58, 85, 121, 1);
+  --foundation-secondarydarker: rgba(34, 50, 70, 1);
+  --foundation-secondarylight: rgba(239, 244, 250, 1);
+  --foundation-secondarylight-active: rgba(206, 220, 238, 1);
+  --foundation-secondarylight-hover: rgba(231, 238, 247, 1);
+  --foundation-secondarynormal-active: rgba(77, 114, 161, 1);
+  --foundation-secondarynormal-hover: rgba(86, 128, 181, 1);
+  --foundation-senarydark: rgba(157, 167, 177, 1);
+  --foundation-senarydark-active: rgba(94, 100, 106, 1);
+  --foundation-senarydark-hover: rgba(125, 134, 142, 1);
+  --foundation-senarydarker: rgba(73, 78, 83, 1);
+  --foundation-senarylight: rgba(250, 252, 253, 1);
+  --foundation-senarylight-active: rgba(241, 245, 249, 1);
+  --foundation-senarylight-hover: rgba(248, 250, 252, 1);
+  --foundation-senarynormal: rgba(209, 223, 236, 1);
+  --foundation-senarynormal-active: rgba(167, 178, 189, 1);
+  --foundation-senarynormal-hover: rgba(188, 201, 212, 1);
+  --foundation-septenarydark: rgba(178, 182, 186, 1);
+  --foundation-septenarydark-active: rgba(107, 109, 112, 1);
+  --foundation-septenarydark-hover: rgba(142, 145, 149, 1);
+  --foundation-septenarydarker: rgba(83, 85, 87, 1);
+  --foundation-septenarylight: rgba(253, 254, 254, 1);
+  --foundation-septenarylight-active: rgba(249, 251, 253, 1);
+  --foundation-septenarylight-hover: rgba(252, 253, 254, 1);
+  --foundation-septenarynormal-active: rgba(190, 194, 198, 1);
+  --foundation-septenarynormal-hover: rgba(213, 218, 223, 1);
+  --foundationprimarydark-active: rgba(24, 40, 60, 1);
+  --foundationprimarydark-hover: rgba(32, 53, 80, 1);
+  --foundationprimarynormal: rgba(54, 88, 133, 1);
+  --foundationprimarynormal-active: rgba(43, 70, 106, 1);
+  --foundationsecondarynormal: rgba(96, 142, 201, 1);
+  --foundationseptenarynormal: rgba(237, 242, 248, 1);
 }

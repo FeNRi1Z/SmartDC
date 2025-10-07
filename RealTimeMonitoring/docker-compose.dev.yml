@@ -6,6 +6,7 @@ name: RealTimeMonitoring
 
 volumes:
   postgres_data:
+  nuget_cache:
   
 networks:
   realtimemonitoring-net:
@@ -39,7 +40,7 @@ services:
       - ASPNETCORE_ENVIRONMENT=Development
     volumes:
       - ./backend:/app
-      - ~/.nuget/packages:/root/.nuget/packages:ro
+      - nuget_cache:/root/.nuget/packages
     networks:
       - realtimemonitoring-net
 

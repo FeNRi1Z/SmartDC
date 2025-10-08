@@ -1,4 +1,5 @@
 <template>
+  <div>
   <h1>All Events</h1>
   <el-table :data="tableData" border style="width: 950px" :cellStyle="cellStyle" 
   :header-cell-style="{
@@ -10,6 +11,9 @@
     height: '80px'
   }"
   :row-style="{ height: '60px' }"
+  highlight-current-row
+  @current-change="handleCurrentChange"
+    :row-class-name="tableRowClassName"
   >
     <el-table-column prop="details" label="Details" width="440" />
     <el-table-column prop="date" label="Date" width="340" />
@@ -21,6 +25,7 @@
     background layout="prev, pager, next"
     :total="60"
   />
+  </div>
 </template>
 
 <script>
@@ -28,6 +33,7 @@ export default {
   name: "Events",
   data() {
     return {
+      currentRow: null,
       tableData: [
         {
           details: "Change Bandwidth to xx Mbps",
@@ -68,6 +74,12 @@ export default {
       }
       return {};
     },
+    handleCurrentChange(val) {
+      this.currentRow = val;
+    },
+    tableRowClassName({ row }) {
+      return row === this.currentRow ? "custom-current-row" : "";
+    },
   },
 };
 </script>
@@ -99,5 +111,8 @@ h1{
   display: flex;
   justify-content: flex-end;
 }
-
+.el-table .custom-current-row {
+  background-color: var(--foundation-quinarynormal) !important;
+  color: white; /* สีตัวหนังสือ */
+}
 </style>

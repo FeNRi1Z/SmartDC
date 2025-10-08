@@ -14,7 +14,7 @@
         >
         </el-option>
       </el-select>
-      <el-button type="primary" class="save-button" @click="saveChanges"
+      <el-button type="primary" class="save-button" @click="dialogVisible = true"
         >Save</el-button
       >
     </el-form-item>
@@ -28,10 +28,24 @@
         >Add</el-button
       >
     </el-form-item>
+
+<el-dialog v-model="dialogVisible" title="Confirmation" width="500" draggable>
+    <span>Do you sure to change email to receive notifications?</span>
+    <template #footer>
+      <div class="dialog-footer">
+        <el-button @click="dialogVisible = false">Cancel</el-button>
+        <el-button type="primary" @click="handleConfirm">
+          Confirm
+        </el-button>
+      </div>
+    </template>
+  </el-dialog>
+
   </el-form>
 </template>
 
 <script>
+import { ElNotification } from 'element-plus'
 export default {
   name: "ManageAlert",
   data() {
@@ -39,6 +53,7 @@ export default {
       emailSelect: "",
       options: [{ value: "ddd@gmail.com", label: "ddd@gmail.com" }],
       newEmail: "",
+      dialogVisible: false,
     };
   },
   methods: {
@@ -52,9 +67,15 @@ export default {
         this.newEmail = "";
       }
     },
-    saveChanges() {
-      alert("Changes Saved");
-    },
+    handleConfirm(){
+        this.dialogVisible = false;
+        ElNotification({
+        title: 'Success',
+        message: 'Your Email to receive notifications has been changed.',
+        type: 'success',
+      })
+  }
+    
   },
 };
 </script>

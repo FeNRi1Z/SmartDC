@@ -1,10 +1,11 @@
 <template>
+  <div>
   <h1>Colocation Management</h1>
   <p>Select rack and click next to edit your package</p>
   <el-table :data="tableRack" border style="width: 950px" :cellStyle="cellStyle" 
   :header-cell-style="{
     backgroundColor: 'var(--foundationprimarynormal)',
-    color: 'var(--foundationseptenarynormal)',
+    color: 'var(--foundation-septenarylight-hover)',
     fontWeight: 'bold',
     textAlign: 'left',
     fontSize: '24px',
@@ -20,6 +21,7 @@
     <el-table-column prop="current" label="Current" />
   </el-table>
   <el-button class="next-page" type="primary" @click="goToNextPage">Next</el-button>
+  </div>
 </template>
 
 <script>
@@ -83,6 +85,14 @@ export default {
   color: var(--foundationprimarydark-hover);
   font-family: "Inter", Helvetica;
 }
+:deep(.el-table--border) {
+  border: 1px solid var(--foundation-accentnormal);
+}
+:deep(.el-table--border th.el-table__cell),
+:deep(.el-table--border td.el-table__cell) {
+  border-right: 1px solid var(--foundation-accentnormal);
+  border-bottom: 1px solid var(--foundation-accentnormal);
+}
 h1{
   width: 950px;
   margin-left: auto;
@@ -107,9 +117,13 @@ p{
     width: 80px;
     height: 40px;
     background-color: var(--foundationsecondarynormal);
-    color: var(--foundationseptenarynormal);
+    color: var(--foundation-septenarylight-hover);
     margin-left: 73%;
-    margin-top: 5%;
+    margin-top: 3%;
+}
+.next-page:hover{
+  background-color: var(--foundationprimarynormal);
+  color: var(--foundation-septenarylight-hover);
 }
 .el-table .custom-current-row {
   background-color: var(--foundation-quinarynormal) !important;

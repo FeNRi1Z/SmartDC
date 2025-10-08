@@ -12,7 +12,8 @@ import ManageAlert from './components/ManageAlert.vue';
 import Events from './components/Events.vue';
 import ColocationRack from './components/ColocationRack.vue';
 import ColocationPackage from './components/ColocationPackage.vue';
-
+import BandwidthRack from './components/BandwidthRack.vue';
+import BandwidthPackage from './components/BandwidthPackage.vue';
 const app = createApp(App)
 const router = createRouter({
     history: createWebHistory(),
@@ -24,7 +25,9 @@ const router = createRouter({
         {path: '/ManageAlert', component: ManageAlert},
         {path: '/Events',component: Events},
         {path: '/Management/Colocation', component: ColocationRack},
-        {path: '/Management/Colocation/:id',name: 'ColocationPackage', component: ColocationPackage, props:true}
+        {path: '/Management/Colocation/:id',name: 'ColocationPackage', component: ColocationPackage, props:true},
+        {path: '/Management/Bandwidth', component: BandwidthRack},
+        {path: '/Management/Bandwidth/:id',name: 'BandwidthPackage', component: BandwidthPackage, props:true}
     ]
 })
 

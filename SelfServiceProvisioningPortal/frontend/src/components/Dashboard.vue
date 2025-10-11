@@ -1,32 +1,34 @@
 <template>
   <div class="dashboard-container">
     <h1>Dashboard</h1>
-    <div class="main-content">
+    <div class="top-content">
       <div class="service-overview">
         <p>Service Overview</p>
-        <el-table
-          :data="tableRack"
-          border
-          style="width: 650px"
-          :cellStyle="cellStyle"
-          :header-cell-style="{
-            backgroundColor: 'var(--foundationprimarynormal)',
-            color: 'var(--foundation-septenarylight-hover)',
-            fontWeight: 'bold',
-            textAlign: 'left',
-            fontSize: '20px',
-            height: '80px',
-          }"
-          :row-style="{ height: '40px' }"
-          highlight-current-row
-          @current-change="handleCurrentChange"
-          :row-class-name="tableRowClassName"
-        >
-          <el-table-column prop="rack" label="Rack" width="100" />
-          <el-table-column prop="location" label="Location" width="170" />
-          <el-table-column prop="bandwidth" label="Bandwidth" width="180" />
-          <el-table-column prop="current" label="Current Draw Cap" />
-        </el-table>
+        <el-scrollbar height="162px">
+          <el-table
+            :data="tableRack"
+            border
+            style="width: 650px"
+            :cellStyle="cellStyle"
+            :header-cell-style="{
+              backgroundColor: 'var(--foundationprimarynormal)',
+              color: 'var(--foundation-septenarylight-hover)',
+              fontWeight: 'bold',
+              textAlign: 'left',
+              fontSize: '20px',
+              height: '80px',
+            }"
+            :row-style="{ height: '40px' }"
+            highlight-current-row
+            @current-change="handleCurrentChange"
+            :row-class-name="tableRowClassName"
+          >
+            <el-table-column prop="rack" label="Rack" width="100" />
+            <el-table-column prop="location" label="Location" width="170" />
+            <el-table-column prop="bandwidth" label="Bandwidth" width="180" />
+            <el-table-column prop="current" label="Current Draw Cap" />
+          </el-table>
+        </el-scrollbar>
       </div>
       <div class="billing">
         <p>Billing</p>
@@ -35,6 +37,54 @@
           <p>XX.XX</p>
           <p>due: 15/12/2025</p>
         </el-card>
+      </div>
+    </div>
+    <div class="bottom-content">
+      <div class="service-overview">
+        <p>All Events</p>
+        <el-scrollbar height="312px">
+          <el-table
+            :data="tableEvents"
+            border
+            style="width: 520px"
+            :cellStyle="cellStyle"
+            :header-cell-style="{
+              backgroundColor: 'var(--foundationprimarynormal)',
+              color: 'var(--foundation-septenarylight-hover)',
+              fontWeight: 'bold',
+              textAlign: 'left',
+              fontSize: '20px',
+              height: '80px',
+            }"
+            :row-style="{ height: '40px' }"
+            highlight-current-row
+            @current-change="handleCurrentChange"
+            :row-class-name="tableRowClassName"
+          >
+            <el-table-column prop="recent" label="Recent Events" width="350" />
+            <el-table-column prop="status" label="Status"  align="center" class-name="status-column-center">
+              <template #default="scope">
+                <el-tag
+                  :type="getStatusType(scope.row.status)"
+                  disable-transitions
+                >
+                  {{ scope.row.status }}
+                </el-tag>
+              </template>
+            </el-table-column>
+          </el-table>
+        </el-scrollbar>
+      </div>
+      <div class="usage-monitoring">
+        <p class="usage-header">Usage Monitoring</p>
+        <div class="graph-all">
+          <div class="graph-current">
+            <p>Current Usage</p>
+          </div>
+          <div class="graph-bandwidth">
+            <p>Bandwidth Usage</p>
+          </div>
+        </div>
       </div>
     </div>
   </div>
@@ -78,7 +128,50 @@ export default {
           current: "xx.xx KVA",
         },
       ],
+      tableEvents: [
+        {
+          recent: "Change Bandwidth to xx Mbps",
+          status: "Pending",
+        },
+        {
+          recent: "Change Current Draw Cap to xx KVA",
+          status: "In Progress",
+        },
+        {
+          recent: "Change Current Draw Cap to xx KVA",
+          status: "Not Approved",
+        },
+        {
+          recent: "Change Bandwidth to xx Gbps",
+          status: "Success",
+        },
+        {
+          recent: "Change Bandwidth to xx Gbps",
+          status: "Unsuccess",
+        },
+      ],
     };
+  },
+  computed:{
+    getStatusType(){
+      return (status) =>{
+        if (status === "Pending"){
+          return "primary"
+        }
+        else if (status === "In Progress"){
+          return "info"
+        }
+        else if (status === "Not Approved"){
+          return "warning"
+        }
+        else if (status === "Success"){
+          return "success"
+        }
+        else if (status === "Unsuccess"){
+          return "danger"
+        }
+      }
+    }
   },
   methods: {
     handleCurrentChange(val) {
@@ -104,9 +197,9 @@ export default {
   margin-right: auto;
   font-family: "Inter", Helvetica, sans-serif;
 }
-.main-content {
+.top-content {
   display: flex;
-  gap: 30px; /* Adjust the gap between table and card */
+  gap: 140px; /* Adjust the gap between table and card */
   align-items: flex-start; /* Aligns items to the top */
 }
 .billing {
@@ -128,6 +221,11 @@ export default {
   border-right: 1px solid var(--foundation-accentnormal);
   border-bottom: 1px solid var(--foundation-accentnormal);
 }
+.el-card{
+  width: 250px;
+  height: 170px;
+  text-align: left;
+}
 h1 {
   color: var(--foundationprimarynormal);
   font-size: 70px;
@@ -142,5 +240,48 @@ p {
 .el-table .custom-current-row {
   background-color: var(--foundation-quinarynormal) !important;
   color: white; /* สีตัวหนังสือ */
+}
+.el-tag{
+  font-size: 20px;
+  height: 35px;
+  border-radius: 20px;
+  background-color: white;
+  border: 1px solid var(--foundation-accentnormal);
+  color: var(--foundationprimarydark-hover);
+}
+.el-tag--info {
+  background-color: var(--foundation-quinarynormal);
+
+}
+.el-tag--success{
+  background-color: var(--foundationsecondarynormal);
+  color: var(--foundation-senarylight-hover);
+}
+.el-tag--warning{
+  background-color: var(--foundation-senarynormal);
+
+}
+.el-tag--danger{
+  background-color: red;
+  color: var(--foundation-senarylight-hover);
+
+}
+:deep(.el-table th.status-column-center .cell) {
+  text-align: center !important;
+}
+.bottom-content,.graph-all {
+  display: flex;
+  gap: 30px; /* Adjust the gap between table and card */
+  align-items: flex-start; /* Aligns items to the top */
+}
+.usage-monitoring {
+
+  width: 400px;
+  margin-left: auto;
+  margin-right: auto;
+}
+.usage-header{
+  width: 400px;
+  text-align: center;
 }
 </style>

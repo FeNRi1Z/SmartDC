@@ -29,11 +29,25 @@
       <el-button @click="Cancel" type="danger" class="cancel">Cancel</el-button>
       <el-button type="primary" @click="Save" class="save">Save</el-button>
     </el-form-item>
+
+    <el-dialog v-model="dialogVisible" title="Confirmation" width="500" draggable>
+    <span>Do you sure to change your information?</span>
+    <template #footer>
+      <div class="dialog-footer">
+        <el-button @click="dialogVisible = false">Cancel</el-button>
+        <el-button type="primary" @click="handleConfirm">
+          Confirm
+        </el-button>
+      </div>
+    </template>
+  </el-dialog>
+
   </el-form>
 </template>
 
 <script>
-import { onUpdated } from "vue";
+import { ElNotification } from 'element-plus'
+
 export default {
   name: "UserInformation",
   data() {
@@ -54,17 +68,30 @@ export default {
         address: "",
         postalCode: "",
       },
+      dialogVisible: false,
     };
   },
   methods: {
     Save() {
       this.SaveData = JSON.parse(JSON.stringify(this.formData));
-      alert("Changes Saved");
+      this.dialogVisible = true;
     },
     Cancel() {
       this.formData = JSON.parse(JSON.stringify(this.SaveData));
-      alert("Changes Discarded");
+      ElNotification({
+        title: 'Error',
+        message: 'Your Changes have been discarded.',
+        type: 'error',
+      })
     },
+    handleConfirm(){
+        this.dialogVisible = false;
+        ElNotification({
+        title: 'Success',
+        message: 'Your User Information has been updated.',
+        type: 'success',
+      })
+  }
   },
 };
 </script>

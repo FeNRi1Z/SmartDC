@@ -28,11 +28,6 @@ Thumbs.db
 Dockerfile*
 docker-compose*.yml
 
-# Environment & Secrets
-.env
-.env.*
-secrets.json
-
 # Logs
 *.log
 logs/

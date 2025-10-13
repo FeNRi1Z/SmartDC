@@ -41,11 +41,6 @@ pgdata/
 Dockerfile*
 docker-compose*.yml
 
-# --- Environment & Secrets ---
-.env
-.env.*
-secrets.json
-
 # --- Temp / Backup files ---
 *.swp
 *.bak

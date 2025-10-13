@@ -133,15 +133,45 @@ p {
 }
 .confirm-button{
     font-size: 20px;
-    width: 80px;
+    width: 12%;
     height: 40px;
     background-color: var(--foundationsecondarynormal);
     color: var(--foundation-septenarylight-hover);
-    margin-left: 86%;
+    margin-left: 82%;
 
 }
 .confirm-button:hover{
   background-color: var(--foundationprimarynormal);
   color: var(--foundation-septenarylight-hover);
+}
+@media screen and (max-width: 760px){
+  h1{
+    font-size: 30px;
+    width: 90%
+  }
+  .current-draw-cap {
+  font-size: 20px;
+  }
+  .current-draw-cap, .current-package{
+    width: 90%;
+    font-size: 16px;
+  }
+  .select{
+    width: 100%;
+  }
+  .el-card{
+    width: clamp(25%,0.26vw, 27%);
+
+  }
+  p{
+    font-size: clamp(0.8rem, 1vw, 1.2rem);
+    width: 100%;
+  }
+  .card-container{
+    width: 90%;
+  }
+  .confirm-button{
+    font-size: 16px;
+  }
 }
 </style>

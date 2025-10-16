@@ -1,9 +1,11 @@
 <template>
+  <div>
+  <div class="desktop-view">
     <el-menu
       :default-active="$route.path"
       mode="horizontal"
       @select="handleSelect"
-      class="Navbar"
+      class="Navbar-desktop"
       background-color="var(--foundationprimarynormal)"
       text-color="var(--foundationseptenarynormal)"
       active-text-color="var(--foundation-quinarynormal)"
@@ -14,8 +16,12 @@
       <el-menu-item index="/Dashboard">Dashboard</el-menu-item>
       <el-sub-menu index="3">
         <template #title>Management</template>
-        <el-menu-item index="/Management/Colocation">Colocation</el-menu-item>
-        <el-menu-item index="/Management/Bandwidth">Bandwidth</el-menu-item>
+        <el-menu-item index="/Management/Colocation"><svg  class="menu-icon" xmlns="http://www.w3.org/2000/svg" width="24" height="24" viewBox="0 0 24 24">
+		<path fill="currentColor" d="M2 4.6v4.8c0 .9.5 1.6 1.2 1.6h17.7c.6 0 1.2-.7 1.2-1.6V4.6C22 3.7 21.5 3 20.8 3H3.2C2.5 3 2 3.7 2 4.6M10 8V6H9v2zM5 8h2V6H5zm15 1H4V5h16zM2 14.6v4.8c0 .9.5 1.6 1.2 1.6h17.7c.6 0 1.2-.7 1.2-1.6v-4.8c0-.9-.5-1.6-1.2-1.6H3.2c-.7 0-1.2.7-1.2 1.6m8 3.4v-2H9v2zm-5 0h2v-2H5zm15 1H4v-4h16z" />
+	</svg>Colocation</el-menu-item>
+        <el-menu-item index="/Management/Bandwidth"><svg class="menu-icon" xmlns="http://www.w3.org/2000/svg" width="24" height="24" viewBox="0 0 24 24">
+		<path fill="currentColor" d="M2 6a2 2 0 1 1 4 0v11a2 2 0 1 1-4 0zm16 0a2 2 0 1 1 4 0v11a2 2 0 1 1-4 0zm-1.5 0h-9v11h9z" />
+	</svg> Bandwidth</el-menu-item>
       </el-sub-menu>
       <el-menu-item index="/Events">Events</el-menu-item>
 
@@ -47,7 +53,7 @@
       :default-active="$route.path"
       mode="horizontal"
       @select="handleSelect"
-      class="Navbar"
+      class="Navbar-desktop"
       background-color="var(--foundationprimarynormal)"
       text-color="var(--foundationseptenarynormal)"
       active-text-color="var(--foundation-quinarynormal)"
@@ -59,7 +65,77 @@
         Login
       </el-button>
     </el-menu>
+    </div>
+    <!-- mobile view -->
+    <div class="mobile-view">
+    <el-menu
+      :default-active="$route.path"
+      mode="horizontal"
+      @select="handleSelect"
+      class="Navbar-mobile"
+      background-color="var(--foundationprimarynormal)"
+      text-color="var(--foundationseptenarynormal)"
+      active-text-color="var(--foundation-quinarynormal)"
+      :ellipsis="false"
+      v-if="isLoggedIn"
+    >
+      <el-menu-item index="/" class="home-menu-item">Home</el-menu-item>
+      
 
+      <el-sub-menu index="4">
+        <template #title
+          ><img
+            class="notification"
+            src="https://c.animaapp.com/zlQUN8r7/img/notifications.svg"
+        /></template>
+        <el-menu-item index="/Events/1">Event 1 In Progress</el-menu-item>
+        <el-menu-item index="/Events/2">Event 2 Success</el-menu-item>
+        <el-menu-item index="/Events/3">Event 3 Pending</el-menu-item>
+      </el-sub-menu>
+      <el-sub-menu index="5">
+        <template #title
+          ><svg xmlns="http://www.w3.org/2000/svg" width="30" height="25" viewBox="0 0 16 16">
+		<path fill="none" stroke="currentColor" stroke-linecap="round" stroke-linejoin="round" stroke-width="1.5" d="m2.75 12.25h10.5m-10.5-4h10.5m-10.5-4h10.5" />
+	</svg></template>
+        <el-menu-item index="/Dashboard">Dashboard</el-menu-item>
+      <el-sub-menu index="3">
+        <template #title>Management</template>
+        <el-menu-item index="/Management/Colocation"><svg  class="menu-icon" xmlns="http://www.w3.org/2000/svg" width="24" height="24" viewBox="0 0 24 24">
+		<path fill="currentColor" d="M2 4.6v4.8c0 .9.5 1.6 1.2 1.6h17.7c.6 0 1.2-.7 1.2-1.6V4.6C22 3.7 21.5 3 20.8 3H3.2C2.5 3 2 3.7 2 4.6M10 8V6H9v2zM5 8h2V6H5zm15 1H4V5h16zM2 14.6v4.8c0 .9.5 1.6 1.2 1.6h17.7c.6 0 1.2-.7 1.2-1.6v-4.8c0-.9-.5-1.6-1.2-1.6H3.2c-.7 0-1.2.7-1.2 1.6m8 3.4v-2H9v2zm-5 0h2v-2H5zm15 1H4v-4h16z" />
+	</svg>Colocation</el-menu-item>
+        <el-menu-item index="/Management/Bandwidth"><svg class="menu-icon" xmlns="http://www.w3.org/2000/svg" width="24" height="24" viewBox="0 0 24 24">
+		<path fill="currentColor" d="M2 6a2 2 0 1 1 4 0v11a2 2 0 1 1-4 0zm16 0a2 2 0 1 1 4 0v11a2 2 0 1 1-4 0zm-1.5 0h-9v11h9z" />
+	</svg> Bandwidth</el-menu-item>
+      </el-sub-menu>
+      <el-menu-item index="/Events">Events</el-menu-item>
+        <el-menu-item index="/UserInformation"
+          >Edit User Information</el-menu-item
+        >
+        <el-menu-item index="/ManageAlert">Manage Alert</el-menu-item>
+  
+        <el-menu-item index="/Login">Log Out</el-menu-item>
+      </el-sub-menu>
+    </el-menu>
+
+    <el-menu
+      :default-active="$route.path"
+      mode="horizontal"
+      @select="handleSelect"
+      class="Navbar-mobile"
+      background-color="var(--foundationprimarynormal)"
+      text-color="var(--foundationseptenarynormal)"
+      active-text-color="var(--foundation-quinarynormal)"
+      :ellipsis="false"
+      v-else
+    >
+      <el-menu-item index="/" class="home-menu-item">Home</el-menu-item>
+      <el-button tag="router-link" to="/Login" target="_blank">
+        Login
+      </el-button>
+    </el-menu>
+    </div>
+    
+  </div>
 </template>
 
 <script>
@@ -84,12 +160,14 @@ export default {
 </script>
 
 <style scoped>
-.Navbar {
+.Navbar-desktop {
   display: flex !important;
   align-items: center;
   height: 110px;
 }
-
+.Navbar-mobile{
+  display: none !important;
+}
 .el-menu-item,
 :deep(.el-sub-menu__title),
 .el-sub-menu > .el-menu-item {
@@ -97,6 +175,9 @@ export default {
   font-size: 20px;
   font-family: "Inter", Helvetica;
   font-weight: 200;
+}
+.menu-icon{
+  margin-right: 18px;
 }
 
 .el-button {
@@ -126,7 +207,7 @@ export default {
   height: 30px;
 }
 
-.Navbar .el-sub-menu:nth-last-child(2) {
+.Navbar-desktop .el-sub-menu:nth-last-child(2) {
   margin-left: auto;
 }
 
@@ -148,6 +229,7 @@ export default {
 
 /* เมนูย่อยข้างใน */
 .el-menu-item {
+  
   background-color: var(--foundationprimarynormal) !important;
 }
 
@@ -156,4 +238,38 @@ export default {
 .el-menu-item:focus {
   background-color: var(--foundationprimarynormal) !important;
 }
+@media screen and (max-width: 760px) {
+  .Navbar-desktop{
+    display: none !important;
+  }
+  .Navbar-mobile{
+    display: flex !important;
+    align-items: center;
+    height: 110px;
+    width: 100%;
+  }
+  .home-menu-item{
+    margin-right: 40%;
+  }
+  
+}
 </style>
+
+<style>
+.el-menu--popup {
+  background-color: var(--foundationseptenarynormal) !important;
+  color: var(--foundationprimarydarkhover) !important;
+}
+
+.el-menu--popup .el-menu-item {
+  background-color: var(--foundationseptenarynormal) !important;
+  color: var(--foundationprimarydarkhover) !important;
+}
+
+.el-menu--popup .el-menu-item:hover {
+  background-color: var(--foundationprimarynormal) !important;
+  color: var(--foundationseptenarynormal) !important;
+}
+
+</style>
+

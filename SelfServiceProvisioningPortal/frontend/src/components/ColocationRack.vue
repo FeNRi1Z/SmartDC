@@ -1,6 +1,6 @@
 <template>
   <div>
-    <h1>Colocation Management</h1>
+    <h1 class="title">Colocation Management</h1>
     <p class="detail-colocation">
       Select rack and click next to edit your package
     </p>
@@ -24,7 +24,8 @@
     >
       <el-table-column prop="name" label="Rack" />
       <el-table-column prop="location" label="Location"  />
-      <el-table-column prop="current" label="Current" />
+      <el-table-column prop="current" label="Current Package" />
+      <el-table-column prop="status" label="Status" />
     </el-table>
 
     <div class="mobile-view">
@@ -39,9 +40,11 @@
         <p class="location-package">{{ item.location }}</p>
       </el-card>
     </div>
+    <div class="button-next">
     <el-button class="next-page" type="primary" @click="goToNextPage"
       >Next</el-button
     >
+    </div>
   </div>
 </template>
 
@@ -69,7 +72,7 @@ export default {
       });
     },
   },
-  mounted() {
+  beforeMount() {
     axios.get("http://localhost:5181/api/Rack/GetAllRacks").then((response) => {
       this.tableRack = response.data;
       console.log(this.tableRack);
@@ -99,30 +102,37 @@ export default {
   border-bottom: 1px solid var(--foundation-accentnormal);
 }
 h1 {
-  width: 90%;
+  width: clamp(65%, 70%, 950px);
   margin-left: auto;
   margin-right: auto;
   margin-top: 3%;
   color: var(--foundationprimarynormal);
-  font-size: 70px;
+  font-size: 40px;
   font-family: "Inter", Helvetica;
   font-weight: bold;
 }
 .detail-colocation {
-  width: 90%;
+ width: clamp(65%, 70%, 950px);
   margin-left: auto;
   margin-right: auto;
   color: var(--foundationprimarydark-hover);
   font-size: 20px;
   font-family: "Inter", Helvetica;
 }
+.button-next{
+  width: clamp(65%, 70%, 950px);
+  margin-left: auto;
+  margin-right: auto;
+  margin-top: 3%;
+  display: flex;
+  justify-content: flex-end;
+}
 .next-page {
-  font-size: 24px;
-  width: 7%;
+  font-size: clamp(16px,18px, 24px);
   height: 40px;
   background-color: var(--foundationsecondarynormal);
   color: var(--foundation-septenarylight-hover);
-  margin-left: 79%;
+  width: clamp(15%, 20%, 70px);
   margin-top: 3%;
 }
 .next-page:hover {
@@ -139,6 +149,7 @@ h1 {
     display: none;
   }
   .mobile-view {
+    width: clamp(65%, 70%, 950px);
     display: flex;
     flex-wrap: wrap;
     gap: 10px;

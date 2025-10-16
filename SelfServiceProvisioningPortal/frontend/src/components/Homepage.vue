@@ -54,8 +54,8 @@ p{
   border-color: var(--foundationsecondarynormal);
   background-color: white;
   font-size: 30px;
-  height: 80px;
-  width: 200px;
+  height: 60px;
+  width: 180px;
   margin-left: 5%;
 }
 .el-button:hover{

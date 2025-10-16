@@ -1,7 +1,7 @@
 <template>
   <div>
   <h1>All Events</h1>
-  <el-table :data="tableData" border style="width: 950px" :cellStyle="cellStyle" 
+  <el-table :data="paginationData" border style="width: 950px" :cellStyle="cellStyle" 
   :header-cell-style="{
     backgroundColor: 'var(--foundationprimarynormal)',
     color: 'var(--foundationseptenarynormal)',
@@ -20,10 +20,11 @@
     <el-table-column prop="status" label="Status" />
   </el-table>
   <el-pagination
-    :page-size="6"
+    :page-size="pageSize"
     :pager-count="4"
     background layout="prev, pager, next"
-    :total="60"
+    :total="tableData.length"
+    @current-change="currentPage = $event"
   />
   </div>
 </template>
@@ -54,9 +55,46 @@ export default {
           details: "Change Bandwidth to xx Mbps",
           date: "2023-09-01 13:00:00",
           status: "Success",
-        }
+        },
+        {
+          details: "Change Current Draw Cap to xx Mbps",
+          date: "2023-10-02 11:00:00",
+          status: "Unsuccess",
+        },
+        {
+          details: "Change Bandwidth to xx Mbps",
+          date: "2023-09-01 13:00:00",
+          status: "Success",
+        },
+        {
+          details: "Change Current Draw Cap to xx Mbps",
+          date: "2023-10-02 11:00:00",
+          status: "Not Approved",
+        },
+        {
+          details: "Change Bandwidth to xx Mbps",
+          date: "2023-09-01 13:00:00",
+          status: "Success",
+        },
+        {
+          details: "Change Bandwidth to xx Mbps",
+          date: "2023-10-01 10:00:00",
+          status: "Pending",
+        },
+        {
+          details: "Change Current Draw Cap to xx Mbps",
+          date: "2023-10-02 11:00:00",
+          status: "Unsuccess",
+        },
       ],
+      pageSize:6,
+      currentPage:1
     };
+  },
+  computed:{
+    paginationData(){
+      return this.tableData.slice((this.currentPage - 1) * this.pageSize, this.currentPage * this.pageSize);
+    }
   },
   methods: {
     cellStyle({ row, column }) {
@@ -70,6 +108,9 @@ export default {
         }
         else if (row.status === "Success") {
           return { backgroundColor: "var(--foundationsecondarynormal)" };
+        }
+        else if (row.status === "Unsuccess"){
+          return { backgroundColor: "#F8D7DA"}
         }
       }
       return {};

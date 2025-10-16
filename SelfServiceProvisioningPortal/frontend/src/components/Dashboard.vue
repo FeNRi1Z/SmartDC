@@ -1,15 +1,22 @@
 <template>
   <div class="dashboard-container">
     <h1>Dashboard</h1>
-    <div class="top-content">
-      <div class="service-overview">
+    <GridLayout
+    :layout="layout"
+    :col-num="8"
+    :row-height="150"
+    :static ="true"
+    :is-draggable="false"
+    :is-resizable="false" 
+    >
+    <GridItem :x="0" :y="0" :w="5" :h="2" i="'service-overview'">
+
         <p>Service Overview</p>
-        <el-scrollbar height="162px">
+        <el-scrollbar height="220px">
           <el-table
             :data="tableRack"
             border
             style="width: 650px"
-            :cellStyle="cellStyle"
             :header-cell-style="{
               backgroundColor: 'var(--foundationprimarynormal)',
               color: 'var(--foundation-septenarylight-hover)',
@@ -29,25 +36,28 @@
             <el-table-column prop="current" label="Current Draw Cap" />
           </el-table>
         </el-scrollbar>
-      </div>
-      <div class="billing">
+
+      </GridItem>
+      <GridItem  :x="6" :y="0" :w="2" :h="2" i="'billing'">
+
         <p>Billing</p>
         <el-card class="card-current-package">
           <p>Current Bill</p>
           <p>XX.XX</p>
           <p>due: 15/12/2025</p>
         </el-card>
-      </div>
-    </div>
-    <div class="bottom-content">
-      <div class="service-overview">
+
+    </GridItem>
+
+      <GridItem  :x="0" :y="2" :w="4" :h="3" i="'table-events'">
+
         <p>All Events</p>
-        <el-scrollbar height="312px">
+        <el-scrollbar height="310px">
           <el-table
             :data="tableEvents"
             border
             style="width: 520px"
-            :cellStyle="cellStyle"
+
             :header-cell-style="{
               backgroundColor: 'var(--foundationprimarynormal)',
               color: 'var(--foundation-septenarylight-hover)',
@@ -74,8 +84,9 @@
             </el-table-column>
           </el-table>
         </el-scrollbar>
-      </div>
-      <div class="usage-monitoring">
+      </GridItem>
+      <GridItem  :x="5" :y="2" :w="3" :h="3" i="'usage-monitoring'">
+
         <p class="usage-header">Usage Monitoring</p>
         <div class="graph-all">
           <div class="graph-current">
@@ -85,16 +96,24 @@
             <p>Bandwidth Usage</p>
           </div>
         </div>
-      </div>
-    </div>
+
+      </GridItem> 
+    </GridLayout>
   </div>
 </template>
 
 <script>
+import { GridLayout, GridItem } from 'vue3-grid-layout'
 export default {
   name: "Dashboard",
   data() {
     return {
+      layout:[
+        {x: 0, y: 0, w: 5, h: 2, i: 'service-overview'},
+        {x: 6, y: 0, w: 2, h: 2, i: 'billing'},
+        {x: 0, y: 2, w: 4, h: 3, i: 'table-events'},
+        {x: 5, y: 2, w: 3, h: 3, i: 'usage-monitoring'}
+      ],
       currentRow: null,
       tableRack: [
         {
@@ -151,6 +170,10 @@ export default {
         },
       ],
     };
+  },
+  components: {
+    GridLayout,
+    GridItem
   },
   computed:{
     getStatusType(){
@@ -283,5 +306,11 @@ p {
 .usage-header{
   width: 400px;
   text-align: center;
+}
+.Grid-layout{
+  width:1150px; 
+  margin-left:auto; 
+  margin-right:auto;
+  gap:50px;
 }
 </style>

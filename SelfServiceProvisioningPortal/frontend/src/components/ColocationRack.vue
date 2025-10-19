@@ -7,7 +7,7 @@
     <el-table
       :data="tableRack.data"
       border
-      style="width: clamp(65%, 70%, 950px);"
+      style="width: clamp(65%, 80%, 950px);"
       :cellStyle="cellStyle"
       :header-cell-style="{
         backgroundColor: 'var(--foundationprimarynormal)',
@@ -102,25 +102,25 @@ export default {
   border-bottom: 1px solid var(--foundation-accentnormal);
 }
 h1 {
-  width: clamp(65%, 70%, 950px);
+  width: clamp(65%, 80%, 950px);
   margin-left: auto;
   margin-right: auto;
   margin-top: 3%;
   color: var(--foundationprimarynormal);
-  font-size: 40px;
+  font-size: clamp(40px, 5vw + 0.5rem, 60px);
   font-family: "Inter", Helvetica;
   font-weight: bold;
 }
 .detail-colocation {
- width: clamp(65%, 70%, 950px);
+ width: clamp(65%, 80%, 950px);
   margin-left: auto;
   margin-right: auto;
   color: var(--foundationprimarydark-hover);
-  font-size: 20px;
+  font-size: clamp(20px,22px,24px);
   font-family: "Inter", Helvetica;
 }
 .button-next{
-  width: clamp(65%, 70%, 950px);
+  width: clamp(65%, 80%, 950px);
   margin-left: auto;
   margin-right: auto;
   margin-top: 3%;
@@ -132,7 +132,7 @@ h1 {
   height: 40px;
   background-color: var(--foundationsecondarynormal);
   color: var(--foundation-septenarylight-hover);
-  width: clamp(15%, 20%, 70px);
+  padding: clamp(10px, 1vw + 0.5rem, 20px);
   margin-top: 3%;
 }
 .next-page:hover {
@@ -149,7 +149,7 @@ h1 {
     display: none;
   }
   .mobile-view {
-    width: clamp(65%, 70%, 950px);
+    width: clamp(65%, 80%, 950px);
     display: flex;
     flex-wrap: wrap;
     gap: 10px;
@@ -178,10 +178,6 @@ h1 {
   .mobile-view {
     width: 90%;
   }
-  .next-page {
-    font-size: 20px;
-    width: 10%;
-    margin-left: 73%;
-  }
+
 }
 </style>

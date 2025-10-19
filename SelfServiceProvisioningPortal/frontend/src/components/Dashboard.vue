@@ -2,27 +2,30 @@
   <div class="dashboard-container">
     <h1>Dashboard</h1>
     <GridLayout
-    :layout="layout"
-    :col-num="8"
+    :layout="currentLayout"
+    :col-num="colNum"
     :row-height="150"
-    :static ="true"
     :is-draggable="false"
     :is-resizable="false" 
+    :responsive="true"
+    :breakpoints="{ lg: 1200, md:996, sm:768, xs:480, xxs:0 }"
+    :cols="{ lg: 8, md:8, sm:4, xs:2, xxs:1 }"
+    @breakpoint-changed="onBreakpointChanged"
     >
-    <GridItem :x="0" :y="0" :w="5" :h="2" i="'service-overview'">
-
+    <GridItem v-for="item in currentLayout" :key="item.i" :x="item.x" :y="item.y" :w="item.w" :h="item.h" :i="item.i">
+      <div v-if="item.i === 'service-overview'">
         <p>Service Overview</p>
         <el-scrollbar height="220px">
           <el-table
             :data="tableRack"
             border
-            style="width: 650px"
+
             :header-cell-style="{
               backgroundColor: 'var(--foundationprimarynormal)',
               color: 'var(--foundation-septenarylight-hover)',
               fontWeight: 'bold',
               textAlign: 'left',
-              fontSize: '20px',
+              fontSize: 'clamp(16px,20px,24px)',
               height: '80px',
             }"
             :row-style="{ height: '40px' }"
@@ -30,15 +33,14 @@
             @current-change="handleCurrentChange"
             :row-class-name="tableRowClassName"
           >
-            <el-table-column prop="rack" label="Rack" width="100" />
-            <el-table-column prop="location" label="Location" width="170" />
-            <el-table-column prop="bandwidth" label="Bandwidth" width="180" />
-            <el-table-column prop="current" label="Current Draw Cap" />
+            <el-table-column prop="rack" label="Rack"  />
+            <el-table-column prop="location" label="Location"  />
+            <el-table-column prop="bandwidth" label="Bandwidth"  />
+            <el-table-column prop="current" label="Current Draw Cap"  />
           </el-table>
         </el-scrollbar>
-
-      </GridItem>
-      <GridItem  :x="6" :y="0" :w="2" :h="2" i="'billing'">
+      </div>
+      <div v-if="item.i === 'billing'">
 
         <p>Billing</p>
         <el-card class="card-current-package">
@@ -47,23 +49,22 @@
           <p>due: 15/12/2025</p>
         </el-card>
 
-    </GridItem>
+    </div>
 
-      <GridItem  :x="0" :y="2" :w="4" :h="3" i="'table-events'">
-
+      <div v-if="item.i === 'table-events'">
         <p>All Events</p>
         <el-scrollbar height="310px">
           <el-table
             :data="tableEvents"
             border
-            style="width: 520px"
+
 
             :header-cell-style="{
               backgroundColor: 'var(--foundationprimarynormal)',
               color: 'var(--foundation-septenarylight-hover)',
               fontWeight: 'bold',
               textAlign: 'left',
-              fontSize: '20px',
+              fontSize: 'clamp(16px,20px,24px)',
               height: '80px',
             }"
             :row-style="{ height: '40px' }"
@@ -71,7 +72,7 @@
             @current-change="handleCurrentChange"
             :row-class-name="tableRowClassName"
           >
-            <el-table-column prop="recent" label="Recent Events" width="350" />
+            <el-table-column prop="recent" label="Recent Events"  />
             <el-table-column prop="status" label="Status"  align="center" class-name="status-column-center">
               <template #default="scope">
                 <el-tag
@@ -84,8 +85,8 @@
             </el-table-column>
           </el-table>
         </el-scrollbar>
-      </GridItem>
-      <GridItem  :x="5" :y="2" :w="3" :h="3" i="'usage-monitoring'">
+      </div>
+      <div v-if="item.i === 'usage-monitoring'">
 
         <p class="usage-header">Usage Monitoring</p>
         <div class="graph-all">
@@ -97,7 +98,8 @@
           </div>
         </div>
 
-      </GridItem> 
+      </div> 
+    </GridItem>
     </GridLayout>
   </div>
 </template>
@@ -108,12 +110,40 @@ export default {
   name: "Dashboard",
   data() {
     return {
-      layout:[
-        {x: 0, y: 0, w: 5, h: 2, i: 'service-overview'},
-        {x: 6, y: 0, w: 2, h: 2, i: 'billing'},
-        {x: 0, y: 2, w: 4, h: 3, i: 'table-events'},
-        {x: 5, y: 2, w: 3, h: 3, i: 'usage-monitoring'}
-      ],
+      colNum:8,
+      currentBreakpoint:'lg',
+      layout:{
+        lg: [
+          { x: 0, y: 0, w: 5, h: 2, i: 'service-overview' },
+          { x: 5, y: 0, w: 3, h: 2, i: 'billing' },
+          { x: 0, y: 2, w: 4, h: 3, i: 'table-events' },
+          { x: 4, y: 2, w: 4, h: 3, i: 'usage-monitoring' }
+        ],
+        md: [
+          { x: 0, y: 0, w: 5, h: 2, i: 'service-overview' },
+          { x: 5, y: 0, w: 3, h: 2, i: 'billing' },
+          { x: 0, y: 2, w: 4, h: 3, i: 'table-events' },
+          { x: 4, y: 2, w: 4, h: 3, i: 'usage-monitoring' }
+        ],
+        sm: [
+          { x: 0, y: 0, w: 2, h: 2, i: 'service-overview' },
+          { x: 2, y: 0, w: 2, h: 2, i: 'billing' },
+          { x: 0, y: 2, w: 2, h: 3, i: 'table-events' },
+          { x: 2, y: 2, w: 2, h: 3, i: 'usage-monitoring' }
+        ],
+        xs: [
+          { x: 0, y: 0, w: 2, h: 2, i: 'service-overview' },
+          { x: 0, y: 2, w: 2, h: 2, i: 'billing' },
+          { x: 0, y: 2, w: 1, h: 3, i: 'table-events' },
+          { x: 0, y: 2, w: 1, h: 3, i: 'usage-monitoring' }
+        ],
+        xxs: [
+          { x: 0, y: 0, w: 1, h: 2, i: 'service-overview' },
+          { x: 0, y: 2, w: 1, h: 2, i: 'billing' },
+          { x: 0, y: 2, w: 1, h: 3, i: 'table-events' },
+          { x: 0, y: 2, w: 1, h: 3, i: 'usage-monitoring' }
+        ]
+      },
       currentRow: null,
       tableRack: [
         {
@@ -194,6 +224,9 @@ export default {
           return "danger"
         }
       }
+    },
+    currentLayout(){
+      return this.layout[this.currentBreakpoint] || this.layout.lg
     }
   },
   methods: {
@@ -209,13 +242,21 @@ export default {
         params: { id: this.currentRow.rack }, // ต้องตรงกับ :id ใน path
       });
     },
+    onBreakpointChanged(newBreakpoint){
+      this.currentBreakpoint = newBreakpoint;
+      console.log('Breakpoint changed to:', newBreakpoint);
+      const colsMap = { lg:8, md:8, sm:4, xs:2, xxs:1 };
+      this.colNum = colsMap[newBreakpoint] || 8;
+    }
   },
 };
 </script>
 
 <style scoped>
 .dashboard-container {
-  width: 1150px;
+  width: 90%;
+  max-width: 1400px;
+  min-width: 320px;
   margin-left: auto;
   margin-right: auto;
   font-family: "Inter", Helvetica, sans-serif;
@@ -232,7 +273,7 @@ export default {
   width: 650px;
 }
 .el-table {
-  font-size: 20px;
+  font-size: clamp(16px,20px,24px);
   color: var(--foundationprimarydark-hover);
   font-family: "Inter", Helvetica;
 }
@@ -245,19 +286,20 @@ export default {
   border-bottom: 1px solid var(--foundation-accentnormal);
 }
 .el-card{
-  width: 250px;
+  width: 100%;
+  max-width: 250px;
   height: 170px;
   text-align: left;
 }
 h1 {
   color: var(--foundationprimarynormal);
-  font-size: 70px;
+  font-size: clamp(32px, 5vw, 70px);
   font-family: "Inter", Helvetica;
   font-weight: bold;
 }
 p {
   color: var(--foundationprimarydark-hover);
-  font-size: 20px;
+  font-size: clamp(16px,20px,24px);
   font-family: "Inter", Helvetica;
 }
 .el-table .custom-current-row {
@@ -265,7 +307,7 @@ p {
   color: white; /* สีตัวหนังสือ */
 }
 .el-tag{
-  font-size: 20px;
+  font-size: clamp(16px,20px,24px);
   height: 35px;
   border-radius: 20px;
   background-color: white;
@@ -307,10 +349,16 @@ p {
   width: 400px;
   text-align: center;
 }
-.Grid-layout{
-  width:1150px; 
-  margin-left:auto; 
-  margin-right:auto;
-  gap:50px;
+
+@media screen and (max-width: 1100px) {
+  .dashboard-container{
+    width: 95%;
+    padding: 0 10px;
+  }
+}
+@media screen and (max-width: 760px) {
+  .el-table, p,.el-tag {
+    font-size: 16px;
+  }
 }
 </style>

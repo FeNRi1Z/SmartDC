@@ -9,8 +9,9 @@
       <p>xx.xx THB/Month</p>
     </el-card>
   </div>
+   <p class="select">Select</p>
   <div class="card-container select-section">
-    <p class="select">Select</p>
+   
     <el-card
       v-for="(item, index) in currentPackages"
       :key="index"
@@ -85,32 +86,31 @@ export default {
 
 <style scoped>
 .card-container {
-    gap: 50px;
   display: flex;
   flex-wrap: wrap;
-
   margin-left: auto;
   margin-right: auto;
-  width: 1250px;
-}
-.select-section {
-  margin-top: 10px; /* <--- ลดระยะห่างด้านบนของส่วน Select ที่นี่ (เปลี่ยนเป็นค่าที่ต้องการ) */
-}
-.select{
-    margin-bottom: -10px;
+  width: 80%;
 }
 
 .card-current-package{
     background-color: var(--foundation-quinarynormal);
     border-color: var(--foundation-accentnormal);
+    width: 350px;
+    font-size: 26px;
+    font-family: "Inter", Helvetica;
+  color: var(--foundationprimarydark-hover);
 }
-.el-card {
+.box-card {
     border-color: var(--foundation-accentnormal);
   width: 250px;
-  font-size: 20px;
+  font-size: clamp(20px,24px,26px);
+  margin-right: 5%;
+  margin-top: 20px;
   font-family: "Inter", Helvetica;
   color: var(--foundationprimarydark-hover);
 }
+
 .selected-card{
     background-color: var(--foundation-quinarynormal);
     border-color: var(--foundation-accentnormal);
@@ -118,33 +118,54 @@ export default {
 h1 {
   margin-left: auto;
   margin-right: auto;
-  width: 1250px;
-  font-size: 50px;
+  width: 80%;
+  font-size: clamp(50px, 5.5vw, 70px);
   font-weight: bold;
   color: var(--foundationprimarynormal);
   font-family: "Inter", Helvetica;
 }
-p {
+.current-package, .select {
   margin-left: auto;
   margin-right: auto;
-  width: 1250px;
+  width: 80%;
   height: 20px;
-  font-size: 20px;
+  font-size: clamp(20px,24px,26px);
   font-family: "Inter", Helvetica;
   color: var(--foundationprimarydark-hover);
 }
 
 .confirm-button{
     font-size: 20px;
-    width: 80px;
+    width: 12%;
     height: 40px;
+    margin-top: 5%;
     background-color: var(--foundationsecondarynormal);
     color: var(--foundation-septenarylight-hover);
-    margin-left: 86%;
-
+    margin-left: 82%;
 }
 .confirm-button:hover{
   background-color: var(--foundationprimarynormal);
   color: var(--foundation-septenarylight-hover);
+}
+@media screen and (max-width: 760px){
+  h1{
+    font-size: 30px;
+  }
+ 
+  .current-package{
+   font-size: clamp(1.2rem, 1.3rem, 1.4rem);
+  }
+  .card-current-package{
+    width: 250px;
+  }
+  .box-card{
+    width: clamp(180px, 200px, 230px);
+  }
+  p{
+    font-size: clamp(1.2rem, 1.3rem, 1.4rem);
+  }
+  .confirm-button{
+    font-size: 16px;
+  }
 }
 </style>

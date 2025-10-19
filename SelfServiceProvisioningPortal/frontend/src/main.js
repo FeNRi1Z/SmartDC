@@ -3,6 +3,7 @@ import './style.css'
 import { createRouter, createWebHistory } from 'vue-router';
 import ElementPlus from 'element-plus'
 import 'element-plus/dist/index.css'
+import * as ElementPlusIconsVue from '@element-plus/icons-vue'
 import App from './App.vue'
 import Homepage from './components/Homepage.vue'
 import Login from './components/Login.vue'
@@ -33,4 +34,7 @@ const router = createRouter({
 
 app.use(router)
 app.use(ElementPlus)
+for (const [key, component] of Object.entries(ElementPlusIconsVue)) {
+  app.component(key, component)
+}
 app.mount('#app')

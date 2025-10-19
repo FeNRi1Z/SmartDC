@@ -5,16 +5,34 @@
       label="Select email to receive notifications"
       label-position="top"
     >
-      <el-select v-model="emailSelect" placeholder="Select" size="large">
-        <el-option
-          v-for="item in options"
-          :key="item.value"
-          :label="item.label"
-          :value="item.value"
+      <div class="select-item">
+        <el-select
+          v-model="emailSelect"
+          placeholder="Select"
+          popper-class="custom-select-dropdown"
         >
-        </el-option>
-      </el-select>
-      <el-button type="primary" class="save-button" @click="dialogVisible = true"
+          <el-option
+            v-for="item in options"
+            :key="item.value"
+            :label="item.label"
+            :value="item.value"
+          >
+            <span>{{ item.label }}</span>
+            <el-icon
+              class="delete-icon"
+              @click="
+                this.dialogVisibledelete = true;
+                emailSelect = item.value;
+              "
+              ><CloseBold
+            /></el-icon>
+          </el-option>
+        </el-select>
+      </div>
+      <el-button
+        type="primary"
+        class="save-button"
+        @click.stop="dialogVisiblesave = true"
         >Save</el-button
       >
     </el-form-item>
@@ -29,23 +47,40 @@
       >
     </el-form-item>
 
-<el-dialog v-model="dialogVisible" title="Confirmation" width="500" draggable>
-    <span>Do you sure to change email to receive notifications?</span>
-    <template #footer>
-      <div class="dialog-footer">
-        <el-button @click="dialogVisible = false">Cancel</el-button>
-        <el-button type="primary" @click="handleConfirm">
-          Confirm
-        </el-button>
-      </div>
-    </template>
-  </el-dialog>
+    <el-dialog
+      v-model="dialogVisiblesave"
+      title="Confirmation"
+      width="500"
+      draggable
+    >
+      <span>Do you sure to change email to receive notifications?</span>
+      <template #footer>
+        <div class="dialog-footer">
+          <el-button @click="dialogVisiblesave = false">Cancel</el-button>
+          <el-button type="primary" @click="handleConfirm"> Confirm </el-button>
+        </div>
+      </template>
+    </el-dialog>
 
+    <el-dialog
+      v-model="dialogVisibledelete"
+      title="Confirmation"
+      width="500"
+      draggable
+    >
+      <span>Do you sure to delete {{ emailSelect }} ?</span>
+      <template #footer>
+        <div class="dialog-footer">
+          <el-button @click="dialogVisibledelete = false">Cancel</el-button>
+          <el-button type="primary" @click="handledelete"> Confirm </el-button>
+        </div>
+      </template>
+    </el-dialog>
   </el-form>
 </template>
 
 <script>
-import { ElNotification } from 'element-plus'
+import { ElNotification } from "element-plus";
 export default {
   name: "ManageAlert",
   data() {
@@ -53,7 +88,8 @@ export default {
       emailSelect: "",
       options: [{ value: "ddd@gmail.com", label: "ddd@gmail.com" }],
       newEmail: "",
-      dialogVisible: false,
+      dialogVisiblesave: false,
+      dialogVisibledelete: false,
     };
   },
   methods: {
@@ -67,22 +103,35 @@ export default {
         this.newEmail = "";
       }
     },
-    handleConfirm(){
-        this.dialogVisible = false;
-        ElNotification({
-        title: 'Success',
-        message: 'Your Email to receive notifications has been changed.',
-        type: 'success',
-      })
-  }
-    
+    handleConfirm() {
+      this.dialogVisiblesave = false;
+      ElNotification({
+        title: "Success",
+        message: "Your Email to receive notifications has been changed.",
+        type: "success",
+      });
+    },
+    handledelete() {
+      this.options = this.options.filter((option) => option.value !== this.emailSelect);
+      this.emailSelect = "";
+      this.dialogVisibledelete = false;
+      ElNotification({
+        title: "Success",
+        message: "The email has been deleted.",
+        type: "success",
+      });
+    },
   },
 };
 </script>
 
 <style scoped>
+
 :deep(.el-form-item__label) {
-  font-size: 20px;
+  margin-left: auto;
+  margin-right: auto;
+  width: 100%;
+  font-size: clamp(26px,30px,32px);
   color: var(--foundationprimarydark-hover);
   font-family: "Inter", Helvetica;
 }
@@ -91,42 +140,58 @@ export default {
   margin-left: auto;
   margin-right: auto;
   margin-top: 3%;
-  width: 800px;
+  width: 90%;
   font-family: "Inter", Helvetica;
 }
 .el-form-item {
-  width: 350px;
-  height: 150px;
+  width: 80%;
+  height: 200px;
+}
+.select-item {
+  width: 100%;
 }
 h1 {
-  width: 800px;
+
+  width:100%;
   font-size: 60px;
   font-weight: bold;
   color: var(--foundationprimarynormal);
   font-family: "Inter", Helvetica;
-  margin-bottom: 10%;
+
 }
-.el-input,
+
 .el-select {
   margin-top: 3%;
-  width: 300px;
-  font-size: 14px;
-  height: 40px;
-
+  height: 60px;
+  font-size: 20px;
+}
+.el-input {
+  margin-top: 3%;
+  width: 80%;
+  height: 60px;
+  font-size: 20px;
+}
+:deep(.el-select__wrapper) {
+  font-size: 20px;
+  height: 60px;
 }
 
-:deep(.el-select__caret) {
-  line-height: 40px;
+.add-email-button,
+.save-button {
+  border-radius: 10px;
+
+  font-size: 20px;
+  font-family: "Inter", Helvetica;
 }
 .add-email-button {
-  border-radius: 10px;
-  margin-top: 10%;
-  margin-left: 65%;
+  margin-top: 3%;
+  margin-left: 5%;
+  width: 15%;
+  height: 40px;
+  font-size: 24px;
   background-color: var(--foundationseptenarynormal);
   color: var(--foundationsecondarynormal);
   border-color: var(--foundationsecondarynormal);
-  font-family: "Inter", Helvetica;
-  font-size: 20px;
 }
 .add-email-button:hover {
   background-color: white;
@@ -135,15 +200,53 @@ h1 {
 }
 
 .save-button {
-  margin-top:10% ;
-  margin-left: 63%;
-  font-size: 20px;
-  border-radius: 10px;
+  margin-top: 3%;
+  width: 15%;
+  height: 40px;
+  font-size: 24px;
   background-color: var(--foundationsecondarynormal);
   color: var(--foundationseptenarynormal);
 }
 .save-button:hover {
   background-color: var(--foundationprimarynormal);
   color: var(--foundationseptenarynormal);
+}
+@media screen and (max-width:760px) {
+  h1{
+    font-size: 40px;
+  }
+  :deep(.el-form-item__label){
+    font-size: 20px;
+  }
+  .save-button,.add-email-button{
+    font-size: 18px;
+  }
+
+}
+@media screen  and (min-width:1100px){
+  .el-form-item {
+  width: 50%;
+  height: 180px;
+}
+.el-select,.el-input {
+  width: 80%;
+}
+ .add-email-button,.save-button{
+  width: 120px;
+ }
+}
+</style>
+<style>
+.custom-select-dropdown .el-select-dropdown__item {
+  font-size: 24px !important;
+  height: 60px !important;
+  line-height: 60px !important;
+  padding: 0 20px !important;
+  display: flex;
+  justify-content: space-between; /* นี่คือตัวที่ผลักไอคอนไปด้านขวา */
+  align-items: center;
+}
+.custom-select-dropdown {
+  font-size: 24px !important;
 }
 </style>

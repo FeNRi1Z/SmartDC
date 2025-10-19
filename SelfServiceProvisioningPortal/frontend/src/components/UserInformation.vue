@@ -2,7 +2,6 @@
   
   <el-form
     :model="formData"
-    label-width="950px"
     :inline="true"
     label-position="top"
   >
@@ -98,11 +97,12 @@ export default {
 
 <style scoped>
 h1{
-    width: 950px;
-    font-size: 52px;
+    width: 100%;
+    font-size: clamp(45px,48px,52px);
     font-weight: bold;
   color: var(--foundationprimarynormal);
   font-family: "Inter", Helvetica;
+  margin-left: 5%;
 }
 
 
@@ -115,14 +115,14 @@ h1{
   color: var(--foundationprimarydark-hover);
   font-family: "Inter", Helvetica;
   justify-content: center;
-  width: 900px;
+  width: 80%;
   margin-left: auto;
   margin-right: auto;
   margin-top: 5%;
 }
 .el-form-item {
   margin-top: 5%;
-  width: 400px;
+  width: 40%;
   height: 50px;
 }
 .el-input {
@@ -131,7 +131,9 @@ h1{
   font-size: 18px;
 }
 .actions {
-  margin-left: 77%;
+  width: 200px;
+  margin-left: auto;
+  margin-right: 5%;
 }
 .cancel {
   background-color: var(--foundationseptenarynormal);
@@ -149,5 +151,19 @@ h1{
 .save:hover {
   background-color: var(--foundationprimarynormal);
   color: var(--foundationseptenarynormal);
+}
+@media screen and (max-width:760px) {
+  .el-form-item {
+  margin-top: 5%;
+  margin-bottom: 5%;
+  width: 80%;
+  height: 50px;
+}
+.actions {
+  width: 200px;
+  margin-left: auto;
+  margin-right: 3%;
+  margin-top: 8%;
+}
 }
 </style>

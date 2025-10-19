@@ -36,27 +36,30 @@ export default {
 
 h1 {
     color: var(--foundationprimarynormal);
-    font-size: 80px;
+    font-size: clamp(50px, 5vw + 0.5rem, 80px);
     font-family: "Inter", Helvetica;
     font-weight: bold;
-    margin-left: 5%;
+    width: 80%;
+    margin-left: auto;
+    margin-right: auto;
 }
 p{
-    font-size: 36px;
+    font-size: clamp(30px, 3.5vw + 0.5rem, 36px);
     color: var(--foundationprimarydark-hover);
     font-family: "Inter", Helvetica;
-    margin-left: 5%;
-    width: 1160px;
+    margin-left: auto;
+    margin-right: auto;
+    width: 80%;
 
 }
 .el-button{
   color: var(--foundationsecondarynormal);
   border-color: var(--foundationsecondarynormal);
   background-color: white;
-  font-size: 30px;
+  font-size: clamp(18px, 1.5vw + 0.5rem, 30px);
+  padding: clamp(10px, 1vw + 0.5rem, 20px);
   height: 60px;
-  width: 180px;
-  margin-left: 5%;
+  margin-left: 10%;
 }
 .el-button:hover{
   background-color: var(--foundationsecondarynormal);

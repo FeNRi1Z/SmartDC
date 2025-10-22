@@ -32,68 +32,68 @@
 </template>
 
 <script>
-import { GridLayout } from "grid-layout-plus";
-import MetricCard from "../../components/molecules/dashboard/MetricCard.vue";
-import ChartCard from "../../components/molecules/dashboard/ChartCard.vue";
-import ListCard from "../../components/molecules/dashboard/ListCard.vue";
+import { GridLayout } from 'grid-layout-plus';
+import MetricCard from '../../components/molecules/dashboard/MetricCard.vue';
+import ChartCard from '../../components/molecules/dashboard/ChartCard.vue';
+import ListCard from '../../components/molecules/dashboard/ListCard.vue';
 
 const lgLayout = [
-  { x: 0, y: 0, w: 3, h: 4, i: "metric-1" },
-  { x: 3, y: 0, w: 3, h: 4, i: "metric-2" },
-  { x: 6, y: 0, w: 3, h: 4, i: "metric-3" },
-  { x: 9, y: 0, w: 3, h: 4, i: "metric-4" },
-  { x: 0, y: 4, w: 6, h: 10, i: "chart-1" },
-  { x: 6, y: 4, w: 6, h: 10, i: "chart-2" },
-  { x: 0, y: 14, w: 6, h: 10, i: "list-1" },
-  { x: 6, y: 14, w: 6, h: 10, i: "list-2" },
+  { x: 0, y: 0, w: 3, h: 4, i: 'metric-1' },
+  { x: 3, y: 0, w: 3, h: 4, i: 'metric-2' },
+  { x: 6, y: 0, w: 3, h: 4, i: 'metric-3' },
+  { x: 9, y: 0, w: 3, h: 4, i: 'metric-4' },
+  { x: 0, y: 4, w: 6, h: 10, i: 'chart-1' },
+  { x: 6, y: 4, w: 6, h: 10, i: 'chart-2' },
+  { x: 0, y: 14, w: 6, h: 10, i: 'list-1' },
+  { x: 6, y: 14, w: 6, h: 10, i: 'list-2' },
 ];
 
 const mdLayout = [
-  { x: 0, y: 0, w: 5, h: 4, i: "metric-1" },
-  { x: 5, y: 0, w: 5, h: 4, i: "metric-2" },
-  { x: 0, y: 4, w: 5, h: 4, i: "metric-3" },
-  { x: 5, y: 4, w: 5, h: 4, i: "metric-4" },
-  { x: 0, y: 8, w: 10, h: 10, i: "chart-1" },
-  { x: 0, y: 18, w: 10, h: 10, i: "chart-2" },
-  { x: 0, y: 28, w: 10, h: 10, i: "list-1" },
-  { x: 0, y: 38, w: 10, h: 10, i: "list-2" },
+  { x: 0, y: 0, w: 5, h: 4, i: 'metric-1' },
+  { x: 5, y: 0, w: 5, h: 4, i: 'metric-2' },
+  { x: 0, y: 4, w: 5, h: 4, i: 'metric-3' },
+  { x: 5, y: 4, w: 5, h: 4, i: 'metric-4' },
+  { x: 0, y: 8, w: 10, h: 10, i: 'chart-1' },
+  { x: 0, y: 18, w: 10, h: 10, i: 'chart-2' },
+  { x: 0, y: 28, w: 10, h: 10, i: 'list-1' },
+  { x: 0, y: 38, w: 10, h: 10, i: 'list-2' },
 ];
 
 const smLayout = [
-  { x: 0, y: 0, w: 3, h: 4, i: "metric-1" },
-  { x: 3, y: 0, w: 3, h: 4, i: "metric-2" },
-  { x: 0, y: 4, w: 3, h: 4, i: "metric-3" },
-  { x: 3, y: 4, w: 3, h: 4, i: "metric-4" },
-  { x: 0, y: 8, w: 6, h: 10, i: "chart-1" },
-  { x: 0, y: 18, w: 6, h: 10, i: "chart-2" },
-  { x: 0, y: 28, w: 6, h: 10, i: "list-1" },
-  { x: 0, y: 38, w: 6, h: 10, i: "list-2" },
+  { x: 0, y: 0, w: 3, h: 4, i: 'metric-1' },
+  { x: 3, y: 0, w: 3, h: 4, i: 'metric-2' },
+  { x: 0, y: 4, w: 3, h: 4, i: 'metric-3' },
+  { x: 3, y: 4, w: 3, h: 4, i: 'metric-4' },
+  { x: 0, y: 8, w: 6, h: 10, i: 'chart-1' },
+  { x: 0, y: 18, w: 6, h: 10, i: 'chart-2' },
+  { x: 0, y: 28, w: 6, h: 10, i: 'list-1' },
+  { x: 0, y: 38, w: 6, h: 10, i: 'list-2' },
 ];
 
 const xsLayout = [
-  { x: 0, y: 0, w: 4, h: 4, i: "metric-1" },
-  { x: 0, y: 4, w: 4, h: 4, i: "metric-2" },
-  { x: 0, y: 8, w: 4, h: 4, i: "metric-3" },
-  { x: 0, y: 12, w: 4, h: 4, i: "metric-4" },
-  { x: 0, y: 16, w: 4, h: 10, i: "chart-1" },
-  { x: 0, y: 26, w: 4, h: 10, i: "chart-2" },
-  { x: 0, y: 36, w: 4, h: 10, i: "list-1" },
-  { x: 0, y: 46, w: 4, h: 10, i: "list-2" },
+  { x: 0, y: 0, w: 4, h: 4, i: 'metric-1' },
+  { x: 0, y: 4, w: 4, h: 4, i: 'metric-2' },
+  { x: 0, y: 8, w: 4, h: 4, i: 'metric-3' },
+  { x: 0, y: 12, w: 4, h: 4, i: 'metric-4' },
+  { x: 0, y: 16, w: 4, h: 10, i: 'chart-1' },
+  { x: 0, y: 26, w: 4, h: 10, i: 'chart-2' },
+  { x: 0, y: 36, w: 4, h: 10, i: 'list-1' },
+  { x: 0, y: 46, w: 4, h: 10, i: 'list-2' },
 ];
 
 const xxsLayout = [
-  { x: 0, y: 0, w: 2, h: 4, i: "metric-1" },
-  { x: 0, y: 4, w: 2, h: 4, i: "metric-2" },
-  { x: 0, y: 8, w: 2, h: 4, i: "metric-3" },
-  { x: 0, y: 12, w: 2, h: 4, i: "metric-4" },
-  { x: 0, y: 16, w: 2, h: 10, i: "chart-1" },
-  { x: 0, y: 26, w: 2, h: 10, i: "chart-2" },
-  { x: 0, y: 36, w: 2, h: 10, i: "list-1" },
-  { x: 0, y: 46, w: 2, h: 10, i: "list-2" },
+  { x: 0, y: 0, w: 2, h: 4, i: 'metric-1' },
+  { x: 0, y: 4, w: 2, h: 4, i: 'metric-2' },
+  { x: 0, y: 8, w: 2, h: 4, i: 'metric-3' },
+  { x: 0, y: 12, w: 2, h: 4, i: 'metric-4' },
+  { x: 0, y: 16, w: 2, h: 10, i: 'chart-1' },
+  { x: 0, y: 26, w: 2, h: 10, i: 'chart-2' },
+  { x: 0, y: 36, w: 2, h: 10, i: 'list-1' },
+  { x: 0, y: 46, w: 2, h: 10, i: 'list-2' },
 ];
 
 export default {
-  name: "OverviewPage",
+  name: 'OverviewPage',
   components: {
     GridLayout,
     MetricCard,
@@ -111,118 +111,120 @@ export default {
         xxs: xxsLayout, //0, 2cols
       },
       widgetsData: {
-        "metric-1": {
-          title: "Avg. Temperature",
-          value: "21.05°C",
-          change: "+0.1% from last month",
-          icon: "device_thermostat",
+        'metric-1': {
+          title: 'Avg. Temperature',
+          value: '21.05°C',
+          change: '+0.1% from last month',
+          icon: 'device_thermostat',
         },
-        "metric-2": {
-          title: "Avg. Humidity",
-          value: "54.5% RH",
-          change: "-0.1% from last month",
-          icon: "humidity_mid",
+        'metric-2': {
+          title: 'Avg. Humidity',
+          value: '54.5% RH',
+          change: '-0.1% from last month',
+          icon: 'humidity_mid',
         },
-        "metric-3": {
-          title: "Avg. Power Usage",
-          value: "555 W",
-          change: "-19% from last month",
-          icon: "bolt",
+        'metric-3': {
+          title: 'Avg. Power Usage',
+          value: '555 W',
+          change: '-19% from last month',
+          icon: 'bolt',
         },
-        "metric-4": {
-          title: "Active Users",
-          value: "573",
-          change: "+201 since last month",
-          icon: "person",
+        'metric-4': {
+          title: 'Active Users',
+          value: '573',
+          change: '+201 since last month',
+          icon: 'person',
         },
-        "chart-1": {
-          title: "Temperature Overview (October, 2025)",
+        'chart-1': {
+          title: 'Temperature Overview (October, 2025)',
           categories: [
-            "1 Oct",
-            "2 Oct",
-            "3 Oct",
-            "4 Oct",
-            "5 Oct",
-            "6 Oct",
-            "7 Oct",
-            "8 Oct",
-            "9 Oct",
-            "10 Oct",
-            "11 Oct",
-            "12 Oct",
-            "13 Oct",
-            "14 Oct",
-            "15 Oct",
-            "16 Oct",
-            "17 Oct",
-            "18 Oct",
-            "19 Oct",
-            "20 Oct",
+            '1 Oct',
+            '2 Oct',
+            '3 Oct',
+            '4 Oct',
+            '5 Oct',
+            '6 Oct',
+            '7 Oct',
+            '8 Oct',
+            '9 Oct',
+            '10 Oct',
+            '11 Oct',
+            '12 Oct',
+            '13 Oct',
+            '14 Oct',
+            '15 Oct',
+            '16 Oct',
+            '17 Oct',
+            '18 Oct',
+            '19 Oct',
+            '20 Oct',
           ],
           series: [
             {
-              name: "Temperature (˚C)",
+              name: 'Temperature (˚C)',
               data: [
                 22, 22.5, 23, 23.2, 22.8, 22.5, 23.5, 24, 24.5, 24.2, 24, 23.8,
                 24.5, 25, 24.8, 24.5, 24, 23.5, 23, 22.5,
               ],
             },
           ],
+          color: '#EE6666',
         },
-        "chart-2": {
-          title: "Power Usage Overview (October, 2025)",
+        'chart-2': {
+          title: 'Power Usage Overview (October, 2025)',
           categories: [
-            "1 Oct",
-            "2 Oct",
-            "3 Oct",
-            "4 Oct",
-            "5 Oct",
-            "6 Oct",
-            "7 Oct",
-            "8 Oct",
-            "9 Oct",
-            "10 Oct",
-            "11 Oct",
-            "12 Oct",
-            "13 Oct",
-            "14 Oct",
-            "15 Oct",
-            "16 Oct",
-            "17 Oct",
-            "18 Oct",
-            "19 Oct",
-            "20 Oct",
+            '1 Oct',
+            '2 Oct',
+            '3 Oct',
+            '4 Oct',
+            '5 Oct',
+            '6 Oct',
+            '7 Oct',
+            '8 Oct',
+            '9 Oct',
+            '10 Oct',
+            '11 Oct',
+            '12 Oct',
+            '13 Oct',
+            '14 Oct',
+            '15 Oct',
+            '16 Oct',
+            '17 Oct',
+            '18 Oct',
+            '19 Oct',
+            '20 Oct',
           ],
           series: [
             {
-              name: "Power (W)",
+              name: 'Power (W)',
               data: [
                 550, 560, 555, 570, 580, 575, 565, 550, 540, 545, 555, 560, 580,
                 590, 600, 595, 585, 570, 560, 550,
               ],
             },
           ],
+          color: '#FAC858',
         },
-        "list-1": {
-          title: "Recent Events",
+        'list-1': {
+          title: 'Recent Events',
           items: [
-            "CPU load high on Server #5",
-            "Server #1 rebooted",
+            'CPU load high on Server #5',
+            'Server #1 rebooted',
             "User 'dave' logged in from new IP",
-            "High temperature alert on Rack 3",
+            'High temperature alert on Rack 3',
             "Firewall rule 'HTTP-Inbound' updated",
             "New user 'eve.f' registered",
           ],
         },
-        "list-2": {
-          title: "Recent Users",
+        'list-2': {
+          title: 'Recent Users',
           items: [
-            "Alice W.",
-            "Bob J.",
-            "Charlie K.",
-            "David L.",
-            "Eve F.",
-            "Frank G.",
+            'Alice W.',
+            'Bob J.',
+            'Charlie K.',
+            'David L.',
+            'Eve F.',
+            'Frank G.',
           ],
         },
       },
@@ -252,7 +254,6 @@ export default {
   height: 100%;
   background-color: white;
   border-radius: 5px;
-  border: 1px solid var(--quinary-color);
   box-shadow: 0 2px 8px rgba(0, 0, 0, 0.05);
   overflow: hidden;
   transition: all 0.15s ease-in-out;

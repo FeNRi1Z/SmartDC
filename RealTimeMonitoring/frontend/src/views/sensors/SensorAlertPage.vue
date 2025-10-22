@@ -17,7 +17,7 @@
 
 <script>
 export default {
-  name: "SensorAlertPage",
+  name: 'SensorAlertPage',
 };
 </script>
 

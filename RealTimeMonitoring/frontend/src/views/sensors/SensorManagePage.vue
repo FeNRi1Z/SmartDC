@@ -19,7 +19,7 @@
 
 <script>
 export default {
-  name: "SensorManagePage",
+  name: 'SensorManagePage',
 };
 </script>
 

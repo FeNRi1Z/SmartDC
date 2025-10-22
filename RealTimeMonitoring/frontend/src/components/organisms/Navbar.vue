@@ -1,5 +1,5 @@
 <template>
-  <header class="navbar" :class="{ showMenu: showMenu }">
+  <header class="navbar" :class="{ showMobileMenu: showMobileMenu }">
     <NavbarLogo />
 
     <!-- Desktop Menu -->
@@ -18,10 +18,10 @@
     </nav>
 
     <!-- Mobile Menu -->
-    <button v-if="isMobile" class="menu-toggle-btn" @click="toggleMenu">
+    <button v-if="isMobile" class="menu-toggle-btn" @click="toggleMobileMenu">
       <transition name="rotate-fade" mode="out-in">
         <span
-          :key="showMenu"
+          :key="showMobileMenu"
           class="material-symbols-rounded"
           :style="{
             fontVariationSettings:
@@ -29,12 +29,12 @@
             color: 'var(--septenary-color)',
           }"
         >
-          {{ showMenu ? "close" : "dehaze" }}
+          {{ showMobileMenu ? 'close' : 'dehaze' }}
         </span>
       </transition>
     </button>
 
-    <div v-if="isMobile && showMenu" class="dropdown-menu">
+    <div v-if="isMobile && showMobileMenu" class="dropdown-menu">
       <RouterLink
         v-for="(item, i) in menus"
         :key="i"
@@ -43,13 +43,17 @@
         :class="{
           active: $route.path.split('/')[1] === item.route.split('/')[1],
         }"
-        @click="toggleMenu"
+        @click="toggleMobileMenu"
       >
         {{ item.label }}
       </RouterLink>
     </div>
 
-    <div v-if="isMobile && showMenu" class="menu-overlay" @click="toggleMenu" />
+    <div
+      v-if="isMobile && showMobileMenu"
+      class="menu-overlay"
+      @click="toggleMobileMenu"
+    />
 
     <!-- Right -->
     <div class="icons">
@@ -75,11 +79,7 @@
           <div class="notif-dropdown">
             <p class="notif-header">Recent Notifications</p>
             <ul class="notif-list">
-              <li
-                v-for="(noti, i) in notifications"
-                :key="i"
-                class="notif-item"
-              >
+              <li v-for="(noti, i) in notiMock" :key="i" class="notif-item">
                 <span
                   class="material-symbols-rounded"
                   :style="{
@@ -93,9 +93,7 @@
                 <span>{{ noti }}</span>
               </li>
             </ul>
-            <p v-if="!notifications.length" class="empty">
-              No new notifications
-            </p>
+            <p v-if="!notiMock.length" class="empty">No new notifications</p>
           </div>
         </template>
       </el-dropdown>
@@ -118,7 +116,10 @@
 
         <template #dropdown>
           <div class="dropdown-links">
-            <div class="dropdown-link" @click="onSelect('settings')">
+            <div
+              class="dropdown-link"
+              @click="onDropdownProfileSelected('settings')"
+            >
               <span
                 class="material-symbols-rounded"
                 :style="{
@@ -131,7 +132,10 @@
               </span>
               <span>Settings</span>
             </div>
-            <div class="dropdown-link" @click="onSelect('logout')">
+            <div
+              class="dropdown-link"
+              @click="onDropdownProfileSelected('logout')"
+            >
               <span
                 class="material-symbols-rounded"
                 :style="{
@@ -152,52 +156,50 @@
 </template>
 
 <script>
-import NavbarLogo from "../atoms/NavbarLogo.vue";
+import NavbarLogo from '../atoms/NavbarLogo.vue';
+import { useUiStore } from '../../store/ui';
+import { mapState } from 'pinia';
+import { mapActions } from 'pinia';
 
 export default {
-  name: "Navbar",
+  name: 'Navbar',
   components: { NavbarLogo },
   data() {
     return {
       profileSrc: null,
-      showMenu: false,
-      isMobile: false,
       activeDropdown: null,
-      notifications: [
-        "Server Room A: Temperature Alert",
-        "Rack 12: Power Fluctuation Detected",
-        "Cooling System Maintenance Scheduled",
-        "User Admin updated configuration",
-        "Humidity normalized in Zone C",
+      notiMock: [
+        'Server Room A: Temperature Alert',
+        'Rack 12: Power Fluctuation Detected',
+        'Cooling System Maintenance Scheduled',
+        'User Admin updated configuration',
+        'Humidity normalized in Zone C',
       ],
       menus: [
-        { label: "Dashboard", route: "/dashboard" },
-        { label: "Sensors", route: "/sensors" },
-        { label: "Report", route: "/report" },
-        { label: "Users", route: "/users" },
-        { label: "Self-Service", route: "/self-service" },
+        { label: 'Dashboard', route: '/dashboard' },
+        { label: 'Sensors', route: '/sensors' },
+        { label: 'Report', route: '/report' },
+        { label: 'Users', route: '/users' },
+        { label: 'Self-Service', route: '/self-service' },
       ],
     };
   },
+  computed: {
+    ...mapState(useUiStore, ['isMobile', 'showMobileMenu']),
+  },
   mounted() {
     this.handleResize();
-    window.addEventListener("resize", this.handleResize);
+    window.addEventListener('resize', this.handleResize);
   },
   beforeUnmount() {
-    window.removeEventListener("resize", this.handleResize);
+    window.removeEventListener('resize', this.handleResize);
   },
   methods: {
-    toggleMenu() {
-      this.showMenu = !this.showMenu;
-    },
-    handleResize() {
-      this.isMobile = window.innerWidth <= 768;
-      if (!this.isMobile) this.showMenu = false;
-    },
+    ...mapActions(useUiStore, ['toggleMobileMenu', 'handleResize']),
     onDropdownVisibleChange(type, visible) {
       if (visible) {
         if (this.activeDropdown && this.activeDropdown !== type) {
-          const dropdowns = document.querySelectorAll(".el-dropdown");
+          const dropdowns = document.querySelectorAll('.el-dropdown');
           dropdowns.forEach((el) => {
             const inst = el.__vueParentComponent?.proxy;
             if (inst && inst.handleClickOutside) inst.handleClickOutside();
@@ -208,15 +210,13 @@ export default {
         this.activeDropdown = null;
       }
     },
-    onSelect(action) {
-      this.$refs.avatarDropdown.handleClose();
-
-      if (action === "settings") {
-        this.$router.push("/settings");
-        this.showMenu = false;
-      } else if (action === "logout") {
-        alert("Logged out successfully!");
-        this.$router.push("/login");
+    onDropdownProfileSelected(action) {
+      if (action === 'settings') {
+        this.$router.push('/settings');
+        this.showMobileMenu = false;
+      } else if (action === 'logout') {
+        alert('Logged out successfully!');
+        this.$router.push('/login');
       }
     },
   },
@@ -237,7 +237,7 @@ export default {
   z-index: 200;
 }
 
-.navbar.showMenu {
+.navbar.showMobileMenu {
   box-shadow: 0 2.5px 2.5px 2.5px rgba(0, 0, 0, 0.9);
 }
 

@@ -1,73 +1,117 @@
-// src/stores/ui.js
-import { defineStore } from "pinia";
+import { defineStore } from 'pinia';
 
-export const useUIStore = defineStore("ui", {
+export const useUiStore = defineStore('ui', {
   state: () => ({
-    // --- Sidebar ---
-    isCollapsed: false,
-
-    // --- Responsive ---
-    isMobile: window.innerWidth <= 768,
-
-    // --- Navbar ---
-    showMenu: false, // mobile dropdown menu
-    activeDropdown: null, // bell / avatar
-
-    // --- Auth modal (optional) ---
-    isLoginModalVisible: false,
-
-    // --- Breadcrumb (for reference if needed globally) ---
-    breadcrumbItems: [],
-
-    // --- Notifications (mock) ---
-    notifications: [
-      "Server Room A: Temperature Alert",
-      "Rack 12: Power Fluctuation Detected",
-      "Cooling System Maintenance Scheduled",
-      "User Admin updated configuration",
-      "Humidity normalized in Zone C",
-    ],
+    isCollapsed: JSON.parse(localStorage.getItem('sidebar-collapsed')) || false,
+    isMobile: false,
+    showMobileMenu: false,
+    sidebarHeader: {
+      dashboard: { label: 'Dashboard', icon: 'dashboard' },
+      sensors: { label: 'Sensors', icon: 'sensors' },
+      report: { label: 'Report', icon: 'docs' },
+      users: { label: 'Users', icon: 'groups' },
+      'self-service': {
+        label: 'Self-Service',
+        icon: 'deployed_code_account',
+      },
+      settings: { label: 'Settings', icon: 'manufacturing' },
+    },
+    sidebarMenus: {
+      dashboard: [
+        {
+          label: 'Overview',
+          icon: 'space_dashboard',
+          route: '/dashboard/overview',
+        },
+        {
+          label: 'Dashboard1',
+          icon: 'space_dashboard',
+          route: '/dashboard/1',
+        },
+        {
+          label: 'Dashboard2',
+          icon: 'space_dashboard',
+          route: '/dashboard/2',
+        },
+        {
+          label: 'Dashboard3',
+          icon: 'space_dashboard',
+          route: '/dashboard/3',
+        },
+      ],
+      sensors: [
+        { label: 'Events', icon: 'event_list', route: '/sensors/events' },
+        { label: 'Manage', icon: 'build', route: '/sensors/manage' },
+        { label: 'Alert', icon: 'e911_emergency', route: '/sensors/alert' },
+      ],
+      report: [{ label: 'Report1', icon: 'draft', route: '/report/1' }],
+      users: [
+        {
+          label: 'Register New User',
+          icon: 'person_add',
+          route: '/users/register',
+        },
+        {
+          label: 'Edit User Information',
+          icon: 'person_edit',
+          route: '/users/edit',
+        },
+      ],
+      'self-service': [
+        {
+          label: 'Events',
+          icon: 'event_list',
+          route: '/self-service/events',
+        },
+        {
+          label: 'Manage Package',
+          icon: 'deployed_code',
+          route: '/self-service/package',
+        },
+        { label: 'Manage Rack', icon: 'host', route: '/self-service/rack' },
+      ],
+      settings: [
+        { label: 'General', icon: 'settings', route: '/settings/general' },
+      ],
+    },
   }),
-
   actions: {
-    // Sidebar toggle + remember state
-    toggleSidebar() {
-      this.isCollapsed = !this.isCollapsed;
-      localStorage.setItem("sidebar-collapsed", this.isCollapsed);
-    },
-    loadSidebarState() {
-      const saved = localStorage.getItem("sidebar-collapsed");
-      if (saved !== null) this.isCollapsed = saved === "true";
-    },
-
-    // Responsive handler
     handleResize() {
       this.isMobile = window.innerWidth <= 768;
-      if (this.isMobile) this.isCollapsed = true;
-      else this.loadSidebarState();
-    },
-
-    // Navbar actions
-    toggleMenu() {
-      this.showMenu = !this.showMenu;
-    },
-    closeMenu() {
-      this.showMenu = false;
-    },
-    toggleDropdown(type, visible) {
-      if (visible) {
-        this.activeDropdown = type;
-      } else if (this.activeDropdown === type) {
-        this.activeDropdown = null;
+      if (this.isMobile && !this.isCollapsed) {
+        this.isCollapsed = true;
+        localStorage.setItem('sidebar-collapsed', true);
       }
     },
-
-    // Login modal
-    toggleLoginModal() {
-      this.isLoginModalVisible = !this.isLoginModalVisible;
+    toggleMobileMenu() {
+      this.showMobileMenu = !this.showMobileMenu;
     },
-    closeLoginModal() {
-      this.isLoginModalVisible = false;
+    toggleSidebar() {
+      this.isCollapsed = !this.isCollapsed;
+      localStorage.setItem('sidebar-collapsed', this.isCollapsed);
+    },
+  },
+  getters: {
+    /**
+     * @param {object} state
+     * @returns {function(string): object}
+     */
+    currentSidebarHeader: (state) => {
+      return (routePath) => {
+        const section = routePath.split('/')[1];
+        return state.sidebarHeader[section] || { label: 'Error', icon: '' };
+      };
+    },
+
+    /**
+     * @param {object} state
+     * @returns {function(string): array}
+     */
+    currentSidebarMenus: (state) => {
+      return (routePath) => {
+        const section = routePath.split('/')[1];
+        return state.sidebarMenus[section] || [];
+      };
     },
   },
 });

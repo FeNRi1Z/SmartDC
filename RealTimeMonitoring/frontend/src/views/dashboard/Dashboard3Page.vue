@@ -13,7 +13,7 @@
 
 <script>
 export default {
-  name: "Dashboard3Page",
+  name: 'Dashboard3Page',
 };
 </script>
 

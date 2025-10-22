@@ -7,7 +7,7 @@
 
 <script>
 export default {
-  name: "NavbarLogo",
+  name: 'NavbarLogo',
 };
 </script>
 

@@ -5,10 +5,10 @@
 </template>
 
 <script>
-import LoginModal from "../components/organisms/LoginModal.vue";
+import LoginModal from '../components/organisms/LoginModal.vue';
 
 export default {
-  name: "LoginPage",
+  name: 'LoginPage',
   components: {
     LoginModal,
   },

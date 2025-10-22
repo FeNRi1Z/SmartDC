@@ -16,7 +16,7 @@
 
 <script>
 export default {
-  name: "SettingsGeneralPage",
+  name: 'SettingsGeneralPage',
 };
 </script>
 

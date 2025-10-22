@@ -1,15 +1,9 @@
 <template>
   <div class="main-layout">
-    <Navbar @toggle-sidebar="toggleSidebar" />
+    <Navbar />
 
     <div class="body-layout">
-      <Sidebar
-        v-if="!isMobile"
-        :is-collapsed="isCollapsed"
-        :menu-items="currentSidebarMenus"
-        :sidebar-header="currentSidebarHeader"
-        @toggle-sidebar="toggleSidebar"
-      />
+      <Sidebar v-if="!isMobile" />
 
       <main class="main-content" :class="{ expanded: isCollapsed || isMobile }">
         <div class="breadcrumb-wrapper">
@@ -28,129 +22,43 @@
       </main>
     </div>
 
-    <nav v-if="isMobile" class="bottom-nav">
-      <div class="bottom-nav-scroll">
-        <BottomNavItem
-          v-for="(item, index) in currentSidebarMenus"
-          :key="index"
-          :label="item.label"
-          :icon="item.icon"
-          :route="item.route"
-          :is-active="$route.path === item.route"
-        />
-      </div>
-    </nav>
+    <BottomNav v-if="isMobile" />
   </div>
 </template>
 
 <script>
-import Navbar from "../components/organisms/Navbar.vue";
-import Sidebar from "../components/organisms/Sidebar.vue";
-import BottomNavItem from "../components/molecules/BottomNavItem.vue";
-import { ElBreadcrumb, ElBreadcrumbItem } from "element-plus";
+import Navbar from '../components/organisms/Navbar.vue';
+import Sidebar from '../components/organisms/Sidebar.vue';
+import BottomNav from '../components/organisms/BottomNav.vue';
+import { ElBreadcrumb, ElBreadcrumbItem } from 'element-plus';
+
+import { useUiStore } from '../store/ui';
+import { mapState, mapActions } from 'pinia';
 
 export default {
-  name: "MainLayout",
+  name: 'MainLayout',
   components: {
     Navbar,
     Sidebar,
-    BottomNavItem,
+    BottomNav,
     ElBreadcrumb,
     ElBreadcrumbItem,
   },
   data() {
     return {
-      isCollapsed: false,
-      isMobile: false,
       currentRoute: this.$route.name,
-      sidebarHeader: {
-        dashboard: { label: "Dashboard", icon: "dashboard" },
-        sensors: { label: "Sensors", icon: "sensors" },
-        report: { label: "Report", icon: "docs" },
-        users: { label: "Users", icon: "groups" },
-        "self-service": {
-          label: "Self-Service",
-          icon: "deployed_code_account",
-        },
-        settings: { label: "Settings", icon: "manufacturing" },
-      },
-      sidebarMenus: {
-        dashboard: [
-          {
-            label: "Overview",
-            icon: "space_dashboard",
-            route: "/dashboard/overview",
-          },
-          {
-            label: "Dashboard1",
-            icon: "space_dashboard",
-            route: "/dashboard/1",
-          },
-          {
-            label: "Dashboard2",
-            icon: "space_dashboard",
-            route: "/dashboard/2",
-          },
-          {
-            label: "Dashboard3",
-            icon: "space_dashboard",
-            route: "/dashboard/3",
-          },
-        ],
-        sensors: [
-          { label: "Events", icon: "event_list", route: "/sensors/events" },
-          { label: "Manage", icon: "build", route: "/sensors/manage" },
-          { label: "Alert", icon: "e911_emergency", route: "/sensors/alert" },
-        ],
-        report: [{ label: "Report1", icon: "draft", route: "/report/1" }],
-        users: [
-          {
-            label: "Register New User",
-            icon: "person_add",
-            route: "/users/register",
-          },
-          {
-            label: "Edit User Information",
-            icon: "person_edit",
-            route: "/users/edit",
-          },
-        ],
-        "self-service": [
-          {
-            label: "Events",
-            icon: "event_list",
-            route: "/self-service/events",
-          },
-          {
-            label: "Manage Package",
-            icon: "deployed_code",
-            route: "/self-service/package",
-          },
-          { label: "Manage Rack", icon: "host", route: "/self-service/rack" },
-        ],
-        settings: [
-          { label: "General", icon: "settings", route: "/settings/general" },
-        ],
-      },
     };
   },
   computed: {
-    currentSidebarHeader() {
-      const section = this.$route.path.split("/")[1];
-      return this.sidebarHeader[section] || { label: "Null", icon: null };
-    },
-    currentSidebarMenus() {
-      const section = this.$route.path.split("/")[1];
-      return this.sidebarMenus[section] || [];
-    },
+    ...mapState(useUiStore, ['isCollapsed', 'isMobile']),
     breadcrumbItems() {
-      const parts = this.$route.path.split("/").filter(Boolean);
+      const parts = this.$route.path.split('/').filter(Boolean);
       const breadcrumbs = [];
-      let path = "";
+      let path = '';
 
       for (let i = 0; i < parts.length; i++) {
-        path += "/" + parts[i];
-        let label = parts[i].replace(/-/g, " ");
+        path += '/' + parts[i];
+        let label = parts[i].replace(/-/g, ' ');
         label = label.charAt(0).toUpperCase() + label.slice(1);
         breadcrumbs.push({
           label,
@@ -167,26 +75,13 @@ export default {
   },
   mounted() {
     this.handleResize();
-    window.addEventListener("resize", this.handleResize);
-    const savedState = localStorage.getItem("sidebar-collapsed");
-    if (savedState !== null) {
-      this.isCollapsed = savedState === "true";
-    }
+    window.addEventListener('resize', this.handleResize);
   },
   beforeUnmount() {
-    window.removeEventListener("resize", this.handleResize);
+    window.removeEventListener('resize', this.handleResize);
   },
   methods: {
-    toggleSidebar() {
-      this.isCollapsed = !this.isCollapsed;
-      localStorage.setItem("sidebar-collapsed", this.isCollapsed);
-    },
-    handleResize() {
-      this.isMobile = window.innerWidth <= 768;
-      if (this.isMobile) {
-        this.isCollapsed = true;
-      }
-    },
+    ...mapActions(useUiStore, ['toggleSidebar', 'handleResize']),
   },
 };
 </script>
@@ -233,26 +128,8 @@ export default {
   color: var(--primary-color);
 }
 
-.bottom-nav {
-  background-color: var(--primary-color);
-  color: var(--septenary-color);
-  height: fit-content;
-  overflow-x: auto;
-  scrollbar-width: none;
-  -ms-overflow-style: none;
-}
-
 .bottom-nav::-webkit-scrollbar {
   display: none;
-}
-
-.bottom-nav-scroll {
-  display: flex;
-  flex-wrap: nowrap;
-  width: 100%;
-  overflow-x: auto;
-  scroll-behavior: smooth;
-  -webkit-overflow-scrolling: touch;
 }
 
 @media (max-width: 430px) {

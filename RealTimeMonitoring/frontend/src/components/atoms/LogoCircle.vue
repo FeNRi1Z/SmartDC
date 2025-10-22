@@ -6,7 +6,7 @@
 
 <script>
 export default {
-  name: "LogoCircle",
+  name: 'LogoCircle',
 };
 </script>
 

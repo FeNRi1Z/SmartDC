@@ -9,7 +9,7 @@
 
 <script>
 export default {
-  name: "ListCard",
+  name: 'ListCard',
   props: {
     data: {
       type: Object,

@@ -21,19 +21,24 @@
 </template>
 
 <script>
+import { useUiStore } from '../../store/ui';
+import { mapState } from 'pinia';
+
 export default {
-  name: "SidebarItem",
+  name: 'SidebarItem',
   props: {
     label: { type: String, default: null },
     icon: { type: String, default: null },
     route: { type: String, default: null },
     isActive: Boolean,
-    isCollapsed: Boolean,
+  },
+  computed: {
+    ...mapState(useUiStore, ['isCollapsed']),
   },
   methods: {
     goTo() {
       if (this.route) this.$router.push(this.route);
-      console.log("isActive: ", this.isActive);
+      console.log('isActive: ', this.isActive);
     },
   },
 };

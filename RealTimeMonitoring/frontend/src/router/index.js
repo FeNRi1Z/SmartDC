@@ -1,105 +1,105 @@
-import { createRouter, createWebHistory } from "vue-router";
-import LoginPage from "../views/LoginPage.vue";
-import MainLayout from "../layouts/MainLayout.vue";
+import { createRouter, createWebHistory } from 'vue-router';
+import LoginPage from '../views/LoginPage.vue';
+import MainLayout from '../layouts/MainLayout.vue';
 
-import OverviewPage from "../views/dashboard/OverviewPage.vue";
-import Dashboard1Page from "../views/dashboard/Dashboard1Page.vue";
-import Dashboard2Page from "../views/dashboard/Dashboard2Page.vue";
-import Dashboard3Page from "../views/dashboard/Dashboard3Page.vue";
+import OverviewPage from '../views/dashboard/OverviewPage.vue';
+import Dashboard1Page from '../views/dashboard/Dashboard1Page.vue';
+import Dashboard2Page from '../views/dashboard/Dashboard2Page.vue';
+import Dashboard3Page from '../views/dashboard/Dashboard3Page.vue';
 
-import SensorEventsPage from "../views/sensors/SensorEventsPage.vue";
-import SensorManagePage from "../views/sensors/SensorManagePage.vue";
-import SensorAlertPage from "../views/sensors/SensorAlertPage.vue";
+import SensorEventsPage from '../views/sensors/SensorEventsPage.vue';
+import SensorManagePage from '../views/sensors/SensorManagePage.vue';
+import SensorAlertPage from '../views/sensors/SensorAlertPage.vue';
 
-import ReportPage from "../views/report/ReportPage.vue";
+import ReportPage from '../views/report/ReportPage.vue';
 
-import UserRegisterPage from "../views/users/UserRegisterPage.vue";
-import UserEditPage from "../views/users/UserEditPage.vue";
+import UserRegisterPage from '../views/users/UserRegisterPage.vue';
+import UserEditPage from '../views/users/UserEditPage.vue';
 
-import SelfServiceEventsPage from "../views/self-service/SelfServiceEventsPage.vue";
-import SelfServicePackagePage from "../views/self-service/SelfServicePackagePage.vue";
-import SelfServiceRackPage from "../views/self-service/SelfServiceRackPage.vue";
+import SelfServiceEventsPage from '../views/self-service/SelfServiceEventsPage.vue';
+import SelfServicePackagePage from '../views/self-service/SelfServicePackagePage.vue';
+import SelfServiceRackPage from '../views/self-service/SelfServiceRackPage.vue';
 
-import SettingsGeneralPage from "../views/settings/SettingsGeneralPage.vue";
+import SettingsGeneralPage from '../views/settings/SettingsGeneralPage.vue';
 
 const routes = [
   {
-    path: "/",
-    redirect: "/login",
+    path: '/',
+    redirect: '/login',
   },
   {
-    path: "/login",
-    name: "login",
+    path: '/login',
+    name: 'login',
     component: LoginPage,
   },
   {
-    path: "/dashboard",
+    path: '/dashboard',
     component: MainLayout,
     children: [
-      { path: "", redirect: "/dashboard/overview" },
-      { path: "overview", name: "dashboard-overview", component: OverviewPage },
-      { path: "1", name: "dashboard-1", component: Dashboard1Page },
-      { path: "2", name: "dashboard-2", component: Dashboard2Page },
-      { path: "3", name: "dashboard-3", component: Dashboard3Page },
+      { path: '', redirect: '/dashboard/overview' },
+      { path: 'overview', name: 'dashboard-overview', component: OverviewPage },
+      { path: '1', name: 'dashboard-1', component: Dashboard1Page },
+      { path: '2', name: 'dashboard-2', component: Dashboard2Page },
+      { path: '3', name: 'dashboard-3', component: Dashboard3Page },
     ],
   },
   {
-    path: "/sensors",
+    path: '/sensors',
     component: MainLayout,
     children: [
-      { path: "", redirect: "/sensors/events" },
-      { path: "events", name: "sensors-events", component: SensorEventsPage },
-      { path: "manage", name: "sensors-manage", component: SensorManagePage },
-      { path: "alert", name: "sensors-alert", component: SensorAlertPage },
+      { path: '', redirect: '/sensors/events' },
+      { path: 'events', name: 'sensors-events', component: SensorEventsPage },
+      { path: 'manage', name: 'sensors-manage', component: SensorManagePage },
+      { path: 'alert', name: 'sensors-alert', component: SensorAlertPage },
     ],
   },
   {
-    path: "/report",
+    path: '/report',
     component: MainLayout,
     children: [
-      { path: "", redirect: "/report/1" },
-      { path: "1", name: "report-1", component: ReportPage },
+      { path: '', redirect: '/report/1' },
+      { path: '1', name: 'report-1', component: ReportPage },
     ],
   },
   {
-    path: "/users",
+    path: '/users',
     component: MainLayout,
     children: [
-      { path: "", redirect: "/users/register" },
-      { path: "register", name: "users-register", component: UserRegisterPage },
-      { path: "edit", name: "users-edit", component: UserEditPage },
+      { path: '', redirect: '/users/register' },
+      { path: 'register', name: 'users-register', component: UserRegisterPage },
+      { path: 'edit', name: 'users-edit', component: UserEditPage },
     ],
   },
   {
-    path: "/self-service",
+    path: '/self-service',
     component: MainLayout,
     children: [
-      { path: "", redirect: "/self-service/events" },
+      { path: '', redirect: '/self-service/events' },
       {
-        path: "events",
-        name: "self-service-events",
+        path: 'events',
+        name: 'self-service-events',
         component: SelfServiceEventsPage,
       },
       {
-        path: "package",
-        name: "self-service-package",
+        path: 'package',
+        name: 'self-service-package',
         component: SelfServicePackagePage,
       },
       {
-        path: "rack",
-        name: "self-service-rack",
+        path: 'rack',
+        name: 'self-service-rack',
         component: SelfServiceRackPage,
       },
     ],
   },
   {
-    path: "/settings",
+    path: '/settings',
     component: MainLayout,
     children: [
-      { path: "", redirect: "/settings/general" },
+      { path: '', redirect: '/settings/general' },
       {
-        path: "general",
-        name: "settings-general",
+        path: 'general',
+        name: 'settings-general',
         component: SettingsGeneralPage,
       },
     ],

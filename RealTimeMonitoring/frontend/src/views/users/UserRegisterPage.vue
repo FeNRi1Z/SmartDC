@@ -17,7 +17,7 @@
 
 <script>
 export default {
-  name: "UserRegisterPage",
+  name: 'UserRegisterPage',
 };
 </script>
 

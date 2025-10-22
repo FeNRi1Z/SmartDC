@@ -16,7 +16,7 @@
 
 <script>
 export default {
-  name: "Dashboard1Page",
+  name: 'Dashboard1Page',
 };
 </script>
 

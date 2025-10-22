@@ -16,7 +16,7 @@
 
 <script>
 export default {
-  name: "SelfServiceEventsPage",
+  name: 'SelfServiceEventsPage',
 };
 </script>
 

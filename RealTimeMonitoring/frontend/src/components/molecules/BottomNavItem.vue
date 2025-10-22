@@ -17,7 +17,7 @@
 
 <script>
 export default {
-  name: "BottomNavItem",
+  name: 'BottomNavItem',
   props: {
     label: {
       type: String,

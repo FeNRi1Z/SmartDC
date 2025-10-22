@@ -48,28 +48,28 @@
 </template>
 
 <script>
-import LogoCircle from "../atoms/LogoCircle.vue";
-import BaseInput from "../molecules/BaseInput.vue";
+import LogoCircle from '../atoms/LogoCircle.vue';
+import BaseInput from '../molecules/BaseInput.vue';
 
 export default {
-  name: "LoginModal",
+  name: 'LoginModal',
   components: {
     LogoCircle,
     BaseInput,
   },
   data() {
     return {
-      email: "",
-      password: "",
+      email: '',
+      password: '',
       isRemember: false,
     };
   },
   methods: {
     handleLogin() {
       alert(
-        `Login with: ${this.email} / ${this.password} and ${this.isRemember ? "Remember me" : "Don't remember me"}`,
+        `Login with: ${this.email} / ${this.password} and ${this.isRemember ? 'Remember me' : "Don't remember me"}`,
       );
-      this.$router.push("/dashboard");
+      this.$router.push('/dashboard');
     },
   },
 };
@@ -178,8 +178,8 @@ form {
   width: 100%;
 }
 
-input[type="email"],
-input[type="password"] {
+input[type='email'],
+input[type='password'] {
   width: 100%;
   border: none;
   border-bottom: 1px solid #ccc;
@@ -203,7 +203,7 @@ input:focus {
   gap: 0.5rem;
 }
 
-.remember input[type="checkbox"] {
+.remember input[type='checkbox'] {
   accent-color: var(--primary-color);
   cursor: pointer;
 }

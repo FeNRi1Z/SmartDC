@@ -10,10 +10,10 @@
           'font-size': '2rem',
           color: 'var(--septenary-color)',
         }"
-        >{{ sidebarHeader.icon }}
+        >{{ currentSidebarHeader.icon }}
       </span>
-      <h3 v-if="!isCollapsed">{{ sidebarHeader.label }}</h3>
-      <button class="icon-btn" @click="$emit('toggleSidebar')">
+      <h3 v-if="!isCollapsed">{{ currentSidebarHeader.label }}</h3>
+      <button class="icon-btn" @click="toggleSidebar">
         <span
           class="material-symbols-rounded"
           :style="{
@@ -22,7 +22,7 @@
             'font-size': '1.5rem',
             color: 'var(--septenary-color)',
           }"
-          >{{ isCollapsed ? "left_panel_open" : "left_panel_close" }}
+          >{{ isCollapsed ? 'left_panel_open' : 'left_panel_close' }}
         </span>
       </button>
     </div>
@@ -30,12 +30,11 @@
     <ul class="sidebar-menu">
       <slot>
         <SidebarItem
-          v-for="(item, index) in menuItems"
+          v-for="(item, index) in currentSidebarMenus"
           :key="index"
           :label="item.label"
           :icon="item.icon"
           :route="item.route"
-          :is-collapsed="isCollapsed"
           :is-active="currentRoute === item.route"
         />
       </slot>
@@ -44,30 +43,29 @@
 </template>
 
 <script>
-import SidebarItem from "../molecules/SidebarItem.vue";
+import SidebarItem from '../molecules/SidebarItem.vue';
+import { useUiStore } from '../../store/ui';
+import { mapState } from 'pinia';
+import { mapActions } from 'pinia';
 
 export default {
-  name: "Sidebar",
+  name: 'Sidebar',
   components: { SidebarItem },
-  props: {
-    isCollapsed: {
-      type: Boolean,
-      default: false,
-    },
-    sidebarHeader: {
-      type: Object,
-      default: () => ({}),
-    },
-    menuItems: {
-      type: Array,
-      default: () => [],
-    },
-  },
-  emits: { toggleSidebar: null },
   data() {
     return {
       currentRoute: this.$route.path,
     };
+  },
+  computed: {
+    ...mapState(useUiStore, ['isCollapsed']),
+    currentSidebarHeader() {
+      const uiStore = useUiStore();
+      return uiStore.currentSidebarHeader(this.$route.path);
+    },
+    currentSidebarMenus() {
+      const uiStore = useUiStore();
+      return uiStore.currentSidebarMenus(this.$route.path);
+    },
   },
   watch: {
     $route(to) {
@@ -75,6 +73,7 @@ export default {
     },
   },
   methods: {
+    ...mapActions(useUiStore, ['toggleSidebar']),
     goTo(route) {
       this.$router.push(route);
     },

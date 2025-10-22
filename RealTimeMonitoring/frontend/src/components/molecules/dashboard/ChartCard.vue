@@ -1,21 +1,24 @@
 <template>
   <div class="chart-card">
     <h3 class="widget-title">{{ data.title }}</h3>
-    <v-chart class="chart" :option="chartOption" autoresize />
+    <v-chart v-if="chartReady" class="chart" :option="chartOption" autoresize />
   </div>
 </template>
 
 <script>
-import { use } from "echarts/core";
-import { CanvasRenderer } from "echarts/renderers";
-import { LineChart } from "echarts/charts";
+import { nextTick } from 'vue';
+
+import { use } from 'echarts/core';
+import { CanvasRenderer } from 'echarts/renderers';
+import { LineChart } from 'echarts/charts';
 import {
   TitleComponent,
   TooltipComponent,
   LegendComponent,
   GridComponent,
-} from "echarts/components";
-import VChart from "vue-echarts";
+  ToolboxComponent,
+} from 'echarts/components';
+import VChart from 'vue-echarts';
 
 use([
   CanvasRenderer,
@@ -24,10 +27,11 @@ use([
   TooltipComponent,
   LegendComponent,
   GridComponent,
+  ToolboxComponent,
 ]);
 
 export default {
-  name: "ChartCard",
+  name: 'ChartCard',
   components: {
     VChart,
   },
@@ -37,81 +41,86 @@ export default {
       required: true,
     },
   },
+  data() {
+    return {
+      chartReady: false,
+    };
+  },
   computed: {
     chartOption() {
       return {
-        backgroundColor: "transparent",
+        backgroundColor: 'transparent',
 
         title: {
           show: false,
-          text: "Title Text",
-          subtext: "Subtitle Text",
-          left: "center", // 'left', 'right', 'center'
-          top: "auto", // 'top', 'middle', 'bottom', pixel
+          text: 'Title Text',
+          subtext: 'Subtitle Text',
+          left: 'center', // 'left', 'right', 'center'
+          top: 'auto', // 'top', 'middle', 'bottom', pixel
           textStyle: {
-            color: "#333",
+            color: '#333',
             fontSize: 18,
-            fontWeight: "bold",
+            fontWeight: 'bold',
           },
           subtextStyle: {
-            color: "#aaa",
+            color: '#aaa',
             fontSize: 12,
           },
         },
 
         legend: {
           show: true,
-          orient: "horizontal", // 'horizontal', 'vertical'
+          orient: 'horizontal', // 'horizontal', 'vertical'
           bottom: 0, // 'top', 'bottom', 'left', 'right', pixel
-          left: "center",
-          icon: "circle", // 'circle', 'rect', 'roundRect', 'triangle', 'diamond', 'pin', 'arrow'
+          left: 'center',
+          icon: 'circle', // 'circle', 'rect', 'roundRect', 'triangle', 'diamond', 'pin', 'arrow'
           itemWidth: 10,
           itemHeight: 10,
           textStyle: {
-            color: "#666",
+            color: '#666',
           },
         },
 
         grid: {
           show: false,
-          top: "5%",
-          bottom: "15%",
-          left: "1%",
-          right: "4%",
+          top: '10%',
+          bottom: '15%',
+          left: '3%',
+          right: '4%',
           containLabel: true,
-          borderColor: "#ccc",
+          borderColor: '#ccc',
           borderWidth: 1,
         },
 
         toolbox: {
           show: false,
           feature: {
-            dataZoom: { yAxisIndex: "none" },
+            dataZoom: { yAxisIndex: 'none' },
             restore: {},
             saveAsImage: {},
-            magicType: { type: ["line", "bar"] },
+            magicType: { type: ['line', 'bar'] },
           },
         },
 
         tooltip: {
           show: true,
-          trigger: "axis",
+          trigger: 'axis',
           axisPointer: {
-            type: "cross",
+            type: 'cross',
             label: {
-              backgroundColor: "#365885",
+              backgroundColor: '#365885',
             },
           },
         },
 
         xAxis: {
-          type: "category", // 'category', 'value', 'time', 'log'
+          type: 'category', // 'category', 'value', 'time', 'log'
           data: this.data.categories || [],
           boundaryGap: false,
           axisLine: {
             show: true,
             lineStyle: {
-              color: "grey",
+              color: 'grey',
             },
           },
           axisTick: {
@@ -119,7 +128,7 @@ export default {
             alignWithLabel: true,
           },
           axisLabel: {
-            color: "black",
+            color: 'black',
           },
           splitLine: {
             show: false,
@@ -127,16 +136,16 @@ export default {
         },
 
         yAxis: {
-          type: "value",
+          type: 'value',
           axisLabel: {
-            color: "#666",
+            color: '#666',
             // formatter: '{value} °C'
           },
           splitLine: {
             show: true,
             lineStyle: {
-              color: "grey",
-              type: "dashed",
+              color: 'grey',
+              type: 'dashed',
             },
           },
         },
@@ -158,10 +167,10 @@ export default {
 
         series: (this.data.series || []).map((seriesItem) => ({
           ...seriesItem,
-          type: "line", // 'line', 'bar', 'pie', 'scatter', 'radar'
+          type: 'line', // 'line', 'bar', 'pie', 'scatter', 'radar'
           smooth: true,
           showSymbol: false,
-          symbol: "circle", // 'circle', 'rect', 'triangle', 'pin'
+          symbol: 'circle', // 'circle', 'rect', 'triangle', 'pin'
           symbolSize: 6,
           lineStyle: {
             width: 2,
@@ -176,20 +185,25 @@ export default {
           },
           emphasis: {
             // hover style
-            focus: "series",
+            focus: 'series',
             lineStyle: {
               width: 4,
             },
           },
         })),
 
-        color: ["#608ec9", "#91CC75", "#EE6666", "#FAC858", "#73C0DE"],
+        color: this.data.color,
 
         animation: true,
         animationDuration: 1000,
-        animationEasing: "cubicOut",
+        animationEasing: 'cubicOut',
       };
     },
+  },
+  mounted() {
+    nextTick(() => {
+      this.chartReady = true;
+    });
   },
 };
 </script>

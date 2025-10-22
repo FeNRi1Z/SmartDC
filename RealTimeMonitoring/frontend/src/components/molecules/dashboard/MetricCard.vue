@@ -15,7 +15,7 @@
 
 <script>
 export default {
-  name: "MetricCard",
+  name: 'MetricCard',
   props: {
     data: {
       type: Object,
@@ -24,8 +24,8 @@ export default {
   },
   methods: {
     getChangeClass(change) {
-      if (!change) return "";
-      return change.startsWith("+") ? "positive" : "negative";
+      if (!change) return '';
+      return change.startsWith('+') ? 'positive' : 'negative';
     },
   },
 };
@@ -58,10 +58,10 @@ export default {
 
 .material-symbols-rounded {
   font-variation-settings:
-    "FILL" 1,
-    "wght" 700,
-    "GRAD" 0,
-    "opsz" 24;
+    'FILL' 1,
+    'wght' 700,
+    'GRAD' 0,
+    'opsz' 24;
 }
 
 .metric-body {

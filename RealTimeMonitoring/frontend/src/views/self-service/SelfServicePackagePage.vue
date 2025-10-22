@@ -17,7 +17,7 @@
 
 <script>
 export default {
-  name: "SelfServicePackagePage",
+  name: 'SelfServicePackagePage',
 };
 </script>
 

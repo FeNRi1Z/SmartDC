@@ -275,6 +275,19 @@ export default {
   justify-content: space-between ;
   align-items: center;
 }
+.filter-button {
+  border-color: var(--foundationsecondarynormal);
+  color: var(--foundationsecondarynormal);
+  background-color: white;
+}
+.confirm-button {
+  background-color: var(--foundationsecondarynormal);
+  color: var(--foundation-septenarylight-hover);
+}
+.cancel-button {
+  color: var(--foundationsecondarynormal);
+  border-color: var(--foundationsecondarynormal);
+}
 h1 {
   margin-top: 3%;
   color: var(--foundationprimarynormal);

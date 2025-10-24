@@ -224,11 +224,15 @@ h1 {
 
 }
 @media screen  and (min-width:1100px){
+
   .el-form-item {
-  width: 50%;
+  width: 45%;
   height: 180px;
 }
-.el-select,.el-input {
+.el-input {
+  width: 60%;
+}
+.el-select{
   width: 80%;
 }
  .add-email-button,.save-button{

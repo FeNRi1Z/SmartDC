@@ -186,7 +186,7 @@
         v-else
       >
         <el-menu-item index="/" class="home-menu-item">Home</el-menu-item>
-        <el-button tag="router-link" to="/Login" target="_blank">
+        <el-button tag="router-link" to="/Login" target="_blank" class="login-button-mobile">
           Login
         </el-button>
       </el-menu>
@@ -290,6 +290,11 @@ export default {
   .Navbar-mobile .el-sub-menu:nth-last-child(2) {
   margin-left: auto;
 }
+  .login-button-mobile{
+    border-radius: 15px;
+    font-size: 24px;
+    padding: 20px 25px;
+  }
   
 }
 </style>

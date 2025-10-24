@@ -1,147 +1,168 @@
 <template>
-    <div class="login">
-        <div class="Welcome">
-            <div class="text">Welcome </div>
-        </div>
-        <el-form
-        :label-position="top"
-        
-        >
-        <h1>Sign In</h1>
-        <el-form-item label="Email" label-position="top" class="email-label">
-            <el-input 
-            v-model="email" 
-            placeholder="test1234@gmail.com"
-            type="email"
-            class="email-input"
-            ></el-input>
-        </el-form-item>
-        <el-form-item label="Password" label-position="top" class="password-label">
-            <el-input
-            v-model="password"
-            type="password"
-            placeholder="Enter your password"
-            show-password
-            class="password-input"
-            ></el-input>
-        </el-form-item>
-        <el-form-item class="actions">
-            <el-checkbox v-model="rememberMe">Remember Me</el-checkbox>
-            <el-button type="primary" @click="onSubmit('true')" >Login</el-button>
-        </el-form-item>
-        </el-form>
+  <div class="login">
+    <div class="Welcome">
+      <div class="text">Welcome</div>
     </div>
-
+    <el-form :label-position="top">
+      <h1>Sign In</h1>
+      <el-form-item label="Email" label-position="top" class="email-label">
+        <el-input
+          v-model="email"
+          placeholder="test1234@gmail.com"
+          type="email"
+          class="email-input"
+        ></el-input>
+      </el-form-item>
+      <el-form-item
+        label="Password"
+        label-position="top"
+        class="password-label"
+      >
+        <el-input
+          v-model="password"
+          type="password"
+          placeholder="Enter your password"
+          show-password
+          class="password-input"
+        ></el-input>
+      </el-form-item>
+      <el-form-item class="actions">
+        <el-checkbox v-model="rememberMe">Remember Me</el-checkbox>
+        <el-button type="primary" @click="onSubmit('true')">Login</el-button>
+      </el-form-item>
+    </el-form>
+  </div>
 </template>
 
 <script>
 export default {
-    name: 'Login',
-    data(){
-        return{
-            email: '',
-            password: '',
-            rememberMe: false
-        }
+  name: "Login",
+  data() {
+    return {
+      email: "",
+      password: "",
+      rememberMe: false,
+    };
+  },
+  methods: {
+    onSubmit(result) {
+      console.log("Email:", this.email);
+      alert("Login Successful");
     },
-    methods:{
-        onSubmit(result){
-            console.log('Email:', this.email);
-            alert('Login Successful');
-
-    }
-}
-}
+  },
+};
 </script>
 
 <style scoped>
-.login{
-    display: flex;
-    flex-direction: row;
-    align-items: center;
+.login {
+  display: flex;
+  flex-direction: row;
+  align-items: center;
+  height: 100vh;
 }
-.Welcome{
-    width: 850px;
-    height: 1024px;
-    background: linear-gradient(
+.Welcome {
+  width: 60%;
+  height: 100vh;
+  /* --- 1. เพิ่ม 3 บรรทัดนี้ --- */
+  display: flex;
+  justify-content: center; /* จัดกลางแนวนอน */
+  align-items: center; /* จัดกลางแนวตั้ง */
+  background: linear-gradient(
     180deg,
     rgba(138, 174, 224, 1) 0%,
     rgba(99, 142, 203, 1) 50%,
     rgba(57, 88, 134, 1) 100%
   );
 }
-.text{
-    align-items: center;
-    color: #ffffff;
-    display: flex;
-    font-family: "Inter-Regular", Helvetica;
-    font-size: 140px;
-    font-weight: 400;
-    height: 245px;
-
-    letter-spacing: 0;
-    line-height: normal;
-    position: absolute;
-    top: 30%;
-    left: 8%;
+.text {
+  color: #ffffff;
+  font-family: "Inter-Regular", Helvetica;
+  font-size: clamp(100px, 110px, 140px);
+  font-weight: bold;
+  line-height: normal;
+  position: static; /* ยกเลิก position: absolute; (สำคัญมาก) */
+  margin: 0;
 }
-.el-form{
-    background-color: var(--foundationseptenarynormal);
-  height: 1024px;
+.el-form {
+  background-color: var(--foundationseptenarynormal);
   top: 0;
-  width: 590px;
+  width: 40%;
 }
-h1{
-    font-size: 96px;
-    font-family: "Inter", Helvetica;
-    font-weight: bold;
-    color: var(--foundationprimarydark-hover);
-    margin-left: 5%;
+h1 {
+  font-size: clamp(80px, 84px, 96px);
+  font-family: "Inter", Helvetica;
+  font-weight: bold;
+  color: var(--foundationprimarydark-hover);
+  width: 80%;
+  margin-left: auto;
+  margin-right: auto;
 }
-:deep(.el-form-item__label),:deep(.el-checkbox__label){
-    font-size: 24px;
-    color: var(--foundationprimarydark-hover);
-    font-family: "Inter", Helvetica;
+:deep(.el-form-item__label),
+:deep(.el-checkbox__label) {
+  font-size: 24px;
+  color: var(--foundationprimarydark-hover);
+  font-family: "Inter", Helvetica;
+  width: 80%;
+  margin-left: auto;
+  margin-right: auto;
+  margin-top: 3%;
+}
 
-    margin-top: 3%;
-    margin-left: 5%;
+.el-input {
+  margin-left: auto;
+  margin-right: auto;
+  height: 6vh;
+  font-size: clamp(20px, 22px, 24px);
+  font-family: "Inter", Helvetica;
+  margin-top: 3%;
 }
-.el-checkbox{
-    margin-left: 5%;
-}
-.el-input{
-    width: 441px;
-    height: 81px;
-    font-size: 16px;
-    font-family: "Inter", Helvetica;
-    margin-left: 5%;
-    margin-top: 3%;
-}
+
 :deep(.el-input__inner::placeholder) {
   color: var(--foundation-primarylight-active);
-  opacity: 1;     
-  font-size: 16px;
+  opacity: 1;
+  font-size: clamp(20px, 22px, 24px);
   font-family: "Inter", Helvetica;
 }
 .actions {
+  width: 100%;
+  margin-left: auto;
+  margin-right: auto;
   display: flex;
   flex-direction: column;
   align-items: flex-start; /* checkbox ชิดซ้าย */
-  gap: 20px;
 }
-
-.el-button{
-    margin-top: 10%;
-    margin-left: 5%;
-    width: 441px;
-    height: 81px;
-    font-size: 36px;
-    font-family: "Inter", Helvetica;
-    background-color: var(--foundationsecondarynormal);
-    color: var(--foundationseptenarynormal);
+:deep(.el-form-item__content) {
+  width: 80%;
+  margin-left: auto;
+  margin-right: auto;
 }
-.el-button:hover{
-    background-color: var(--foundationprimarynormal);
-    color: var(--foundationseptenarynormal);
+.el-button {
+  margin-top: 10%;
+  width: 100%;
+  height: 81px;
+  font-size: 36px;
+  font-family: "Inter", Helvetica;
+  background-color: var(--foundationsecondarynormal);
+  color: var(--foundationseptenarynormal);
+}
+.el-button:hover {
+  background-color: var(--foundationprimarynormal);
+  color: var(--foundationseptenarynormal);
+}
+@media screen and (max-width: 760px) {
+  .login {
+    flex-direction: column;
+  }
+  .Welcome {
+    width: 100%;
+    height: 30vh;
+  }
+  .text {
+    font-size: clamp(80px, 90px, 100px);
+  }
+  .el-form {
+    width: 100%;
+    height: auto;
+  }
 }
 </style>

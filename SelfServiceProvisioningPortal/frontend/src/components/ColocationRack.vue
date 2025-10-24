@@ -1,13 +1,21 @@
 <template>
-  <div>
+  <div class="container">
     <h1 class="title">Colocation Management</h1>
-    <p class="detail-colocation">
-      Select rack and click next to edit your package
-    </p>
+    <div class="colocation-detail-section">
+      <p class="detail-colocation">
+        Select rack and click next to edit your package
+      </p>
+      <el-button
+        class="filter-button"
+        type="primary"
+        @click="dialogVisible = true"
+        ><el-icon><Filter /></el-icon> Filter</el-button
+      >
+    </div>
     <el-table
-      :data="tableRack.data"
+      :data="filteredTableRack"
       border
-      style="width: clamp(65%, 80%, 950px);"
+      style="width: clamp(65%, 80%, 950px)"
       :cellStyle="cellStyle"
       :header-cell-style="{
         backgroundColor: 'var(--foundationprimarynormal)',
@@ -23,28 +31,80 @@
       :row-class-name="tableRowClassName"
     >
       <el-table-column prop="name" label="Rack" />
-      <el-table-column prop="location" label="Location"  />
+      <el-table-column prop="location" label="Location" />
       <el-table-column prop="current" label="Current Package" />
       <el-table-column prop="status" label="Status" />
     </el-table>
 
     <div class="mobile-view">
       <el-card
-        v-for="(item, index) in tableRack.data"
+        v-for="(item, index) in filteredTableRack"
         :key="index"
         class="card-mobile"
         @click="handleCurrentChange(item)"
-        :class ="{'custom-current-row': item === currentRow}"
+        :class="{ 'custom-current-row': item === currentRow }"
       >
-        <h2 class="name-package">{{ item.name }}</h2>
-        <p class="location-package">{{ item.location }}</p>
+        <div class="top-detail">
+          <h3 class="name-package">{{ item.name }}</h3>
+          <p class="location-package">{{ item.location }}</p>
+        </div>
+        <div class="bottom-detail">
+          <el-tag :type="getStatusType(item.status)" disable-transitions>
+            {{ item.status }}
+          </el-tag>
+        </div>
       </el-card>
     </div>
     <div class="button-next">
-    <el-button class="next-page" type="primary" @click="goToNextPage"
-      >Next</el-button
-    >
+      <el-button class="next-page" type="primary" @click="goToNextPage"
+        >Next</el-button
+      >
     </div>
+    <el-dialog v-model="dialogVisible" title="Filter" width="500" draggable>
+      <span>Please Select your filter options</span>
+      <div class="filter-options" style="margin-top: 5%">
+        <el-select
+          v-model="selectLocationOptions"
+          placeholder="Select"
+          multiple
+          style="width: 100%; margin-bottom: 5%"
+        >
+          <el-option
+            v-for="(item, index) in setLocation"
+            :key="index"
+            :label="item"
+            :value="item"
+          />
+        </el-select>
+        <el-select
+          v-model="selectStatusOptions"
+          placeholder="Select"
+          multiple
+          style="width: 100%"
+        >
+          <el-option
+            v-for="(item, index) in statusOptions"
+            :key="index"
+            :label="item"
+            :value="item"
+          />
+        </el-select>
+      </div>
+      <template #footer>
+        <div class="dialog-footer">
+          <el-button @click="handleCancel" class="cancel-button"
+            >Cancel</el-button
+          >
+          <el-button
+            type="primary"
+            @click="handleConfirm"
+            class="confirm-button"
+          >
+            Confirm
+          </el-button>
+        </div>
+      </template>
+    </el-dialog>
   </div>
 </template>
 
@@ -56,7 +116,57 @@ export default {
     return {
       currentRow: null,
       tableRack: [],
+      dialogVisible: false,
+      selectLocation: [],
+      selectLocationOptions: [],
+      selectStatus: [],
+      selectStatusOptions: [],
+      statusOptions: [
+        "Pending",
+        "In Progress",
+        "Success",
+        "Not Approved",
+        "Unsuccess",
+      ],
     };
+  },
+  computed: {
+    filteredTableRack() {
+      if (this.selectLocation.length === 0 && this.selectStatus.length === 0) {
+        return this.tableRack.data;
+      } else if (this.selectLocation.length === 0) {
+        return this.tableRack.data.filter((rack) =>
+          this.selectStatus.includes(rack.status)
+        );
+      } else if (this.selectStatus.length === 0) {
+        return this.tableRack.data.filter((rack) =>
+          this.selectLocation.includes(rack.location)
+        );
+      }
+      return this.tableRack.data.filter(
+        (rack) =>
+          this.selectLocation.includes(rack.location) &&
+          this.selectStatus.includes(rack.status)
+      );
+    },
+    setLocation() {
+      return new Set(this.tableRack.data.map((rack) => rack.location));
+    },
+    getStatusType() {
+      return (status) => {
+        if (status === "Pending") {
+          return "primary";
+        } else if (status === "In Progress") {
+          return "info";
+        } else if (status === "Not Approved") {
+          return "warning";
+        } else if (status === "Success") {
+          return "success";
+        } else if (status === "Unsuccess") {
+          return "danger";
+        }
+      };
+    },
   },
   methods: {
     handleCurrentChange(val) {
@@ -71,8 +181,20 @@ export default {
         params: { id: this.currentRow.name }, // ต้องตรงกับ :id ใน path
       });
     },
+    handleConfirm() {
+      this.dialogVisible = false;
+      this.selectLocation = this.selectLocationOptions;
+      this.selectStatus = this.selectStatusOptions;
+      this.selectLocationOptions = [];
+      this.selectStatusOptions = [];
+    },
+    handleCancel() {
+      this.dialogVisible = false;
+      this.selectLocationOptions = [];
+      this.selectStatusOptions = [];
+    },
   },
-  beforeMount() {
+  beforeCreate() {
     axios.get("http://localhost:5181/api/Rack/GetAllRacks").then((response) => {
       this.tableRack = response.data;
       console.log(this.tableRack);
@@ -82,6 +204,9 @@ export default {
 </script>
 
 <style scoped>
+.container {
+  font-family: "Inter", Helvetica;
+}
 .el-table {
   margin-top: 2%;
   margin-left: auto;
@@ -111,15 +236,21 @@ h1 {
   font-family: "Inter", Helvetica;
   font-weight: bold;
 }
-.detail-colocation {
- width: clamp(65%, 80%, 950px);
+.colocation-detail-section {
+  width: clamp(65%, 80%, 950px);
+  display: flex;
+  justify-content: space-between;
+  align-items: center;
   margin-left: auto;
   margin-right: auto;
+  margin-top: 1%;
+}
+.detail-colocation {
   color: var(--foundationprimarydark-hover);
-  font-size: clamp(20px,22px,24px);
+  font-size: clamp(20px, 22px, 24px);
   font-family: "Inter", Helvetica;
 }
-.button-next{
+.button-next {
   width: clamp(65%, 80%, 950px);
   margin-left: auto;
   margin-right: auto;
@@ -128,7 +259,7 @@ h1 {
   justify-content: flex-end;
 }
 .next-page {
-  font-size: clamp(16px,18px, 24px);
+  font-size: clamp(16px, 18px, 24px);
   height: 40px;
   background-color: var(--foundationsecondarynormal);
   color: var(--foundation-septenarylight-hover);
@@ -141,9 +272,24 @@ h1 {
 }
 .el-table .custom-current-row {
   background-color: var(--foundation-quinarynormal) !important;
-
 }
-
+.filter-button {
+  border-color: var(--foundationsecondarynormal);
+  color: var(--foundationsecondarynormal);
+  background-color: white;
+}
+.el-icon {
+  margin-right: 5%;
+  color: var(--foundationsecondarynormal);
+}
+.confirm-button {
+  background-color: var(--foundationsecondarynormal);
+  color: var(--foundation-septenarylight-hover);
+}
+.cancel-button {
+  color: var(--foundationsecondarynormal);
+  border-color: var(--foundationsecondarynormal);
+}
 @media screen and (max-width: 760px) {
   .el-table {
     display: none;
@@ -159,25 +305,48 @@ h1 {
   .el-card {
     display: block;
     width: 150px;
-    font-size: 16px;
+    font-size: 18px;
   }
   .el-card.custom-current-row {
-  background-color: var(--foundation-quinarynormal) !important;
-
-}
-  p {
-    font-size: 16px;
-    margin-left: auto;
-    margin-right: auto;
+    background-color: var(--foundation-quinarynormal) !important;
   }
+
   h1 {
     font-size: 40px;
   }
-  .detail-colocation,
+  .colocation-detail-section,
   h1,
   .mobile-view {
     width: 90%;
   }
-
+  .top-detail {
+    display: flex;
+    gap: 20%;
+  }
+  .bottom-detail {
+    display: flex;
+    justify-content: flex-end;
+  }
+  .el-tag {
+    font-size: clamp(10px, 12px, 14px);
+    border-radius: 20px;
+    background-color: white;
+    border: 1px solid var(--foundation-accentnormal);
+    color: var(--foundationprimarydark-hover);
+  }
+  .el-tag--info {
+    background-color: var(--foundation-quinarynormal);
+  }
+  .el-tag--success {
+    background-color: var(--foundationsecondarynormal);
+    color: var(--foundation-senarylight-hover);
+  }
+  .el-tag--warning {
+    background-color: var(--foundation-senarynormal);
+  }
+  .el-tag--danger {
+    background-color: red;
+    color: var(--foundation-senarylight-hover);
+  }
 }
 </style>

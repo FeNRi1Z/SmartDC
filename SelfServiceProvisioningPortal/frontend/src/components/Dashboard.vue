@@ -121,14 +121,16 @@
             </div>
           </el-card>
         </div>
-        <div v-if="item.i === 'usage-monitoring'">
+        <div v-if="item.i === 'usage-monitoring'" class="usage-monitoring">
           <p class="usage-header">Usage Monitoring</p>
           <div class="graph-all">
             <div class="graph-current">
               <p>Current Usage</p>
+              <v-chart class="chart" :option="option" autoresize />
             </div>
             <div class="graph-bandwidth">
               <p>Bandwidth Usage</p>
+              <v-chart class="chart" :option="optionbandwidth" autoresize />
             </div>
           </div>
         </div>
@@ -138,7 +140,22 @@
 </template>
 
 <script>
-import { GridLayout, GridItem } from "vue3-grid-layout";
+import { GridLayout, GridItem } from "grid-layout-plus";
+import { use } from "echarts/core";
+import { CanvasRenderer } from "echarts/renderers";
+import { LineChart } from "echarts/charts";
+import { GridComponent, TitleComponent,
+  TooltipComponent,
+  LegendComponent } from "echarts/components";
+import VChart, { THEME_KEY } from "vue-echarts";
+use([
+  CanvasRenderer,
+  LineChart,
+  GridComponent,
+  TitleComponent,
+  TooltipComponent,
+  LegendComponent
+]);
 export default {
   name: "Dashboard",
   data() {
@@ -149,32 +166,32 @@ export default {
         lg: [
           { x: 0, y: 0, w: 5, h: 2, i: "service-overview" },
           { x: 5, y: 0, w: 3, h: 2, i: "billing" },
-          { x: 0, y: 2, w: 4, h: 3, i: "table-events" },
-          { x: 4, y: 2, w: 4, h: 3, i: "usage-monitoring" },
+          { x: 0, y: 2, w: 3, h: 3, i: "table-events" },
+          { x: 3, y: 2, w: 5, h: 5, i: "usage-monitoring" },
         ],
         md: [
           { x: 0, y: 0, w: 5, h: 2, i: "service-overview" },
           { x: 5, y: 0, w: 3, h: 2, i: "billing" },
-          { x: 0, y: 2, w: 4, h: 3, i: "table-events" },
-          { x: 4, y: 2, w: 4, h: 3, i: "usage-monitoring" },
+          { x: 0, y: 2, w: 3, h: 3, i: "table-events" },
+          { x: 3, y: 2, w: 5, h: 5, i: "usage-monitoring" },
         ],
         sm: [
           { x: 0, y: 0, w: 2, h: 2, i: "service-overview" },
           { x: 2, y: 0, w: 2, h: 2, i: "billing" },
           { x: 0, y: 2, w: 2, h: 3, i: "table-events" },
-          { x: 2, y: 2, w: 2, h: 3, i: "usage-monitoring" },
+          { x: 2, y: 2, w: 2, h: 5, i: "usage-monitoring" },
         ],
         xs: [
           { x: 0, y: 0, w: 2, h: 3, i: "service-overview" },
           { x: 0, y: 3, w: 2, h: 2, i: "billing" },
-          { x: 0, y: 5, w: 1, h: 3, i: "table-events" },
-          { x: 0, y: 8, w: 1, h: 3, i: "usage-monitoring" },
+          { x: 0, y: 5, w: 2, h: 3, i: "table-events" },
+          { x: 0, y: 8, w: 2, h: 5, i: "usage-monitoring" },
         ],
         xxs: [
           { x: 0, y: 0, w: 2, h: 3, i: "service-overview" },
           { x: 0, y: 3, w: 2, h: 2, i: "billing" },
           { x: 0, y: 5, w: 1, h: 3, i: "table-events" },
-          { x: 0, y: 8, w: 1, h: 3, i: "usage-monitoring" },
+          { x: 0, y: 8, w: 1, h: 5, i: "usage-monitoring" },
         ],
       },
       currentRow: null,
@@ -232,11 +249,53 @@ export default {
           status: "Unsuccess",
         },
       ],
+      option: {
+        title:{
+          text: "Current Draw Cap Usage Over 7 days",
+          textStyle:this.chartTitle
+        },
+        xAxis: {
+          type: "category",
+          data: ['M', 'Tu', 'W', 'Th', 'F', 'Sa', 'Su']
+        },
+        yAxis: {
+          type: "value"
+        },
+        series: [
+          {
+            data: [120, 200, 150, 80, 70, 110, 130],
+            type: "line"
+          }
+        ]
+      },
+      optionbandwidth: {
+        title:{
+          text: "Bandwidth Usage Over 7 days",
+          textStyle:this.chartTitle
+        },
+        xAxis: {
+          type: "category",
+          data: ['M', 'Tu', 'W', 'Th', 'F', 'Sa', 'Su']
+        },
+        yAxis: {
+          type: "value"
+        },
+        series: [
+          {
+            data: [10, 15, 10, 8, 12, 7, 6],
+            type: "line"
+          }
+        ]
+      },
     };
   },
   components: {
     GridLayout,
     GridItem,
+    VChart,
+  },
+  provide: {
+    [THEME_KEY]: "dark",
   },
   computed: {
     getStatusType() {
@@ -257,6 +316,29 @@ export default {
     currentLayout() {
       return this.layout[this.currentBreakpoint] || this.layout.lg;
     },
+    chartTitle(){
+      const width = window.innerWidth;
+      if(width < 820){
+        return {
+          fontSize:26
+        }
+      }
+      else if (width > 820 && width < 900){
+        return {
+          fontSize:8
+        }
+      }
+      else if(width < 1200){
+        return {
+          fontSize:18
+        }
+      }
+      else{
+        return {
+          fontSize:14
+        }
+      }
+    }
   },
   methods: {
     handleCurrentChange(val) {
@@ -282,7 +364,8 @@ export default {
 </script>
 
 <style scoped>
-.service-mobile,.events-mobile {
+.service-mobile,
+.events-mobile {
   display: none;
 }
 .dashboard-container {
@@ -364,44 +447,63 @@ p {
   text-align: center !important;
 }
 .bottom-content,
-.graph-all {
-  display: flex;
-  gap: 30px; /* Adjust the gap between table and card */
-  align-items: flex-start; /* Aligns items to the top */
-}
 .usage-monitoring {
-  width: 400px;
+  width: 100%; /* <-- เปลี่ยนเป็น 100% เพื่อให้มันเต็ม GridItem */
+  height: 100%; /* <-- เพิ่มอันนี้ด้วยก็ดีครับ */
   margin-left: auto;
   margin-right: auto;
 }
+.graph-all{
+  display: flex;
+  flex-direction: row; /* สั่งให้เรียงในแนวนอน (ซ้ายไปขวา) */
+  gap: 20px;
+  width: 100%;
+}
+.graph-current,.graph-bandwidth {
+  width: 50%;
+}
 .usage-header {
-  width: 400px;
+  width: 100%;
   text-align: center;
 }
 
+.chart{
+  width:100%;
+  height: 250px;
+}
 @media screen and (max-width: 1100px) {
   .dashboard-container {
     width: 95%;
     padding: 0 10px;
   }
 }
-@media screen and (max-width: 760px) {
+@media screen and (max-width: 820px) {
   .el-table,
   p,
   .el-tag {
     font-size: 16px;
   }
+  .graph-all{
+    flex-direction: column;
+    align-items: center;
+  }
+  .graph-current,.graph-bandwidth {
+  width: 100%;
+}
 }
 @media screen and (max-width: 480px) {
-  .service-desktop,.event-desktop {
+  .service-desktop,
+  .event-desktop {
     display: none;
   }
-  .service-mobile,.events-mobile {
+  .service-mobile,
+  .events-mobile {
     display: flex; /* <-- เปลี่ยนเป็น flex */
     flex-wrap: wrap; /* <-- เพิ่ม: เพื่อให้ขึ้นบรรทัดใหม่ได้ */
     gap: 10px; /* <-- เพิ่ม: เพื่อสร้างช่องไฟ 10px ทั้งแนวนอนและแนวตั้ง */
   }
-  .service-overview-mobile,.all-event {
+  .service-overview-mobile,
+  .all-event {
     width: 100%;
   }
   .el-card {
@@ -416,13 +518,14 @@ p {
 
     gap: 10px;
   }
-  .bottom-detail{
-  display: flex;
-  justify-content: flex-end;
-}
+  .bottom-detail {
+    display: flex;
+    justify-content: flex-end;
+  }
   .current-rack,
   .bandwidth-rack {
     font-size: 12px;
   }
+  
 }
 </style>

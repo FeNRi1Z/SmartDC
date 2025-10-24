@@ -123,7 +123,6 @@ h1{
 .el-form-item {
   margin-top: 5%;
   width: 40%;
-  height: 50px;
 }
 .el-input {
   margin-top: 2%;
@@ -157,7 +156,7 @@ h1{
   margin-top: 5%;
   margin-bottom: 5%;
   width: 80%;
-  height: 50px;
+  height: 70px;
 }
 .actions {
   width: 200px;

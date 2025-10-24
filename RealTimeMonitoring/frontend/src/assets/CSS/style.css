@@ -1,4 +1,6 @@
- * {
+*,
+*::before,
+*::after {
   margin: 0;
   padding: 0;
   box-sizing: border-box;
@@ -6,11 +8,11 @@
 
 :root {
   --primary-color: #365885;
-  --secondary-color: #608EC9;
-  --accent-color: #89ADDD;
-  --quinary-color: #AFC7EB;
-  --senary-color: #D1DFEC;
-  --septenary-color: #EDF2F8;
+  --secondary-color: #608ec9;
+  --accent-color: #89addd;
+  --quinary-color: #afc7eb;
+  --senary-color: #d1dfec;
+  --septenary-color: #edf2f8;
 
   --font-base: "Inter";
 }

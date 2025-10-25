@@ -6,7 +6,7 @@
         class="filter-button"
         type="primary"
         @click="dialogVisible = true"
-        ><el-icon><Filter /></el-icon> Filter</el-button
+        ><span class="material-symbols-outlined filter-icon"> filter_alt </span> Filter</el-button
       >
     </div>
     <el-table
@@ -309,6 +309,15 @@ h1 {
 }
 .el-card {
   display: none;
+}
+.filter-icon{
+  margin-right: 5%;
+  color: var(--foundationsecondarynormal);
+  font-variation-settings:
+  'FILL' 1,
+  'wght' 400,
+  'GRAD' 0,
+  'opsz' 40;
 }
 @media screen and (max-width: 480px) {
   .el-table {

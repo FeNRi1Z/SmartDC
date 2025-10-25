@@ -9,7 +9,7 @@
         class="filter-button"
         type="primary"
         @click="dialogVisible = true"
-        ><el-icon><Filter /></el-icon> Filter</el-button
+        ><span class="material-symbols-outlined filter-icon"> filter_alt </span> Filter</el-button
       >
     </div>
     <el-table
@@ -278,9 +278,14 @@ h1 {
   color: var(--foundationsecondarynormal);
   background-color: white;
 }
-.el-icon {
+.filter-icon {
   margin-right: 5%;
   color: var(--foundationsecondarynormal);
+  font-variation-settings:
+  'FILL' 1,
+  'wght' 400,
+  'GRAD' 0,
+  'opsz' 40;
 }
 .confirm-button {
   background-color: var(--foundationsecondarynormal);

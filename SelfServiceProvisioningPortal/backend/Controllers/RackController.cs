@@ -3,6 +3,7 @@ using System.Collections.Generic;
 using System.Linq;
 using System.Threading.Tasks;
 using backend.Services.RackService;
+using backend.Services.SShService;
 using Microsoft.AspNetCore.Mvc;
 
 namespace backend.Controllers
@@ -12,14 +13,21 @@ namespace backend.Controllers
     public class RackController : ControllerBase
     {
         private readonly IRackService _rackService;
-        public RackController(IRackService rackService)
+        private readonly ISShService _sshService;
+        public RackController(IRackService rackService, ISShService sshService)
         {
             _rackService = rackService;
+            _sshService = sshService;
         }
         [HttpGet("GetAllRacks")]
         public async Task<ActionResult<ServiceResponse<List<GetRackDto>>>> GetAllRacks()
         {
             return Ok(await _rackService.GetAllRacks());
+        }
+        [HttpPost("ExecuteSShCommand")]
+        public async Task<ActionResult<ServiceResponse<string>>> ExecuteSShCommand(string host, string username, string password, string description, string interfaceName)
+        {
+            return Ok(await _sshService.ExecuteSShCommand(host, username, password, description, interfaceName));
         }
     }
 }

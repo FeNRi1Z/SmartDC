@@ -4,7 +4,9 @@ global using backend.Data;
 global using backend.Models;
 global using backend.Services.UserService;
 global using backend.Services.RackService;
+global using backend.Services.SShService;
 global using backend.Dtos;
+global using Renci.SshNet;
 global using Microsoft.EntityFrameworkCore;
 using Microsoft.AspNetCore.Authentication.JwtBearer;
 using Microsoft.IdentityModel.Tokens;
@@ -32,6 +34,7 @@ builder.Services.AddSwaggerGen();
 builder.Services.AddAutoMapper(typeof(Program).Assembly);
 builder.Services.AddScoped<IUserService, UserService>();
 builder.Services.AddScoped<IRackService, RackService>();
+builder.Services.AddScoped<ISShService, SShService>();
 var app = builder.Build();
 
 // Configure the HTTP request pipeline.

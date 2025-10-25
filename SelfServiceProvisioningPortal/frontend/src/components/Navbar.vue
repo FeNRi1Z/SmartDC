@@ -58,17 +58,28 @@
           <el-menu-item index="/Events/2">Event 2 Success</el-menu-item>
           <el-menu-item index="/Events/3">Event 3 Pending</el-menu-item>
         </el-sub-menu>
-        <el-sub-menu index="5">
+        <el-sub-menu index="5" popper-class="profile-popup-menu">
           <template #title
-            ><img
-              class="profile-menu"
-              src="https://c.animaapp.com/SWcYT8db/img/qlementine-icons-user-24.svg"
-          /></template>
-          <el-menu-item index="/UserInformation"
-            >Edit User Information</el-menu-item
+            ><span class="material-symbols-outlined profile-icon" >
+              account_circle
+            </span></template
           >
-          <el-menu-item index="/ManageAlert">Manage Alert</el-menu-item>
-          <el-menu-item index="/Login">Log Out</el-menu-item>
+          <el-menu-item index="/UserInformation"
+            ><span class="material-symbols-outlined settings-icon">
+              settings
+            </span>
+            Edit User Information</el-menu-item
+          >
+          <el-menu-item index="/ManageAlert"
+            ><span class="material-symbols-outlined notification-icon">
+              notifications
+            </span>
+            Manage Alert</el-menu-item
+          >
+          <el-menu-item index="/Login"
+            ><span class="material-symbols-outlined logout-icon"> logout </span>
+            LogOut</el-menu-item
+          >
         </el-sub-menu>
       </el-menu>
 
@@ -116,21 +127,8 @@
         </el-sub-menu>
         <el-sub-menu index="5">
           <template #title
-            ><svg
-              xmlns="http://www.w3.org/2000/svg"
-              width="30"
-              height="25"
-              viewBox="0 0 16 16"
-            >
-              <path
-                fill="none"
-                stroke="currentColor"
-                stroke-linecap="round"
-                stroke-linejoin="round"
-                stroke-width="1.5"
-                d="m2.75 12.25h10.5m-10.5-4h10.5m-10.5-4h10.5"
-              /></svg
-          ></template>
+            ><span class="material-symbols-outlined hamburger-icon"> menu </span></template
+          >
           <el-menu-item index="/Dashboard">Dashboard</el-menu-item>
           <el-sub-menu index="/Management">
             <template #title>Management</template>
@@ -186,7 +184,12 @@
         v-else
       >
         <el-menu-item index="/" class="home-menu-item">Home</el-menu-item>
-        <el-button tag="router-link" to="/Login" target="_blank" class="login-button-mobile">
+        <el-button
+          tag="router-link"
+          to="/Login"
+          target="_blank"
+          class="login-button-mobile"
+        >
           Login
         </el-button>
       </el-menu>
@@ -216,6 +219,25 @@ export default {
 </script>
 
 <style scoped>
+.hamburger-icon,.profile-icon{
+  font-size: 32px;
+  font-variation-settings:
+  'FILL' 1,
+  'wght' 400,
+  'GRAD' 0,
+  'opsz' 40;
+}
+.settings-icon,
+.notification-icon {
+  font-size: 30px;
+  margin-right: 3%;
+
+}
+.logout-icon {
+  font-size: 26px;
+  margin-right: 5%;
+
+}
 .Navbar-desktop {
   display: flex !important;
   align-items: center;
@@ -228,7 +250,7 @@ export default {
 :deep(.el-sub-menu__title),
 .el-sub-menu > .el-menu-item {
   margin: 0;
-  font-size: clamp(20px,22px,24px);
+  font-size: clamp(20px, 22px, 24px);
   font-family: "Inter", Helvetica;
   font-weight: 200;
 }
@@ -265,15 +287,15 @@ export default {
 
 .Navbar-desktop .el-sub-menu:nth-last-child(2) {
   margin-left: auto;
+  
 }
 
- 
 .el-menu-item:hover {
   background-color: var(--foundationprimarynormal) !important;
   color: var(--foundationseptenarynormal) !important;
 }
 
-.el-menu-item.is-active{
+.el-menu-item.is-active {
   background-color: var(--foundationprimarynormal) !important;
   color: var(--foundation-quinarynormal) !important;
 }
@@ -282,25 +304,27 @@ export default {
     display: none !important;
   }
   .Navbar-mobile {
+
     display: flex !important;
     align-items: center;
     height: 110px;
     width: 100%;
   }
   .Navbar-mobile .el-sub-menu:nth-last-child(2) {
-  margin-left: auto;
-}
-  .login-button-mobile{
+    margin-left: auto;
+  }
+  .login-button-mobile {
     border-radius: 15px;
     font-size: 24px;
     padding: 20px 25px;
   }
-  
 }
 </style>
 
 <style>
-.el-menu--popup, .el-menu--popup .el-menu-item,.el-menu--popup .el-sub-menu__title {
+.el-menu--popup,
+.el-menu--popup .el-menu-item,
+.el-menu--popup .el-sub-menu__title {
   background-color: var(--foundationseptenarynormal) !important;
   color: var(--foundationprimarydarkhover) !important;
 }

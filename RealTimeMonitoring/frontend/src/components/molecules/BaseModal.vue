@@ -1,0 +1,78 @@
+<template>
+  <el-dialog
+    :model-value="visible"
+    :title="title"
+    :width="computedWidth"
+    :close-on-click-modal="closeOnClickModal"
+    :close-on-press-escape="closeOnPressESC"
+    :show-close="false"
+    :class="['base-modal', { 'base-modal--mobile': isMobile }]"
+    @close="emitCancel"
+  >
+    <template #header>
+      <h2 class="header-title">{{ title }}</h2>
+    </template>
+
+    <div class="modal-body">
+      <slot />
+    </div>
+
+    <!-- Footer -->
+    <template #footer>
+      <slot name="footer" :confirm="emitConfirm" :cancel="emitCancel" />
+    </template>
+  </el-dialog>
+</template>
+
+<script>
+import { mapActions } from 'pinia';
+import { useUiStore } from '../../store/ui';
+import { mapState } from 'pinia';
+
+export default {
+  name: 'BaseModal',
+  props: {
+    visible: Boolean,
+    title: { type: String, default: 'No Title' },
+    closeOnClickModal: Boolean,
+    closeOnPressESC: Boolean,
+  },
+  emits: ['update:visible', 'confirm', 'cancel'],
+  data() {
+    return {};
+  },
+  computed: {
+    ...mapState(useUiStore, ['isMobile']),
+    computedWidth() {
+      return this.isMobile ? '92vw' : '600';
+    },
+  },
+  mounted() {
+    window.addEventListener('resize', this.handleResize);
+  },
+  beforeUnmount() {
+    window.removeEventListener('resize', this.handleResize);
+  },
+  methods: {
+    ...mapActions(useUiStore, ['handleResize']),
+    emitConfirm() {
+      this.$emit('confirm');
+    },
+    emitCancel() {
+      this.$emit('update:visible', false);
+      this.$emit('cancel');
+    },
+  },
+};
+</script>
+
+<style scoped>
+.modal-body {
+  padding: 0;
+}
+
+.header-title {
+  color: var(--primary-color);
+  padding: 0;
+}
+</style>

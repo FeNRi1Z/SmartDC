@@ -3,19 +3,13 @@
     <div class="header">
       <h2>Sensors Events</h2>
       <div>
-        <el-button
-          v-if="isFilter"
-          text
-          type="info"
-          style="text-decoration: underline"
-          @click="resetFilter"
-        >
+        <button v-if="isFilter" class="reset-btn" @click="resetFilter">
           Reset
-        </el-button>
+        </button>
         <el-button
           class="filter-btn"
           color="var(--primary-color)"
-          @click="showFilterModal"
+          @click="openFilterModal"
         >
           <div class="filter-btn-content">
             <span
@@ -30,18 +24,153 @@
       </div>
     </div>
 
-    <div class="content">
-      <el-table
-        v-if="!isMobile"
-        :data="paginatedData"
-        style="width: 100%"
-        stripe
-      >
-        <el-table-column prop="eventName" label="Event Name" min-width="180" />
-        <el-table-column prop="eventType" label="Event Type" width="120">
+    <!-- Filter Modal -->
+    <BaseModal
+      :visible="showFilter"
+      title="Events Filter"
+      :close-on-click-modal="true"
+      :close-on-press-e-s-c="true"
+      @update:visible="showFilter = $event"
+      @confirm="applyFilter"
+    >
+      <div class="filter-wrapper">
+        <!-- Date Time Filter -->
+        <el-date-picker
+          v-model="dateRangeTemp"
+          type="datetimerange"
+          :unlink-panels="true"
+          range-separator="To"
+          start-placeholder="Start Date & Time"
+          end-placeholder="End Date & Time"
+          format="YYYY-MM-DD HH:mm"
+          value-format="YYYY-MM-DD HH:mm"
+          :shortcuts="shortcuts"
+          style="width: 100%; margin-bottom: 1rem"
+        />
+        <!-- Search -->
+        <el-input
+          v-model="searchKeywordTemp"
+          placeholder="Search by keyword..."
+          clearable
+          style="width: 100%; margin-bottom: 1rem"
+        />
+
+        <!-- Event Type Filter -->
+        <el-select
+          v-model="eventTypeTemp"
+          multiple
+          clearable
+          placeholder="Event Type"
+          style="width: 100%; margin-bottom: 1rem"
+        >
+          <el-option
+            v-for="item in eventTypeOptions"
+            :key="item"
+            :label="item"
+            :value="item"
+          />
+        </el-select>
+
+        <!-- Equipment Type Filter -->
+        <el-select
+          v-model="equipmentTypeTemp"
+          multiple
+          clearable
+          placeholder="Equipment Type"
+          style="width: 100%; margin-bottom: 1rem"
+        >
+          <el-option
+            v-for="item in equipmentTypeOptions"
+            :key="item"
+            :label="item"
+            :value="item"
+          />
+        </el-select>
+
+        <!-- Sensor Type Filter -->
+        <el-select
+          v-model="sensorTypeTemp"
+          multiple
+          clearable
+          placeholder="Sensor Type"
+          style="width: 100%; margin-bottom: 1rem"
+        >
+          <el-option
+            v-for="item in sensorTypeOptions"
+            :key="item"
+            :label="item"
+            :value="item"
+          />
+        </el-select>
+      </div>
+
+      <template #footer>
+        <el-button text @click="showFilter = false">Close</el-button>
+        <el-button
+          color="var(--primary-color)"
+          class="apply-btn"
+          @click="applyFilter"
+          >Apply</el-button
+        >
+      </template>
+    </BaseModal>
+
+    <div class="main-contain">
+      <!-- Desktop table -->
+      <el-table v-if="!isMobile" ref="tableRef" :data="paginatedData" stripe>
+        <el-table-column
+          prop="eventType"
+          label="Event Type"
+          width="130"
+          show-overflow-tooltip
+          sortable
+        >
           <template #default="scope">
-            <el-tag :type="getTagType(scope.row.eventType)">
+            <el-tag
+              :type="getEventType(scope.row.eventType)"
+              style="width: 75%"
+            >
               {{ scope.row.eventType }}
+            </el-tag>
+          </template>
+        </el-table-column>
+        <el-table-column
+          prop="room"
+          label="Room"
+          min-width="100"
+          show-overflow-tooltip
+          sortable
+        />
+        <el-table-column
+          prop="floor"
+          label="Floor"
+          min-width="100"
+          show-overflow-tooltip
+          sortable
+        >
+          <template #default="scope">
+            <el-tag type="info" effect="plain" round style="width: 50%">
+              {{ scope.row.floor }}
+            </el-tag>
+          </template>
+        </el-table-column>
+        <el-table-column
+          prop="equipmentName"
+          label="Eqpt. Name"
+          min-width="150"
+          show-overflow-tooltip
+          sortable
+        />
+        <el-table-column
+          prop="equipmentType"
+          label="Eqpt. Type"
+          min-width="120"
+          show-overflow-tooltip
+          sortable
+        >
+          <template #default="scope">
+            <el-tag style="width: 55%">
+              {{ scope.row.equipmentType }}
             </el-tag>
           </template>
         </el-table-column>
@@ -49,20 +178,113 @@
           prop="sensorName"
           label="Sensor Name"
           min-width="150"
+          show-overflow-tooltip
+          sortable
         />
-        <el-table-column prop="details" label="Details" min-width="250" />
-        <el-table-column prop="timestamp" label="Timestamp" width="200" />
+        <el-table-column
+          prop="sensorType"
+          label="Sensor Type"
+          min-width="130"
+          show-overflow-tooltip
+          sortable
+        >
+          <template #default="scope">
+            <el-tag style="width: 50%">
+              {{ scope.row.sensorType }}
+            </el-tag>
+          </template>
+        </el-table-column>
+        <el-table-column
+          prop="suggestion"
+          label="Suggestion"
+          min-width="250"
+          show-overflow-tooltip
+          sortable
+        />
+        <el-table-column
+          prop="timestamp"
+          label="Timestamp"
+          width="200"
+          show-overflow-tooltip
+          sortable
+        />
       </el-table>
 
-      <div class="pagination-wrapper">
-        <el-pagination
-          v-model:current-page="currentPage"
-          :page-size="pageSize"
-          layout="prev, pager, next"
-          :total="totalItems"
-          background
-        />
-      </div>
+      <!-- Mobile Card -->
+      <GridLayout
+        v-if="isMobile"
+        v-model:layout="layout"
+        :is-draggable="false"
+        :is-resizable="false"
+        :vertical-compact="true"
+        :use-css-transforms="true"
+        :row-height="20"
+        responsive
+      >
+        <template #item="{ item }">
+          <div class="event-card">
+            <div>
+              <el-tag
+                :type="getEventType(item.data.eventType)"
+                style="width: 25%"
+              >
+                {{ item.data.eventType }}
+              </el-tag>
+              <span>{{ item.data.timestamp }}</span>
+            </div>
+
+            <div>
+              <el-tag style="width: 25%">
+                {{ item.data.equipmentType }}
+              </el-tag>
+              <span>{{ item.data.equipmentName }}</span>
+            </div>
+
+            <div>
+              <el-tag style="width: 25%">
+                {{ item.data.sensorType }}
+              </el-tag>
+              <span>{{ item.data.sensorName }}</span>
+            </div>
+
+            <div
+              v-if="item.data.suggestion"
+              class="suggestion-box"
+              @click="openSuggestionModal(item.data.suggestion)"
+            >
+              <p>💡 {{ item.data.suggestion }}</p>
+              <span> more... </span>
+            </div>
+
+            <div class="room">
+              <el-tag type="info" effect="plain" round>
+                {{ item.data.floor }}
+              </el-tag>
+              <span>{{ item.data.room }}</span>
+            </div>
+          </div>
+        </template>
+      </GridLayout>
+
+      <BaseModal
+        :visible="showSuggestionModal"
+        title="Suggestion Detail"
+        :close-on-click-modal="true"
+        :close-on-press-e-s-c="true"
+        @update:visible="showSuggestionModal = $event"
+      >
+        {{ selectedSuggestion }}
+
+        <template #footer>
+          <el-button @click="showSuggestionModal = false">Close</el-button>
+        </template>
+      </BaseModal>
+
+      <BasePagination
+        v-model="currentPage"
+        :page-size="pageSize"
+        :total="totalItems"
+      />
     </div>
   </div>
 </template>
@@ -70,14 +292,15 @@
 <script>
 import { mapState } from 'pinia';
 import { useUiStore } from '../../store/ui';
+import { useSensorStore } from '../../store/sensor';
 
-import {
-  ElTable,
-  ElTableColumn,
-  ElTag,
-  ElPagination,
-  ElButton,
-} from 'element-plus';
+import { GridLayout } from 'grid-layout-plus';
+
+import BaseModal from '../../components/molecules/BaseModal.vue';
+import BasePagination from '../../components/molecules/BasePagination.vue';
+
+import { ElTable, ElTableColumn, ElTag, ElButton } from 'element-plus';
+import { mapWritableState } from 'pinia';
 
 export default {
   name: 'SensorEventsPage',
@@ -85,181 +308,170 @@ export default {
     ElTable,
     ElTableColumn,
     ElTag,
-    ElPagination,
     ElButton,
+    BaseModal,
+    BasePagination,
+    GridLayout,
   },
   data() {
     return {
-      isFilter: false,
       currentPage: 1,
-      pageSize: 10,
-      tableData: [
+      pageSize: 15,
+      showFilter: false,
+      searchKeywordTemp: '',
+      eventTypeTemp: [],
+      equipmentTypeTemp: [],
+      sensorTypeTemp: [],
+      dateRangeTemp: null,
+      showSuggestionModal: false,
+      selectedSuggestion: '',
+      layout: [],
+      eventTypeOptions: [
+        'Critical High',
+        'Critical Low',
+        'Anomaly',
+        'Normal',
+        'Lost',
+      ],
+      equipmentTypeOptions: ['Air Cond.', 'CCTV', 'Electricity'],
+      sensorTypeOptions: ['Temp.', 'Humid.', 'Power', 'Cam.'],
+      shortcuts: [
         {
-          eventName: 'High Temperature Alert',
-          eventType: 'Critical',
-          sensorName: 'TempSensor-R01-A',
-          details: 'Temperature reached 45.2°C',
-          timestamp: '2025-10-22 14:10:15',
+          text: 'Last hour',
+          value: () => {
+            const end = new Date();
+            const start = new Date();
+            start.setHours(start.getHours() - 1);
+            return [start, end];
+          },
         },
         {
-          eventName: 'Server Rebooted',
-          eventType: 'Info',
-          sensorName: 'SystemMonitor-S05',
-          details: 'Server #5 was rebooted successfully',
-          timestamp: '2025-10-22 13:55:02',
+          text: 'Last day',
+          value: () => {
+            const end = new Date();
+            const start = new Date();
+            start.setDate(start.getDate() - 1);
+            return [start, end];
+          },
         },
         {
-          eventName: 'CPU Load Critical',
-          eventType: 'Critical',
-          sensorName: 'CPUMonitor-S05',
-          details: 'CPU load at 98% for 5 minutes',
-          timestamp: '2025-10-22 13:45:33',
+          text: 'Last week',
+          value: () => {
+            const end = new Date();
+            const start = new Date();
+            start.setDate(start.getDate() - 7);
+            return [start, end];
+          },
         },
         {
-          eventName: 'Disk Space Low',
-          eventType: 'Warning',
-          sensorName: 'DiskHealth-S02',
-          details: 'Disk /dev/sda1 is 92% full',
-          timestamp: '2025-10-22 13:30:18',
-        },
-        {
-          eventName: 'Network Latency High',
-          eventType: 'Warning',
-          sensorName: 'NetPing-R01-A',
-          details: 'Ping to gateway > 150ms',
-          timestamp: '2025-10-22 13:21:44',
-        },
-        {
-          eventName: 'User Login Failed',
-          eventType: 'Info',
-          sensorName: 'AuthLogger-S01',
-          details: "Failed login attempt for user 'admin'",
-          timestamp: '2025-10-22 13:15:09',
-        },
-        {
-          eventName: 'Cooling System Offline',
-          eventType: 'Critical',
-          sensorName: 'HVAC-Main-Control',
-          details: 'Main cooling unit stopped responding',
-          timestamp: '2025-10-22 12:50:57',
-        },
-        {
-          eventName: 'Power Fluctuation',
-          eventType: 'Warning',
-          sensorName: 'PDU-R01-A',
-          details: 'Voltage dropped to 210V',
-          timestamp: '2025-10-22 12:40:21',
-        },
-        {
-          eventName: 'Backup Job Started',
-          eventType: 'Info',
-          sensorName: 'BackupDaemon-S09',
-          details: 'Daily backup process has started',
-          timestamp: '2025-10-22 12:30:00',
-        },
-        {
-          eventName: 'Firewall Rule Update',
-          eventType: 'Info',
-          sensorName: 'Firewall-GW-01',
-          details: "Rule #2045 was updated by 'sysadmin'",
-          timestamp: '2025-10-22 12:15:11',
-        },
-        {
-          eventName: 'High Humidity Alert',
-          eventType: 'Warning',
-          sensorName: 'Humidity-R01-A',
-          details: 'Humidity reached 75% RH',
-          timestamp: '2025-10-22 12:05:48',
-        },
-        // 🆕 mock ข้อมูลเพิ่มเติม
-        {
-          eventName: 'UPS Battery Low',
-          eventType: 'Critical',
-          sensorName: 'UPS-Main-01',
-          details: 'Battery charge below 15%',
-          timestamp: '2025-10-22 11:58:32',
-        },
-        {
-          eventName: 'New Device Connected',
-          eventType: 'Info',
-          sensorName: 'Switch-R02-B',
-          details: 'Device with MAC 00:1A:C2:7B:00:47 connected to port 12',
-          timestamp: '2025-10-22 11:50:11',
-        },
-        {
-          eventName: 'Database Connection Lost',
-          eventType: 'Critical',
-          sensorName: 'DBServer-SQL-01',
-          details: 'Lost connection to database cluster node #2',
-          timestamp: '2025-10-22 11:40:27',
-        },
-        {
-          eventName: 'Temperature Normalized',
-          eventType: 'Info',
-          sensorName: 'TempSensor-R01-A',
-          details: 'Temperature returned to 32.1°C',
-          timestamp: '2025-10-22 11:35:44',
-        },
-        {
-          eventName: 'Access Granted',
-          eventType: 'Info',
-          sensorName: 'AuthLogger-S01',
-          details: "User 'engineer01' logged in successfully",
-          timestamp: '2025-10-22 11:25:19',
-        },
-        {
-          eventName: 'Fan Speed Reduced',
-          eventType: 'Warning',
-          sensorName: 'HVAC-Main-Control',
-          details: 'Cooling fan speed reduced to 60%',
-          timestamp: '2025-10-22 11:15:03',
-        },
-        {
-          eventName: 'Network Interface Down',
-          eventType: 'Critical',
-          sensorName: 'Router-GW-02',
-          details: 'Interface eth1 is down',
-          timestamp: '2025-10-22 11:00:10',
-        },
-        {
-          eventName: 'Maintenance Mode Activated',
-          eventType: 'Info',
-          sensorName: 'SystemMonitor-S05',
-          details: 'Server entered maintenance mode',
-          timestamp: '2025-10-22 10:50:00',
-        },
-        {
-          eventName: 'Firmware Update Available',
-          eventType: 'Info',
-          sensorName: 'Firewall-GW-01',
-          details: 'New firmware v2.3.4 ready to install',
-          timestamp: '2025-10-22 10:40:00',
+          text: 'Last month',
+          value: () => {
+            const end = new Date();
+            const start = new Date();
+            start.setMonth(start.getMonth() - 1);
+            return [start, end];
+          },
         },
       ],
     };
   },
   computed: {
     ...mapState(useUiStore, ['isMobile']),
+    sensorStore() {
+      return useSensorStore();
+    },
+    ...mapState(useSensorStore, ['filteredEventData']),
+    ...mapWritableState(useSensorStore, [
+      'isFilter',
+      'searchKeyword',
+      'eventTypeFilter',
+      'equipmentTypeFilter',
+      'sensorTypeFilter',
+      'dateTimeRangeFilter',
+    ]),
     totalItems() {
-      return this.tableData.length;
+      return this.filteredEventData.length;
     },
     paginatedData() {
       const start = (this.currentPage - 1) * this.pageSize;
       const end = this.currentPage * this.pageSize;
-      return this.tableData.slice(start, end);
+      return this.filteredEventData.slice(start, end);
+    },
+  },
+  watch: {
+    filteredEventData() {
+      this.currentPage = 1;
+    },
+    paginatedData: {
+      immediate: true,
+      flush: 'post',
+      handler(newData) {
+        let y = 0;
+        this.layout = newData.map((row, index) => {
+          const h = row.suggestion ? 8 : 6;
+          const item = {
+            x: 0,
+            y,
+            w: 4,
+            h,
+            i: String(index),
+            data: row,
+          };
+          y += h;
+          return item;
+        });
+      },
     },
   },
   methods: {
-    showFilterModal() {
-      this.isFilter = true;
+    openFilterModal() {
+      this.searchKeywordTemp = this.sensorStore.searchKeyword;
+      this.eventTypeTemp = [...this.sensorStore.eventTypeFilter];
+      this.equipmentTypeTemp = [...this.sensorStore.equipmentTypeFilter];
+      this.sensorTypeTemp = [...this.sensorStore.sensorTypeFilter];
+      this.dateRangeTemp = this.sensorStore.dateTimeRangeFilter
+        ? [...this.sensorStore.dateTimeRangeFilter]
+        : null;
+      this.showFilter = true;
+    },
+    applyFilter() {
+      this.sensorStore.applyFilters({
+        searchKeyword: this.searchKeywordTemp,
+        eventTypeFilter: this.eventTypeTemp,
+        equipmentTypeFilter: this.equipmentTypeTemp,
+        sensorTypeFilter: this.sensorTypeTemp,
+        dateTimeRangeFilter: this.dateRangeTemp,
+      });
+
+      this.showFilter = false;
     },
     resetFilter() {
-      this.isFilter = false;
+      this.sensorStore.resetFilter();
+
+      this.searchKeywordTemp = '';
+      this.eventTypeTemp = [];
+      this.equipmentTypeTemp = [];
+      this.sensorTypeTemp = [];
+      this.dateRangeTemp = null;
+
+      if (!this.isMobile) this.$refs.tableRef.clearFilter();
     },
-    getTagType(eventType) {
-      if (eventType === 'Critical') return 'danger';
-      if (eventType === 'Warning') return 'warning';
-      return 'info';
+    getEventType(eventType) {
+      switch (eventType) {
+        case 'Critical High':
+        case 'Critical Low':
+          return 'warning';
+        case 'Anomaly':
+          return 'danger';
+        case 'Lost':
+          return 'info';
+        default:
+          return 'primary';
+      }
+    },
+    openSuggestionModal(content) {
+      this.selectedSuggestion = content;
+      this.showSuggestionModal = true;
     },
   },
 };
@@ -276,7 +488,11 @@ export default {
   align-items: center;
   justify-content: space-between;
   padding: 0.5rem;
-  margin-bottom: 1rem;
+  margin-bottom: clamp(0.1rem, 1vw, 1rem);
+}
+
+.main-contain {
+  gap: 2rem;
 }
 
 .header h2 {
@@ -284,9 +500,22 @@ export default {
   font-size: clamp(1.4rem, 2vw, 1.8rem);
 }
 
+.reset-btn {
+  color: #aaa;
+  background: none;
+  border: none;
+  text-decoration: underline;
+  margin: 0 0.5rem;
+  cursor: pointer;
+}
+
+.reset-btn:hover {
+  color: #f56c6c;
+}
+
 .filter-btn {
   border-radius: 5px !important;
-  padding: clamp(1rem, 2vw, 1.1rem) clamp(0.8rem, 2vw, 1rem) !important;
+  padding: clamp(1.2rem, 2vw, 1.4rem) clamp(0.8rem, 2vw, 1rem) !important;
 }
 
 .filter-btn-content {
@@ -318,9 +547,78 @@ export default {
   font-weight: 600;
 }
 
-.pagination-wrapper {
-  display: flex;
-  justify-content: flex-end;
-  margin-top: 1rem;
+.filter-wrapper {
+  margin: 0.5rem;
+}
+
+@media (max-width: 768px) {
+  :deep(.el-picker-panel) {
+    width: 100vw !important;
+    left: 0 !important;
+    right: 0 !important;
+    border-radius: 0 !important;
+    max-width: 100% !important;
+  }
+
+  :deep(.el-date-range-picker__content) {
+    flex-direction: column !important;
+    gap: 1rem;
+  }
+
+  :deep(.el-date-range-picker__time-header) {
+    flex-direction: column !important;
+    gap: 0.5rem;
+  }
+
+  .event-card {
+    width: 100%;
+    height: 100%;
+    background: white;
+    border-radius: 5px;
+    box-shadow: 0 2px 10px rgba(0, 0, 0, 0.08);
+    padding: 0.7rem;
+    display: flex;
+    flex-direction: column;
+    justify-content: space-between;
+    font-size: 0.9rem;
+  }
+
+  .event-card div:nth-child(1) {
+    display: flex;
+    justify-content: space-between;
+  }
+  .event-card div:nth-child(2) {
+    display: flex;
+    gap: 1rem;
+  }
+  .event-card div:nth-child(3) {
+    display: flex;
+    gap: 1rem;
+  }
+  .event-card .room {
+    display: flex;
+    justify-content: flex-end;
+    gap: 0.3rem;
+  }
+
+  .suggestion-box {
+    font-size: 0.8rem;
+    color: black;
+    background-color: #fff4cd;
+    border-radius: 5px;
+    padding: 0.2rem 0.5rem;
+  }
+
+  .suggestion-box p {
+    display: block;
+    mask-image: linear-gradient(to bottom, white, transparent);
+    height: 3rem;
+  }
+
+  .suggestion-box span {
+    display: flex;
+    justify-self: end;
+    font-weight: 500;
+  }
 }
 </style>

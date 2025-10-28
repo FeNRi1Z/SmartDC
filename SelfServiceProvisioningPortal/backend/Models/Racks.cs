@@ -1,5 +1,6 @@
 using System;
 using System.Collections.Generic;
+using System.ComponentModel.DataAnnotations;
 using System.Linq;
 using System.Threading.Tasks;
 
@@ -7,13 +8,19 @@ namespace backend.Models
 {
     public class Racks
     {
-        public int id { get; set; }
+        public Guid id { get; set; }
 
-        public string Name { get; set; } = string.Empty;
+        public string rack_name { get; set; } = string.Empty;
 
-        public string Location { get; set; } = string.Empty;
+        public Users? user_ { get; set; }
 
-        public string Status { get; set; } = string.Empty;
+        public Rooms? room_ { get; set; }
+
+        public DateTime created_at { get; set; } = DateTime.Now;
+
+        public DateTime updated_at { get; set; } = DateTime.Now;
+
+        public DateTime? deleted_at { get; set; }
 
     }
 }

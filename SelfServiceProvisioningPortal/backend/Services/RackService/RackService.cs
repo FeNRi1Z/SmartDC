@@ -17,7 +17,7 @@ namespace backend.Services.RackService
         public async Task<ServiceResponse<List<GetRackDto>>> GetAllRacks()
         {
             var res = new ServiceResponse<List<GetRackDto>>();
-            var dbRacks = await _context.Racks.ToListAsync();
+            var dbRacks = await _context.Racks.Include(d => d.room_).ToListAsync();
             res.Data = dbRacks.Select(r => _mapper.Map<GetRackDto>(r)).ToList();
             return res;
         }

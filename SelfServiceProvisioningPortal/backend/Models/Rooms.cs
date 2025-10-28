@@ -1,0 +1,21 @@
+using System;
+using System.Collections.Generic;
+using System.Linq;
+using System.Threading.Tasks;
+
+namespace backend.Models
+{
+    public class Rooms
+    {
+        public Guid id { get; set; }
+
+        public string room_name { get; set; } = string.Empty;
+
+        public string floor { get; set; } = string.Empty;
+
+        public DateTime created_at { get; set; } = DateTime.Now;
+
+        public DateTime updated_at { get; set; } = DateTime.Now;
+
+    }
+}

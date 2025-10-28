@@ -7,10 +7,16 @@ namespace backend.Dtos
 {
     public class GetRackDto
     {
-        public string Name { get; set; } = string.Empty;
+       public string rack_name { get; set; } = string.Empty;
 
-        public string Location { get; set; } = string.Empty;
+        public Users? user_ { get; set; }
 
-        public string Status { get; set; } = string.Empty;
+        public GetRoomDto? room_ { get; set; }
+
+        public DateTime created_at { get; set; } = DateTime.Now;
+
+        public DateTime updated_at { get; set; } = DateTime.Now;
+
+        public DateTime? deleted_at { get; set; }
     }
 }

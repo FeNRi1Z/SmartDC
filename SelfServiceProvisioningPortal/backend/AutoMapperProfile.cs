@@ -15,6 +15,7 @@ namespace backend
             CreateMap<GetUserDto, Users>();
             CreateMap<Racks, GetRackDto>();
             CreateMap<GetRackDto, Racks>();
+            CreateMap<Rooms, GetRoomDto>();
         }
     }
 }

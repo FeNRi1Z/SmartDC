@@ -7,20 +7,32 @@ namespace backend.Models
 {
     public class Users
     {
-        public int id { get; set; }
+        public Guid id { get; set; }
 
-        public string FirstName { get; set; } = string.Empty;
+        public string email { get; set; } = string.Empty;
 
-        public string LastName { get; set; } = string.Empty;
+        public string username { get; set; } = string.Empty;
 
-        public string Email { get; set; } = string.Empty;
+        public byte[] password_hash { get; set; } = new byte[0];
+        public byte[] password_salt { get; set; } = new byte[0];
 
-        public string PhoneNumber { get; set; } = string.Empty;
+        public string first_name { get; set; } = string.Empty;
 
-        public string Address { get; set; } = string.Empty;
+        public string last_name { get; set; } = string.Empty;
 
-        public string PostalCode { get; set; } = string.Empty;
+        public UserRole role { get; set; }
 
+        public string address { get; set; } = string.Empty;
 
+        public string post_code { get; set; } = string.Empty;
+
+        public string phone { get; set; } = string.Empty;
+
+        public string line_oa_id { get; set; } = string.Empty;
+
+        public string telegram_id { get; set; } = string.Empty;
+
+        public DateTime created_at { get; set; } = DateTime.Now;
+        public DateTime updated_at { get; set; } = DateTime.Now;
     }
 }

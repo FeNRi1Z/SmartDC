@@ -120,12 +120,14 @@ export default {
   align-items: center;
   padding: 0.5rem;
 }
+
 .el-breadcrumb {
   font-size: 0.85rem;
 }
-.el-breadcrumb__item.active .el-breadcrumb__inner {
-  font-weight: 600;
+
+.breadcrumb-wrapper :deep(.el-breadcrumb__inner:hover) {
   color: var(--primary-color);
+  cursor: pointer;
 }
 
 .bottom-nav::-webkit-scrollbar {

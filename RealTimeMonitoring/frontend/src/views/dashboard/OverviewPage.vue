@@ -38,6 +38,7 @@ import ChartCard from '../../components/molecules/dashboard/ChartCard.vue';
 import ListCard from '../../components/molecules/dashboard/ListCard.vue';
 
 const lgLayout = [
+  //cols = 12
   { x: 0, y: 0, w: 3, h: 4, i: 'metric-1' },
   { x: 3, y: 0, w: 3, h: 4, i: 'metric-2' },
   { x: 6, y: 0, w: 3, h: 4, i: 'metric-3' },
@@ -49,6 +50,7 @@ const lgLayout = [
 ];
 
 const mdLayout = [
+  //cols = 10
   { x: 0, y: 0, w: 5, h: 4, i: 'metric-1' },
   { x: 5, y: 0, w: 5, h: 4, i: 'metric-2' },
   { x: 0, y: 4, w: 5, h: 4, i: 'metric-3' },
@@ -60,6 +62,7 @@ const mdLayout = [
 ];
 
 const smLayout = [
+  //cols = 6
   { x: 0, y: 0, w: 3, h: 4, i: 'metric-1' },
   { x: 3, y: 0, w: 3, h: 4, i: 'metric-2' },
   { x: 0, y: 4, w: 3, h: 4, i: 'metric-3' },
@@ -71,17 +74,19 @@ const smLayout = [
 ];
 
 const xsLayout = [
-  { x: 0, y: 0, w: 4, h: 4, i: 'metric-1' },
-  { x: 0, y: 4, w: 4, h: 4, i: 'metric-2' },
-  { x: 0, y: 8, w: 4, h: 4, i: 'metric-3' },
-  { x: 0, y: 12, w: 4, h: 4, i: 'metric-4' },
-  { x: 0, y: 16, w: 4, h: 10, i: 'chart-1' },
-  { x: 0, y: 26, w: 4, h: 10, i: 'chart-2' },
-  { x: 0, y: 36, w: 4, h: 10, i: 'list-1' },
-  { x: 0, y: 46, w: 4, h: 10, i: 'list-2' },
+  //cols = 4
+  { x: 0, y: 0, w: 2, h: 4, i: 'metric-1' },
+  { x: 2, y: 0, w: 2, h: 4, i: 'metric-2' },
+  { x: 0, y: 4, w: 2, h: 4, i: 'metric-3' },
+  { x: 2, y: 4, w: 2, h: 4, i: 'metric-4' },
+  { x: 0, y: 14, w: 4, h: 10, i: 'chart-1' },
+  { x: 0, y: 24, w: 4, h: 10, i: 'chart-2' },
+  { x: 0, y: 34, w: 4, h: 10, i: 'list-1' },
+  { x: 0, y: 44, w: 4, h: 10, i: 'list-2' },
 ];
 
 const xxsLayout = [
+  //cols = 2
   { x: 0, y: 0, w: 2, h: 4, i: 'metric-1' },
   { x: 0, y: 4, w: 2, h: 4, i: 'metric-2' },
   { x: 0, y: 8, w: 2, h: 4, i: 'metric-3' },

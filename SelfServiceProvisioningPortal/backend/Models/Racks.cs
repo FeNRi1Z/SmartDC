@@ -16,9 +16,9 @@ namespace backend.Models
 
         public Rooms? room_ { get; set; }
 
-        public DateTime created_at { get; set; } = DateTime.Now;
+        public DateTime created_at { get; set; } = DateTime.UtcNow;
 
-        public DateTime updated_at { get; set; } = DateTime.Now;
+        public DateTime updated_at { get; set; } = DateTime.UtcNow;
 
         public DateTime? deleted_at { get; set; }
 

@@ -11,6 +11,6 @@ namespace backend.Models
         public Sensors? sensor_ { get; set; }
         public EventTypes? event_type_ { get; set; }
         public string event_details { get; set; } = string.Empty;
-        public DateTime timestamp { get; set; } = DateTime.Now;
+        public DateTime timestamp { get; set; } = DateTime.UtcNow;
     }
 }

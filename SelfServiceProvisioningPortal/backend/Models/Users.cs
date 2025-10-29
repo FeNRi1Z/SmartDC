@@ -20,7 +20,7 @@ namespace backend.Models
 
         public string last_name { get; set; } = string.Empty;
 
-        public UserRole role { get; set; }
+        public UserRole role { get; set; } = UserRole.client;
 
         public string address { get; set; } = string.Empty;
 
@@ -32,7 +32,7 @@ namespace backend.Models
 
         public string telegram_id { get; set; } = string.Empty;
 
-        public DateTime created_at { get; set; } = DateTime.Now;
-        public DateTime updated_at { get; set; } = DateTime.Now;
+        public DateTime created_at { get; set; } = DateTime.UtcNow;
+        public DateTime updated_at { get; set; } = DateTime.UtcNow;
     }
 }

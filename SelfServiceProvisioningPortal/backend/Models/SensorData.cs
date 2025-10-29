@@ -10,6 +10,6 @@ namespace backend.Models
         public Guid id { get; set; }
         public Sensors? sensor_ { get; set; }
         public float value { get; set; }
-        public DateTime timestamp { get; set; } = DateTime.Now;
+        public DateTime timestamp { get; set; } = DateTime.UtcNow;
     }
 }

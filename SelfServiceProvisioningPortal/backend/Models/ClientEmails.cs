@@ -14,7 +14,7 @@ namespace backend.Models
         public string email { get; set; } = string.Empty;
 
         public bool is_selected { get; set; } = false;
-        public DateTime created_at { get; set; } = DateTime.Now;
-        public DateTime updated_at { get; set; } = DateTime.Now;
+        public DateTime created_at { get; set; } = DateTime.UtcNow;
+        public DateTime updated_at { get; set; } = DateTime.UtcNow;
     }
 }

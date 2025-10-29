@@ -12,8 +12,8 @@ using backend.Data;
 namespace backend.Migrations
 {
     [DbContext(typeof(DataContext))]
-    [Migration("20251028075302_editunderscore")]
-    partial class editunderscore
+    [Migration("20251028075302_EditUnderscore")]
+    partial class EditUnderscore
     {
         /// <inheritdoc />
         protected override void BuildTargetModel(ModelBuilder modelBuilder)

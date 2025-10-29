@@ -15,8 +15,8 @@ namespace backend.Models
 
         public ServicePackages? to_package_ { get; set; }
 
-        public EventStatus status { get; set; }
+        public EventStatus status { get; set; } = EventStatus.Pending;
 
-        public DateTime timestamp { get; set; } = DateTime.Now;
+        public DateTime timestamp { get; set; } = DateTime.UtcNow;
     }
 }

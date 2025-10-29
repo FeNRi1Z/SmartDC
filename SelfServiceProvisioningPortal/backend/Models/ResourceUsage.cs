@@ -15,6 +15,6 @@ namespace backend.Models
 
         public float volume { get; set; } = 0;
 
-        public DateTime timestamp { get; set; } = DateTime.Now;
+        public DateTime timestamp { get; set; } = DateTime.UtcNow;
     }
 }

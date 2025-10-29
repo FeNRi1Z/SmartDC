@@ -17,8 +17,8 @@ namespace backend.Models
         public int read_num { get; set; } = 1;
 
         public string data_unit { get; set; } = string.Empty;
-        public DateTime created_at { get; set; } = DateTime.Now;
-        public DateTime updated_at { get; set; } = DateTime.Now;
+        public DateTime created_at { get; set; } = DateTime.UtcNow;
+        public DateTime updated_at { get; set; } = DateTime.UtcNow;
 
         public DateTime? deleted_at { get; set; }
     }

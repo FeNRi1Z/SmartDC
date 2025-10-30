@@ -1,7 +1,7 @@
 <template>
   <div class="login-wrapper">
     <!-- Left panel -->
-    <section class="login-info">
+    <section class="left-section">
       <h2>Welcome to</h2>
       <div class="details">
         <div class="logo-wrapper">
@@ -17,30 +17,52 @@
       </div>
     </section>
     <!-- Right panel -->
-    <section class="login-form">
+    <section class="right-section">
       <div class="form-wrapper">
         <div class="form-header">
           <h1>Login</h1>
-          <p class="subtitle">Enter your account details</p>
+          <p>Enter your account details</p>
         </div>
-        <form>
-          <BaseInput v-model="email" type="email" placeholder="Email" />
-          <BaseInput
-            v-model="password"
-            type="password"
-            placeholder="Password"
-          />
-          <div class="remember">
-            <input id="remember" v-model="isRemember" type="checkbox" />
-            <label for="remember">Remember me?</label>
-          </div>
+        <form @submit.prevent="validateAndLogin">
+          <el-form
+            ref="loginFormRef"
+            :model="loginForm"
+            :rules="validationRules"
+            label-position="top"
+          >
+            <el-form-item label="Email" prop="email">
+              <el-input
+                v-model="loginForm.email"
+                type="email"
+                placeholder="Enter your email address"
+                clearable
+                @input="$refs.loginFormRef.clearValidate('email')"
+              />
+            </el-form-item>
+
+            <el-form-item label="Password" prop="password">
+              <el-input
+                v-model="loginForm.password"
+                type="password"
+                placeholder="Enter your password"
+                show-password
+                @input="$refs.loginFormRef.clearValidate('password')"
+              />
+            </el-form-item>
+
+            <div class="remember">
+              <input id="remember" v-model="isRemember" type="checkbox" />
+              <label for="remember">Remember me?</label>
+            </div>
+          </el-form>
           <el-button
             size="large"
             color="var(--primary-color)"
             class="btn-login"
-            @click="handleLogin"
-            >Login</el-button
+            @click="validateAndLogin"
           >
+            Login
+          </el-button>
         </form>
       </div>
     </section>
@@ -48,28 +70,63 @@
 </template>
 
 <script>
+import { useAuthStore } from '../../store/auth';
+
 import LogoCircle from '../atoms/LogoCircle.vue';
-import BaseInput from '../molecules/BaseInput.vue';
+import { mapWritableState } from 'pinia';
 
 export default {
   name: 'LoginModal',
   components: {
     LogoCircle,
-    BaseInput,
   },
   data() {
     return {
-      email: '',
-      password: '',
-      isRemember: false,
+      loginForm: {
+        email: '',
+        password: '',
+      },
+      validationRules: {
+        email: [
+          {
+            required: true,
+            message: 'Please enter your email',
+          },
+          {
+            type: 'email',
+            message: 'Please enter a valid email address',
+          },
+        ],
+        password: [
+          {
+            required: true,
+            message: 'Please enter your password',
+          },
+        ],
+      },
     };
   },
+  computed: {
+    ...mapWritableState(useAuthStore, ['loading', 'isRemember', 'error']),
+  },
   methods: {
-    handleLogin() {
-      alert(
-        `Login with: ${this.email} / ${this.password} and ${this.isRemember ? 'Remember me' : "Don't remember me"}`,
-      );
-      this.$router.push('/dashboard');
+    async validateAndLogin() {
+      this.$refs.loginFormRef.validate(async (valid) => {
+        if (!valid) return;
+
+        const auth = useAuthStore();
+        const success = await auth.login(
+          this.loginForm.email,
+          this.loginForm.password,
+        );
+
+        if (success) {
+          alert('Login successfully');
+          this.$router.push('/dashboard');
+        } else {
+          alert(auth.error || 'Login failed');
+        }
+      });
     },
   },
 };
@@ -90,8 +147,8 @@ export default {
 }
 
 /* Both panels shared structure */
-.login-info,
-.login-form {
+.left-section,
+.right-section {
   flex: 1;
   display: flex;
   flex-direction: column;
@@ -100,7 +157,7 @@ export default {
 }
 
 /* Left panel */
-.login-info {
+.left-section {
   background: linear-gradient(
     0deg,
     var(--primary-color),
@@ -112,8 +169,8 @@ export default {
   gap: 3.5em;
 }
 
-.login-info h2 {
-  font-size: clamp(1rem, 0.7rem + 0.8vw, 1.6rem);
+.left-section h2 {
+  font-size: 1.6rem;
   font-weight: 600;
 }
 
@@ -127,7 +184,7 @@ export default {
 
 .details p {
   max-width: 312px;
-  font-size: clamp(0.6rem, 0.45rem + 0.1vw, 0.8rem);
+  font-size: clamp(0.7rem, 0.45rem + 0.1vw, 1rem);
   line-height: 1.4;
 }
 
@@ -144,19 +201,28 @@ export default {
 }
 
 /* Right panel */
-.login-form {
+.right-section {
   background: white;
   color: var(--primary-color);
+  display: flex;
+  flex-direction: column;
+  justify-content: center;
+  align-items: center;
 }
 
 .form-wrapper {
   display: flex;
   flex-direction: column;
-  align-items: flex-start;
+  align-items: stretch;
   justify-content: center;
   gap: 1.5rem;
   width: 80%;
   max-width: 300px;
+}
+
+.form-header {
+  width: 100%;
+  text-align: left;
 }
 
 .form-header h1 {
@@ -165,36 +231,10 @@ export default {
   color: var(--primary-color);
 }
 
-.subtitle {
+.form-header p {
   font-size: clamp(0.8rem, 0.6rem + 0.3vw, 1rem);
   font-weight: 600;
   color: var(--primary-color);
-}
-
-form {
-  display: flex;
-  flex-direction: column;
-  gap: 1rem;
-  width: 100%;
-}
-
-input[type='email'],
-input[type='password'] {
-  width: 100%;
-  border: none;
-  border-bottom: 1px solid #ccc;
-  padding: 0.5rem 0;
-  font-size: clamp(0.9rem, 0.8rem + 0.2vw, 1rem);
-}
-
-input::placeholder {
-  color: grey;
-  font-size: clamp(0.8rem, 0.7rem + 0.2vw, 0.9rem);
-}
-
-input:focus {
-  outline: none;
-  border-bottom-color: var(--primary-color);
 }
 
 .remember {
@@ -214,16 +254,7 @@ input:focus {
   cursor: pointer;
 }
 
-.btn-login {
-  width: 100%;
-  color: var(--septenary-color);
-  border-radius: 5px;
-  font-size: clamp(0.9rem, 0.8rem + 0.3vw, 1rem);
-  font-weight: 600;
-  transition: background 0.2s ease-in-out;
-}
-
-@media (max-width: 900px) and (min-width: 431px) {
+@media (max-width: 900px) and (min-width: 501px) {
   .login-wrapper {
     width: 90%;
     height: auto;
@@ -231,7 +262,7 @@ input:focus {
   }
 }
 
-@media (max-width: 430px) {
+@media (max-width: 500px) {
   .login-wrapper {
     flex-direction: column;
     width: 100%;
@@ -240,14 +271,14 @@ input:focus {
     box-shadow: none;
   }
 
-  .login-info,
-  .login-form {
+  .left-section,
+  .right-section {
     width: 100%;
     height: 50%;
     padding: 2rem 1.5rem;
   }
 
-  .login-info {
+  .left-section {
     gap: 3.5rem;
   }
 
@@ -256,25 +287,82 @@ input:focus {
     gap: 1.5rem;
   }
 
-  .logo-wrapper img {
-    width: 65px;
-  }
-
-  .form-wrapper {
+  .el-form {
     width: 100%;
-    align-items: center;
-    text-align: center;
-    position: relative;
-    height: 100%;
+    gap: 1rem;
   }
 
-  .form-header {
-    width: 100%;
-    text-align: left;
+  .el-form-item__label {
+    font-size: 0.8rem;
   }
 
-  .form-header h1 {
-    font-size: clamp(1.4rem, 1rem + 2vw, 2rem);
+  .el-input__inner {
+    font-size: 0.9rem;
   }
+}
+
+/* ===== 修正 Element Plus Layout Conflicts ===== */
+
+/* ให้ Element Plus form ใช้ flex เหมือนเดิม */
+.el-form {
+  display: flex !important;
+  flex-direction: column !important;
+  justify-content: center !important;
+  gap: 1.5rem;
+  width: 100% !important;
+}
+
+/* ลบ margin-bottom ของ el-form-item เพื่อไม่ให้ซ้อนกับ gap */
+.el-form-item {
+  margin-bottom: 0 !important;
+}
+
+/* จัด label ของ el-form-item ให้เหมือน placeholder เดิม */
+.el-form-item__label {
+  font-size: clamp(0.8rem, 0.7rem + 0.2vw, 0.9rem);
+  font-weight: 600;
+  color: var(--primary-color);
+  margin-bottom: 0.25rem;
+}
+
+/* ปรับ el-input ให้อารมณ์เหมือน input เดิม */
+.el-input__wrapper {
+  border: none;
+  border-bottom: 1px solid #ccc;
+  border-radius: 0 !important;
+  box-shadow: none !important;
+  padding: 0 !important;
+  height: auto !important;
+  transition: border-color 0.2s ease !important;
+}
+
+.el-input__inner {
+  padding: 0.5rem 0;
+  font-size: clamp(0.9rem, 0.8rem + 0.2vw, 1rem);
+}
+
+/* เวลา focus */
+.el-input__wrapper.is-focus {
+  border-bottom-color: var(--primary-color) !important;
+}
+
+/* ปรับ label กับ error message ให้ระยะไม่ห่างเกิน */
+.el-form-item__error {
+  font-size: 0.75rem;
+  color: var(--danger-color);
+  margin-top: 0.25rem;
+}
+
+/* ปุ่ม Login ของ Element Plus */
+.btn-login {
+  width: 100% !important;
+  margin: 1rem auto 0 auto !important;
+  text-align: center;
+  justify-content: center !important;
+  color: var(--septenary-color) !important;
+  border-radius: 5px !important;
+  font-family: var(--font-base);
+  font-size: clamp(0.9rem, 0.8rem + 0.3vw, 1rem) !important;
+  font-weight: 800 !important;
 }
 </style>

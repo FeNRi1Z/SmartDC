@@ -17,7 +17,7 @@ img {
 }
 
 .image-bg {
-  width: clamp(70px, 8vw, 100px);
+  width: clamp(90px, 8vw, 100px);
   aspect-ratio: 1 / 1;
   background: white;
   border-radius: 50%;

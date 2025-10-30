@@ -9,6 +9,11 @@
 :root {
   --el-color-primary: #365885 !important;
 
+  --success-color: #67C23A;
+  --danger-color: #E6A23C;
+  --warning-color: #F56C6C;
+  --info-color: #909399;
+
   --primary-color: #365885;
   --secondary-color: #608ec9;
   --accent-color: #89addd;

@@ -158,7 +158,8 @@
 <script>
 import NavbarLogo from '../atoms/NavbarLogo.vue';
 import { useUiStore } from '../../store/ui';
-import { mapState } from 'pinia';
+import { useAuthStore } from '../../store/auth';
+import { mapWritableState } from 'pinia';
 import { mapActions } from 'pinia';
 
 export default {
@@ -185,7 +186,7 @@ export default {
     };
   },
   computed: {
-    ...mapState(useUiStore, ['isMobile', 'showMobileMenu']),
+    ...mapWritableState(useUiStore, ['isMobile', 'showMobileMenu']),
   },
   mounted() {
     this.handleResize();
@@ -196,6 +197,7 @@ export default {
   },
   methods: {
     ...mapActions(useUiStore, ['toggleMobileMenu', 'handleResize']),
+    ...mapActions(useAuthStore, ['logout']),
     onDropdownVisibleChange(type, visible) {
       if (visible) {
         if (this.activeDropdown && this.activeDropdown !== type) {
@@ -212,11 +214,11 @@ export default {
     },
     onDropdownProfileSelected(action) {
       if (action === 'settings') {
-        this.$router.push('/settings');
         this.showMobileMenu = false;
+        this.$router.push('/settings');
       } else if (action === 'logout') {
         alert('Logged out successfully!');
-        this.$router.push('/login');
+        this.logout();
       }
     },
   },

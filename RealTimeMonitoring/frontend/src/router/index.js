@@ -1,4 +1,7 @@
 import { createRouter, createWebHistory } from 'vue-router';
+
+import { useAuthStore } from '../store/auth';
+
 import LoginPage from '../views/LoginPage.vue';
 import MainLayout from '../layouts/MainLayout.vue';
 
@@ -31,10 +34,12 @@ const routes = [
     path: '/login',
     name: 'login',
     component: LoginPage,
+    meta: { requiresAuth: false },
   },
   {
     path: '/dashboard',
     component: MainLayout,
+    meta: { requiresAuth: true },
     children: [
       { path: '', redirect: '/dashboard/overview' },
       { path: 'overview', name: 'dashboard-overview', component: OverviewPage },
@@ -46,6 +51,7 @@ const routes = [
   {
     path: '/sensors',
     component: MainLayout,
+    meta: { requiresAuth: true },
     children: [
       { path: '', redirect: '/sensors/events' },
       { path: 'events', name: 'sensors-events', component: SensorEventsPage },
@@ -56,6 +62,7 @@ const routes = [
   {
     path: '/report',
     component: MainLayout,
+    meta: { requiresAuth: true },
     children: [
       { path: '', redirect: '/report/1' },
       { path: '1', name: 'report-1', component: ReportPage },
@@ -64,6 +71,7 @@ const routes = [
   {
     path: '/users',
     component: MainLayout,
+    meta: { requiresAuth: true },
     children: [
       { path: '', redirect: '/users/register' },
       { path: 'register', name: 'users-register', component: UserRegisterPage },
@@ -73,6 +81,7 @@ const routes = [
   {
     path: '/self-service',
     component: MainLayout,
+    meta: { requiresAuth: true },
     children: [
       { path: '', redirect: '/self-service/events' },
       {
@@ -95,6 +104,7 @@ const routes = [
   {
     path: '/settings',
     component: MainLayout,
+    meta: { requiresAuth: true },
     children: [
       { path: '', redirect: '/settings/general' },
       {
@@ -104,11 +114,27 @@ const routes = [
       },
     ],
   },
+  {
+    path: '/:pathMatch(.*)*',
+    redirect: '/dashboard',
+  },
 ];
 
 const router = createRouter({
   history: createWebHistory(import.meta.env.BASE_URL),
   routes,
+});
+
+router.beforeEach((to, from, next) => {
+  const auth = useAuthStore();
+
+  if (to.meta.requiresAuth && !auth.isAuthenticated) {
+    alert('Please Login!');
+    if (to.path !== '/login') return next('/login');
+    return next('/dashboard');
+  }
+
+  next();
 });
 
 export default router;

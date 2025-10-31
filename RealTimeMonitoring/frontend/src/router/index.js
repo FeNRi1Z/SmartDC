@@ -25,10 +25,12 @@ import SelfServiceRackPage from '../views/self-service/SelfServiceRackPage.vue';
 
 import SettingsGeneralPage from '../views/settings/SettingsGeneralPage.vue';
 
+import NotFound from '../views/NotFound.vue';
+
 const routes = [
   {
     path: '/',
-    redirect: '/login',
+    redirect: '/dashboard',
   },
   {
     path: '/login',
@@ -116,7 +118,11 @@ const routes = [
   },
   {
     path: '/:pathMatch(.*)*',
-    redirect: '/dashboard',
+    redirect: '/not-found',
+  },
+  {
+    path: '/not-found',
+    component: NotFound,
   },
 ];
 
@@ -131,7 +137,6 @@ router.beforeEach((to, from, next) => {
   if (to.meta.requiresAuth && !auth.isAuthenticated) {
     alert('Please Login!');
     if (to.path !== '/login') return next('/login');
-    return next('/dashboard');
   }
 
   next();

@@ -59,6 +59,8 @@
             size="large"
             color="var(--primary-color)"
             class="btn-login"
+            :loading="loading"
+            :disabled="loading"
             @click="validateAndLogin"
           >
             Login
@@ -107,7 +109,7 @@ export default {
     };
   },
   computed: {
-    ...mapWritableState(useAuthStore, ['loading', 'isRemember', 'error']),
+    ...mapWritableState(useAuthStore, ['isRemember', 'loading', 'error']),
   },
   methods: {
     async validateAndLogin() {
@@ -121,10 +123,8 @@ export default {
         );
 
         if (success) {
-          alert('Login successfully');
+          this.isRemember = false;
           this.$router.push('/dashboard');
-        } else {
-          alert(auth.error || 'Login failed');
         }
       });
     },
@@ -301,9 +301,6 @@ export default {
   }
 }
 
-/* ===== 修正 Element Plus Layout Conflicts ===== */
-
-/* ให้ Element Plus form ใช้ flex เหมือนเดิม */
 .el-form {
   display: flex !important;
   flex-direction: column !important;
@@ -312,23 +309,20 @@ export default {
   width: 100% !important;
 }
 
-/* ลบ margin-bottom ของ el-form-item เพื่อไม่ให้ซ้อนกับ gap */
 .el-form-item {
   margin-bottom: 0 !important;
 }
 
-/* จัด label ของ el-form-item ให้เหมือน placeholder เดิม */
 .el-form-item__label {
   font-size: clamp(0.8rem, 0.7rem + 0.2vw, 0.9rem);
   font-weight: 600;
   color: var(--primary-color);
-  margin-bottom: 0.25rem;
+  margin-bottom: 0rem !important;
 }
 
-/* ปรับ el-input ให้อารมณ์เหมือน input เดิม */
 .el-input__wrapper {
-  border: none;
-  border-bottom: 1px solid #ccc;
+  border: none !important;
+  border-bottom: 1px solid #ccc !important;
   border-radius: 0 !important;
   box-shadow: none !important;
   padding: 0 !important;
@@ -341,19 +335,16 @@ export default {
   font-size: clamp(0.9rem, 0.8rem + 0.2vw, 1rem);
 }
 
-/* เวลา focus */
 .el-input__wrapper.is-focus {
   border-bottom-color: var(--primary-color) !important;
 }
 
-/* ปรับ label กับ error message ให้ระยะไม่ห่างเกิน */
 .el-form-item__error {
   font-size: 0.75rem;
   color: var(--danger-color);
   margin-top: 0.25rem;
 }
 
-/* ปุ่ม Login ของ Element Plus */
 .btn-login {
   width: 100% !important;
   margin: 1rem auto 0 auto !important;

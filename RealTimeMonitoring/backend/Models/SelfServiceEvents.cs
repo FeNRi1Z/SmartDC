@@ -11,7 +11,7 @@ namespace backend.Models
 
       public Users? user_ { get; set; }
 
-      public RackPackages? from_package_ { get; set; }
+      public ServicePackages? from_package_ { get; set; }
 
       public ServicePackages? to_package_ { get; set; }
 

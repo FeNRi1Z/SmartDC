@@ -12,7 +12,5 @@ namespace backend.Models
       public Racks? rack_ { get; set; }
 
       public ServicePackages? packages_ { get; set; }
-
-      public ServiceTypes? service_type_ { get; set; }
    }
 }

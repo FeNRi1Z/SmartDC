@@ -213,16 +213,11 @@ namespace backend.Migrations
                     b.Property<Guid?>("rack_id")
                         .HasColumnType("uuid");
 
-                    b.Property<Guid?>("service_type_id")
-                        .HasColumnType("uuid");
-
                     b.HasKey("id");
 
                     b.HasIndex("packages_id");
 
                     b.HasIndex("rack_id");
-
-                    b.HasIndex("service_type_id");
 
                     b.ToTable("RackPackages");
                 });
@@ -722,15 +717,9 @@ namespace backend.Migrations
                         .WithMany()
                         .HasForeignKey("rack_id");
 
-                    b.HasOne("backend.Models.ServiceTypes", "service_type_")
-                        .WithMany()
-                        .HasForeignKey("service_type_id");
-
                     b.Navigation("packages_");
 
                     b.Navigation("rack_");
-
-                    b.Navigation("service_type_");
                 });
 
             modelBuilder.Entity("backend.Models.Racks", b =>
@@ -780,7 +769,7 @@ namespace backend.Migrations
 
             modelBuilder.Entity("backend.Models.SelfServiceEvents", b =>
                 {
-                    b.HasOne("backend.Models.RackPackages", "from_package_")
+                    b.HasOne("backend.Models.ServicePackages", "from_package_")
                         .WithMany()
                         .HasForeignKey("from_package_id");
 

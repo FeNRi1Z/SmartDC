@@ -1,13 +1,14 @@
-// src/store/auth.js
 import { defineStore } from 'pinia';
 import api from '../api/axios';
+
+import { ElMessage } from 'element-plus';
 
 export const useAuthStore = defineStore('auth', {
   state: () => ({
     token: null,
     user: null,
-    loading: false,
     isRemember: false,
+    loading: false,
     error: null,
   }),
 
@@ -16,10 +17,6 @@ export const useAuthStore = defineStore('auth', {
   },
 
   actions: {
-    /**
-     * โหลดข้อมูล token และ user จาก localStorage
-     * เรียกทันทีตอนเริ่ม app (ใน main.js)
-     */
     loadFromStorage() {
       const savedToken = localStorage.getItem('token');
       const savedUser = localStorage.getItem('user');
@@ -28,17 +25,13 @@ export const useAuthStore = defineStore('auth', {
       if (savedUser) this.user = JSON.parse(savedUser);
     },
 
-    /**
-     * Login และบันทึก token + user ลง localStorage
-     */
     async login(email, password) {
+      if (this.loading) return;
+
       this.loading = true;
       this.error = null;
       try {
         const res = await api.post('/Auth/Login', { email, password });
-        // สมมติ backend ส่งข้อมูลแบบนี้กลับมา
-        // { data: { token, id, username } }
-
         const { token, id, username } = res.data.data;
 
         this.token = token;
@@ -49,24 +42,54 @@ export const useAuthStore = defineStore('auth', {
           localStorage.setItem('user', JSON.stringify({ id, username }));
         }
 
+        ElMessage({
+          message: `Welcome back, ${this.user.username || 'User'} 👋`,
+          type: 'success',
+          duration: 2000,
+        });
+
         return true;
       } catch (err) {
-        this.error = err.response?.data?.message || 'Login failed';
+        this.error = err.response?.data?.message || 'Login failed.';
+
+        ElMessage({
+          message: this.error,
+          type: 'error',
+          duration: 2000,
+        });
+
         return false;
       } finally {
         this.loading = false;
       }
     },
 
-    /**
-     * Logout แบบปลอดภัย
-     */
-    logout() {
-      this.token = null;
+    async logout() {
+      if (this.loading) return false;
+      this.loading = true;
+
       this.user = null;
+      this.token = null;
       localStorage.removeItem('token');
       localStorage.removeItem('user');
-      window.location.href = '/login';
+
+      if (!this.isAuthenticated) {
+        ElMessage({
+          message: 'You have logged out.',
+          type: 'success',
+          duration: 2000,
+        });
+        this.loading = false;
+        return true;
+      } else {
+        ElMessage({
+          message: 'Log out failed.',
+          type: 'error',
+          duration: 2000,
+        });
+        this.loading = false;
+        return false;
+      }
     },
   },
 });

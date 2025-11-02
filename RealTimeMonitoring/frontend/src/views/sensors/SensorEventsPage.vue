@@ -106,10 +106,7 @@
 
       <template #footer>
         <el-button text @click="showFilter = false">Close</el-button>
-        <el-button
-          color="var(--primary-color)"
-          class="apply-btn"
-          @click="applyFilter"
+        <el-button color="var(--primary-color)" @click="applyFilter"
           >Apply</el-button
         >
       </template>

@@ -1,6 +1,9 @@
 <template>
   <div class="image-bg">
-    <img src="../../assets/images/logo/SmartDC_logo.png" alt="SmartDC logo" />
+    <img
+      src="../../assets/images/logo/SmartDC_logo_bg.png"
+      alt="SmartDC logo"
+    />
   </div>
 </template>
 
@@ -10,17 +13,15 @@ export default {
 };
 </script>
 
-<style>
+<style scoped>
 img {
-  width: 80%;
+  width: 100%;
   height: auto;
 }
 
 .image-bg {
-  width: clamp(70px, 8vw, 100px);
+  width: clamp(95px, 8vw, 100px);
   aspect-ratio: 1 / 1;
-  background: white;
-  border-radius: 50%;
   display: flex;
   justify-content: center;
   align-items: center;

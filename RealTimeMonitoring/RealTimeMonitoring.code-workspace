@@ -1,0 +1,6 @@
+{
+	"folders": [{ "path": "backend" }, { "path": "frontend" }],
+	"settings": {
+		"docker.composeFile": ["${workspaceFolder}/docker-compose.dev.yml"]
+	}
+}

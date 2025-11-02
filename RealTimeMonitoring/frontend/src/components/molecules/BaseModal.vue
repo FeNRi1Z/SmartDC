@@ -3,6 +3,7 @@
     :model-value="visible"
     :title="title"
     :width="computedWidth"
+    :align-center="isCenter"
     :close-on-click-modal="closeOnClickModal"
     :close-on-press-escape="closeOnPressESC"
     :show-close="false"
@@ -34,6 +35,8 @@ export default {
   props: {
     visible: Boolean,
     title: { type: String, default: 'No Title' },
+    width: { type: String, default: '600' },
+    isCenter: Boolean,
     closeOnClickModal: Boolean,
     closeOnPressESC: Boolean,
   },
@@ -44,7 +47,7 @@ export default {
   computed: {
     ...mapState(useUiStore, ['isMobile']),
     computedWidth() {
-      return this.isMobile ? '92vw' : '600';
+      return this.isMobile ? '92vw' : this.width;
     },
   },
   mounted() {

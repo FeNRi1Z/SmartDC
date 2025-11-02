@@ -1,171 +1,207 @@
 <template>
-  <header class="navbar" :class="{ showMobileMenu: showMobileMenu }">
-    <NavbarLogo />
+  <div>
+    <header class="navbar" :class="{ showMobileMenu: showMobileMenu }">
+      <NavbarLogo />
 
-    <!-- Desktop Menu -->
-    <nav v-if="!isMobile" class="menu">
-      <RouterLink
-        v-for="(item, i) in menus"
-        :key="i"
-        :to="item.route"
-        class="nav-item"
-        :class="{
-          active: $route.path.split('/')[1] === item.route.split('/')[1],
-        }"
-      >
-        {{ item.label }}
-      </RouterLink>
-    </nav>
-
-    <!-- Mobile Menu -->
-    <button v-if="isMobile" class="menu-toggle-btn" @click="toggleMobileMenu">
-      <transition name="rotate-fade" mode="out-in">
-        <span
-          :key="showMobileMenu"
-          class="material-symbols-rounded"
-          :style="{
-            fontVariationSettings:
-              '\'FILL\' 1, \'wght\' 700, \'GRAD\' 0, \'opsz\' 24',
-            color: 'var(--septenary-color)',
+      <!-- Desktop Menu -->
+      <nav v-if="!isMobile" class="menu">
+        <RouterLink
+          v-for="(item, i) in menus"
+          :key="i"
+          :to="item.route"
+          class="nav-item"
+          :class="{
+            active: $route.path.split('/')[1] === item.route.split('/')[1],
           }"
         >
-          {{ showMobileMenu ? 'close' : 'dehaze' }}
-        </span>
-      </transition>
-    </button>
+          {{ item.label }}
+        </RouterLink>
+      </nav>
 
-    <div v-if="isMobile && showMobileMenu" class="dropdown-menu">
-      <RouterLink
-        v-for="(item, i) in menus"
-        :key="i"
-        :to="item.route"
-        class="dropdown-item"
-        :class="{
-          active: $route.path.split('/')[1] === item.route.split('/')[1],
-        }"
+      <!-- Mobile Menu -->
+      <button v-if="isMobile" class="menu-toggle-btn" @click="toggleMobileMenu">
+        <transition name="rotate-fade" mode="out-in">
+          <span
+            :key="showMobileMenu"
+            class="material-symbols-rounded"
+            :style="{
+              fontVariationSettings:
+                '\'FILL\' 1, \'wght\' 700, \'GRAD\' 0, \'opsz\' 24',
+              color: 'var(--septenary-color)',
+            }"
+          >
+            {{ showMobileMenu ? 'close' : 'dehaze' }}
+          </span>
+        </transition>
+      </button>
+
+      <div v-if="isMobile && showMobileMenu" class="dropdown-menu">
+        <RouterLink
+          v-for="(item, i) in menus"
+          :key="i"
+          :to="item.route"
+          class="dropdown-item"
+          :class="{
+            active: $route.path.split('/')[1] === item.route.split('/')[1],
+          }"
+          @click="toggleMobileMenu"
+        >
+          {{ item.label }}
+        </RouterLink>
+      </div>
+
+      <div
+        v-if="isMobile && showMobileMenu"
+        class="menu-overlay"
         @click="toggleMobileMenu"
-      >
-        {{ item.label }}
-      </RouterLink>
-    </div>
+      />
 
-    <div
-      v-if="isMobile && showMobileMenu"
-      class="menu-overlay"
-      @click="toggleMobileMenu"
-    />
-
-    <!-- Right -->
-    <div class="icons">
-      <!-- Notifications -->
-      <el-dropdown
-        placement="bottom-end"
-        trigger="click"
-        @visible-change="onDropdownVisibleChange('bell', $event)"
-      >
-        <span
-          class="material-symbols-rounded"
-          :style="{
-            fontVariationSettings:
-              '\'FILL\' 1, \'wght\' 700, \'GRAD\' 0, \'opsz\' 24',
-            color: 'var(--septenary-color)',
-            cursor: 'pointer',
-          }"
-          @click.stop
+      <!-- Right -->
+      <div class="icons">
+        <!-- Notifications -->
+        <el-dropdown
+          placement="bottom-end"
+          trigger="click"
+          @visible-change="onDropdownVisibleChange('bell', $event)"
         >
-          notifications
-        </span>
-        <template #dropdown>
-          <div class="notif-dropdown">
-            <p class="notif-header">Recent Notifications</p>
-            <ul class="notif-list">
-              <li v-for="(noti, i) in notiMock" :key="i" class="notif-item">
+          <span
+            class="material-symbols-rounded"
+            :style="{
+              fontVariationSettings:
+                '\'FILL\' 1, \'wght\' 700, \'GRAD\' 0, \'opsz\' 24',
+              color: 'var(--septenary-color)',
+              cursor: 'pointer',
+            }"
+            @click.stop
+          >
+            notifications
+          </span>
+          <template #dropdown>
+            <div class="notif-dropdown">
+              <p class="notif-header">Recent Notifications</p>
+              <ul class="notif-list">
+                <li v-for="(noti, i) in notiMock" :key="i" class="notif-item">
+                  <span
+                    class="material-symbols-rounded"
+                    :style="{
+                      fontVariationSettings:
+                        '\'FILL\' 1, \'wght\' 700, \'GRAD\' 0, \'opsz\' 24',
+                      color: 'var(--primary-color)',
+                    }"
+                  >
+                    notifications
+                  </span>
+                  <span>{{ noti }}</span>
+                </li>
+              </ul>
+              <p v-if="!notiMock.length" class="empty">No new notifications</p>
+            </div>
+          </template>
+        </el-dropdown>
+
+        <!-- User Menu -->
+        <el-dropdown
+          ref="avatarDropdown"
+          placement="bottom-end"
+          trigger="click"
+          @visible-change="onDropdownVisibleChange('avatar', $event)"
+        >
+          <el-avatar
+            :src="
+              profileSrc ||
+              'https://cube.elemecdn.com/3/7c/3ea6beec64369c2642b92c6726f1epng.png'
+            "
+            class="avatar"
+            @click.stop
+          />
+
+          <template #dropdown>
+            <div class="dropdown-links">
+              <div
+                class="dropdown-link"
+                @click="onDropdownProfileSelected('settings')"
+              >
                 <span
                   class="material-symbols-rounded"
                   :style="{
                     fontVariationSettings:
                       '\'FILL\' 1, \'wght\' 700, \'GRAD\' 0, \'opsz\' 24',
-                    color: 'var(--primary-color)',
+                    'font-size': '20px',
                   }"
                 >
-                  notifications
+                  manufacturing
                 </span>
-                <span>{{ noti }}</span>
-              </li>
-            </ul>
-            <p v-if="!notiMock.length" class="empty">No new notifications</p>
-          </div>
-        </template>
-      </el-dropdown>
-
-      <!-- User Menu -->
-      <el-dropdown
-        ref="avatarDropdown"
-        placement="bottom-end"
-        trigger="click"
-        @visible-change="onDropdownVisibleChange('avatar', $event)"
-      >
-        <el-avatar
-          :src="
-            profileSrc ||
-            'https://cube.elemecdn.com/3/7c/3ea6beec64369c2642b92c6726f1epng.png'
-          "
-          class="avatar"
-          @click.stop
-        />
-
-        <template #dropdown>
-          <div class="dropdown-links">
-            <div
-              class="dropdown-link"
-              @click="onDropdownProfileSelected('settings')"
-            >
-              <span
-                class="material-symbols-rounded"
-                :style="{
-                  fontVariationSettings:
-                    '\'FILL\' 1, \'wght\' 700, \'GRAD\' 0, \'opsz\' 24',
-                  'font-size': '20px',
-                }"
+                <span>Settings</span>
+              </div>
+              <div
+                class="dropdown-link"
+                @click="onDropdownProfileSelected('logout')"
               >
-                manufacturing
-              </span>
-              <span>Settings</span>
+                <span
+                  class="material-symbols-rounded"
+                  :style="{
+                    fontVariationSettings:
+                      '\'FILL\' 1, \'wght\' 700, \'GRAD\' 0, \'opsz\' 24',
+                    'font-size': '20px',
+                  }"
+                >
+                  logout
+                </span>
+                <span>Logout</span>
+              </div>
             </div>
-            <div
-              class="dropdown-link"
-              @click="onDropdownProfileSelected('logout')"
-            >
-              <span
-                class="material-symbols-rounded"
-                :style="{
-                  fontVariationSettings:
-                    '\'FILL\' 1, \'wght\' 700, \'GRAD\' 0, \'opsz\' 24',
-                  'font-size': '20px',
-                }"
-              >
-                logout
-              </span>
-              <span>Logout</span>
-            </div>
-          </div>
-        </template>
-      </el-dropdown>
-    </div>
-  </header>
+          </template>
+        </el-dropdown>
+      </div>
+    </header>
+
+    <BaseModal
+      :visible="logoutConfirmModal"
+      title="Confirm Logout"
+      :width="`400px`"
+      :is-center="true"
+      :close-on-click-modal="true"
+      :close-on-press-e-s-c="true"
+      @update:visible="logoutConfirmModal = $event"
+      @confirm="confirmLogout"
+      @cancel="cancelLogout"
+    >
+      <div class="logout-modal-body">
+        <p>Are you sure you want to log out?</p>
+      </div>
+
+      <template #footer="{ confirm, cancel }">
+        <el-button text :disabled="loading" :loading="loading" @click="cancel">
+          Cancel
+        </el-button>
+        <el-button
+          color="var(--primary-color)"
+          :disabled="loading"
+          :loading="loading"
+          @click="confirm"
+        >
+          Logout
+        </el-button>
+      </template>
+    </BaseModal>
+  </div>
 </template>
 
 <script>
 import NavbarLogo from '../atoms/NavbarLogo.vue';
+import BaseModal from '../molecules/BaseModal.vue';
+
 import { useUiStore } from '../../store/ui';
-import { mapState } from 'pinia';
+import { useAuthStore } from '../../store/auth';
+import { mapWritableState } from 'pinia';
 import { mapActions } from 'pinia';
 
 export default {
   name: 'Navbar',
-  components: { NavbarLogo },
+  components: { NavbarLogo, BaseModal },
   data() {
     return {
+      logoutConfirmModal: false,
       profileSrc: null,
       activeDropdown: null,
       notiMock: [
@@ -185,7 +221,8 @@ export default {
     };
   },
   computed: {
-    ...mapState(useUiStore, ['isMobile', 'showMobileMenu']),
+    ...mapWritableState(useUiStore, ['isMobile', 'showMobileMenu']),
+    ...mapWritableState(useAuthStore, ['loading', 'error']),
   },
   mounted() {
     this.handleResize();
@@ -210,12 +247,23 @@ export default {
         this.activeDropdown = null;
       }
     },
-    onDropdownProfileSelected(action) {
+    async onDropdownProfileSelected(action) {
       if (action === 'settings') {
-        this.$router.push('/settings');
         this.showMobileMenu = false;
+        this.$refs.avatarDropdown.handleClose();
+        this.$router.push('/settings');
       } else if (action === 'logout') {
-        alert('Logged out successfully!');
+        this.logoutConfirmModal = true;
+      }
+    },
+    cancelLogout() {
+      this.logoutConfirmModal = false;
+    },
+    async confirmLogout() {
+      const authStore = useAuthStore();
+      const result = await authStore.logout();
+      if (result) {
+        this.logoutConfirmModal = false;
         this.$router.push('/login');
       }
     },
@@ -442,5 +490,13 @@ export default {
 .dropdown-link:hover .el-icon,
 .dropdown-link:hover span {
   color: var(--primary-color);
+}
+
+.logout-modal-body {
+  display: flex;
+  align-items: center;
+  gap: 10px;
+  font-size: 15px;
+  color: #303133;
 }
 </style>

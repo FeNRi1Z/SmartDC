@@ -7,6 +7,7 @@ namespace backend.Services.RackService
 {
     public interface IRackService
     {
-        Task<ServiceResponse<List<GetRackDto>>> GetAllRacks();
+        Task<ServiceResponse<List<GetRackPackageDto>>> GetColocationRacks();
+        Task<ServiceResponse<List<GetRackPackageDto>>> GetBandwidthRacks();
     }
 }

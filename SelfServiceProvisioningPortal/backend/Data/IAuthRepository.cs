@@ -8,5 +8,6 @@ namespace backend.Data
     public interface IAuthRepository
     {
         Task<ServiceResponse<int>> Register(Users user, string password);
+        Task<ServiceResponse<string>> Login(string email, string password);
     }
 }

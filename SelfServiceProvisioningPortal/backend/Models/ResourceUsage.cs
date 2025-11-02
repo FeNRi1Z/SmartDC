@@ -7,14 +7,14 @@ namespace backend.Models
 {
     public class ResourceUsage
     {
-        public Guid id { get; set; }
+        public Guid id { get; set; } = Guid.NewGuid();
 
-        public Racks? Racks { get; set; }
+        public Racks? rack_ { get; set; }
 
-        public ServiceTypes? ServiceTypes { get; set; }
+        public ServiceTypes? service_type_ { get; set; }
 
         public float volume { get; set; } = 0;
 
-        public DateTime timestamp { get; set; } = DateTime.UtcNow;
+        public DateTime timestamp { get; set; } = DateTime.Now;
     }
 }

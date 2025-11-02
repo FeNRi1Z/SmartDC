@@ -7,11 +7,11 @@ namespace backend.Models
 {
     public class FetchingInterval
     {
-        public Guid id { get; set; }
+        public Guid id { get; set; } = Guid.NewGuid();
 
         public int interval { get; set; }
         public Users? updated_by_ { get; set; }
-        public DateTime created_at { get; set; } = DateTime.UtcNow;
-        public DateTime updated_at { get; set; } = DateTime.UtcNow;
+        public DateTime created_at { get; set; } = DateTime.Now;
+        public DateTime updated_at { get; set; } = DateTime.Now;
     }
 }

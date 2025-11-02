@@ -10,7 +10,7 @@
         text-color="var(--foundationseptenarynormal)"
         active-text-color="var(--foundation-quinarynormal)"
         :ellipsis="false"
-        v-if="isLoggedIn"
+        v-if="taskStore.isLoggedIn"
       >
         <el-menu-item index="/" class="home-menu-item">Home</el-menu-item>
         <el-menu-item index="/Dashboard">Dashboard</el-menu-item>
@@ -76,7 +76,7 @@
             </span>
             Manage Alert</el-menu-item
           >
-          <el-menu-item index="/Login"
+          <el-menu-item index="/Login" @click="handleLogout"
             ><span class="material-symbols-outlined logout-icon"> logout </span>
             LogOut</el-menu-item
           >
@@ -95,7 +95,7 @@
         v-else
       >
         <el-menu-item index="/" class="home-menu-item">Home</el-menu-item>
-        <el-button tag="router-link" to="/Login" target="_blank">
+        <el-button tag="router-link" to="/Login" >
           Login
         </el-button>
       </el-menu>
@@ -111,7 +111,7 @@
         text-color="var(--foundationseptenarynormal)"
         active-text-color="var(--foundation-quinarynormal)"
         :ellipsis="false"
-        v-if="isLoggedIn"
+        v-if="taskStore.isLoggedIn"
       >
         <el-menu-item index="/" class="home-menu-item">Home</el-menu-item>
 
@@ -168,7 +168,7 @@
           >
           <el-menu-item index="/ManageAlert">Manage Alert</el-menu-item>
 
-          <el-menu-item index="/Login">Log Out</el-menu-item>
+          <el-menu-item index="/Login" @click="handleLogout">Log Out</el-menu-item>
         </el-sub-menu>
       </el-menu>
 
@@ -187,7 +187,6 @@
         <el-button
           tag="router-link"
           to="/Login"
-          target="_blank"
           class="login-button-mobile"
         >
           Login
@@ -199,22 +198,25 @@
 
 <script>
 import { useRouter, useRoute } from "vue-router";
+import { useTaskStore } from '../Stores/TaskStore.js';
 export default {
   name: "Navbar",
-  data() {
-    return {
-      isLoggedIn: true,
-    };
-  },
   setup() {
     const router = useRouter();
     const route = useRoute();
+    const taskStore = useTaskStore();
 
     const handleSelect = (key) => {
       router.push(key);
     };
-    return { route, handleSelect };
+    return { route, handleSelect, taskStore };
   },
+  methods:{
+    handleLogout(){
+      this.taskStore.clearToken();
+      this.$router.push('/Login');
+    }
+  }
 };
 </script>
 

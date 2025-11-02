@@ -28,13 +28,15 @@
       </el-form-item>
       <el-form-item class="actions">
         <el-checkbox v-model="rememberMe">Remember Me</el-checkbox>
-        <el-button type="primary" @click="onSubmit('true')">Login</el-button>
+        <el-button type="primary" @click="onSubmit">Login</el-button>
       </el-form-item>
     </el-form>
   </div>
 </template>
 
 <script>
+import axios from 'axios';
+import { useTaskStore } from '../Stores/TaskStore.js';
 export default {
   name: "Login",
   data() {
@@ -44,10 +46,30 @@ export default {
       rememberMe: false,
     };
   },
+  setup(){
+    const taskStore = useTaskStore();
+    return { taskStore };
+  },
   methods: {
-    onSubmit(result) {
-      console.log("Email:", this.email);
-      alert("Login Successful");
+    onSubmit() {
+      axios.post("http://localhost:5181/Auth/login",
+        {
+          email: this.email,
+          password: this.password
+        }
+      )
+      .then(response => {
+        // Handle successful login
+        console.log("Login Successful:", response.data);
+        const token = response.data.data;
+        this.taskStore.setToken(token);
+        console.log("Stored Token:", token);
+        this.$router.push('/dashboard');
+      })
+      .catch(error => {
+        // Handle login error
+        console.error("Login Failed:", error);
+      });
     },
   },
 };

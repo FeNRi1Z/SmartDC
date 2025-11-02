@@ -1,6 +1,6 @@
 <template>
   <div class="MainApp">
-    <Navbar v-if="$route.path !== '/login'" ></Navbar>
+    <Navbar v-if="$route.path !== '/Login'" ></Navbar>
     <router-view ></router-view>
   </div>
 </template>

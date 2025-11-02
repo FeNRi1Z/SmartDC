@@ -24,5 +24,15 @@ namespace backend.Controllers
             }
             return Ok(response);
         }
+        [HttpPost("login")]
+        public async Task<ActionResult<ServiceResponse<string>>> Login([FromBody] UserLoginDto request)
+        {
+            var response = await _authRepository.Login(request.email, request.password);
+            if (!response.Success)
+            {
+                return BadRequest(response);
+            }
+            return Ok(response);
+        }
     }
 }

@@ -31,9 +31,18 @@
       @current-change="handleCurrentChange"
       :row-class-name="tableRowClassName"
     >
-      <el-table-column prop="name" label="Rack" />
-      <el-table-column prop="location" label="Location" />
-      <el-table-column prop="current" label="Current Package" />
+      <el-table-column prop="rack_.rack_name" label="Rack" />
+      <el-table-column prop="rack_.room_.room_name" label="Location" />
+      <el-table-column label="Current Package">
+        <template #default="scope">
+          {{
+            showValue(
+              scope.row.packages_.value,
+              scope.row.packages_.service_type_.unit
+            )
+          }}
+        </template>
+      </el-table-column>
       <el-table-column prop="status" label="Status" />
     </el-table>
 
@@ -46,8 +55,8 @@
         :class="{ 'custom-current-row': item === currentRow }"
       >
         <div class="top-detail">
-          <h3 class="name-package">{{ item.name }}</h3>
-          <p class="location-package">{{ item.location }}</p>
+          <h3 class="name-package">{{ item.rack_.rack_name }}</h3>
+          <p class="location-package">{{ item.rack_.room_.room_name }}</p>
         </div>
         <div class="bottom-detail">
           <el-tag :type="getStatusType(item.status)" disable-transitions>
@@ -194,12 +203,20 @@ export default {
       this.selectLocationOptions = [];
       this.selectStatusOptions = [];
     },
+    showValue(value, unit) {
+      if (value === null || unit === null) {
+        return "N/A";
+      }
+      return `${value} ${unit}`;
+    },
   },
   beforeCreate() {
-    axios.get("http://localhost:5181/api/Rack/GetAllRacks").then((response) => {
-      this.tableRack = response.data;
-      console.log(this.tableRack);
-    });
+    axios
+      .get("http://localhost:5181/api/Rack/GetColocationRacks")
+      .then((response) => {
+        this.tableRack = response.data;
+        console.log(this.tableRack);
+      });
   },
 };
 </script>
@@ -282,11 +299,7 @@ h1 {
 .filter-icon {
   margin-right: 5%;
   color: var(--foundationsecondarynormal);
-  font-variation-settings:
-  'FILL' 1,
-  'wght' 400,
-  'GRAD' 0,
-  'opsz' 40;
+  font-variation-settings: "FILL" 1, "wght" 400, "GRAD" 0, "opsz" 40;
 }
 .confirm-button {
   background-color: var(--foundationsecondarynormal);

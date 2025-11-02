@@ -9,7 +9,7 @@ namespace backend.Dtos
     {
        public string rack_name { get; set; } = string.Empty;
 
-        public Users? user_ { get; set; }
+        public GetUserDto? user_ { get; set; }
 
         public GetRoomDto? room_ { get; set; }
 

@@ -5,6 +5,7 @@ using System.Threading.Tasks;
 using backend.Services.RackService;
 using backend.Services.SShService;
 using Microsoft.AspNetCore.Mvc;
+using Microsoft.AspNetCore.Authorization;
 
 namespace backend.Controllers
 {
@@ -19,10 +20,17 @@ namespace backend.Controllers
             _rackService = rackService;
             _sshService = sshService;
         }
-        [HttpGet("GetAllRacks")]
-        public async Task<ActionResult<ServiceResponse<List<GetRackDto>>>> GetAllRacks()
+        [AllowAnonymous]
+        [HttpGet("GetColocationRacks")]
+        public async Task<ActionResult<ServiceResponse<List<GetRackPackageDto>>>> GetColocationRacks()
         {
-            return Ok(await _rackService.GetAllRacks());
+            return Ok(await _rackService.GetColocationRacks());
+        }
+        [AllowAnonymous]
+        [HttpGet("GetBandwidthRacks")]
+        public async Task<ActionResult<ServiceResponse<List<GetRackPackageDto>>>> GetBandwidthRacks()
+        {
+            return Ok(await _rackService.GetBandwidthRacks());
         }
         [HttpPost("ExecuteSShCommand")]
         public async Task<ActionResult<ServiceResponse<string>>> ExecuteSShCommand(string host, string username, string password, string description, string interfaceName)

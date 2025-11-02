@@ -7,7 +7,7 @@ namespace backend.Models
 {
     public class ServiceTypes
     {
-        public Guid id { get; set; }
+        public Guid id { get; set; } = Guid.NewGuid();
 
         public string type_name { get; set; } = string.Empty;
 

@@ -58,6 +58,7 @@ services:
     volumes:
     - ./frontend:/app
     - /app/node_modules
+    - /app/.pnpm-store   # <-- เพิ่มบรรทัดนี้ เพื่อรักษา store ของ pnpm
     tty: true # enables terminal support
     stdin_open: true # keeps stdin open for input
     networks:

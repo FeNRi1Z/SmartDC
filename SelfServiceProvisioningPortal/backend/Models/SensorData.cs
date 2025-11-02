@@ -7,9 +7,9 @@ namespace backend.Models
 {
     public class SensorData
     {
-        public Guid id { get; set; }
+        public Guid id { get; set; } = Guid.NewGuid();
         public Sensors? sensor_ { get; set; }
         public float value { get; set; }
-        public DateTime timestamp { get; set; } = DateTime.UtcNow;
+        public DateTime timestamp { get; set; } = DateTime.Now;
     }
 }

@@ -7,12 +7,11 @@ namespace backend.Models
 {
     public class RackPackages
     {
-        public Guid id { get; set; }
+        public Guid id { get; set; } = Guid.NewGuid();
 
         public Racks? rack_ { get; set; }
 
         public ServicePackages? packages_ { get; set; }
 
-        public ServiceTypes? service_type_ { get; set; }
     }
 }

@@ -2,6 +2,7 @@ using System;
 using System.Collections.Generic;
 
 using System.Linq;
+using System.Runtime.InteropServices;
 using System.Threading.Tasks;
 
 
@@ -16,6 +17,13 @@ namespace backend
             CreateMap<Racks, GetRackDto>();
             CreateMap<GetRackDto, Racks>();
             CreateMap<Rooms, GetRoomDto>();
+            CreateMap<GetRackPackageDto, RackPackages>();
+            CreateMap<RackPackages, GetRackPackageDto>();
+            CreateMap<ServiceTypes, GetServiceTypeDto>();
+            CreateMap<GetServiceTypeDto, ServiceTypes>();
+            CreateMap<ServicePackages, GetServicePackageDto>();
+            CreateMap<GetServicePackageDto, ServicePackages>();
+            
         }
     }
 }

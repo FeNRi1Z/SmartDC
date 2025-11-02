@@ -7,7 +7,7 @@ namespace backend.Models
 {
     public class Users
     {
-        public Guid id { get; set; }
+        public Guid id { get; set; } = Guid.NewGuid();
 
         public string email { get; set; } = string.Empty;
 
@@ -32,7 +32,7 @@ namespace backend.Models
 
         public string telegram_id { get; set; } = string.Empty;
 
-        public DateTime created_at { get; set; } = DateTime.UtcNow;
-        public DateTime updated_at { get; set; } = DateTime.UtcNow;
+        public DateTime created_at { get; set; } = DateTime.Now;
+        public DateTime updated_at { get; set; } = DateTime.Now;
     }
 }

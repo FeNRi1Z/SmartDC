@@ -26,16 +26,21 @@ namespace backend.Migrations
                 {
                     b.Property<Guid>("id")
                         .ValueGeneratedOnAdd()
-                        .HasColumnType("uuid");
+                        .HasColumnType("uuid")
+                        .HasDefaultValueSql("gen_random_uuid()");
 
                     b.Property<DateTime>("created_at")
-                        .HasColumnType("timestamp with time zone");
+                        .ValueGeneratedOnAdd()
+                        .HasColumnType("timestamp without time zone")
+                        .HasDefaultValueSql("CURRENT_TIMESTAMP");
 
                     b.Property<Guid?>("sensor_type_id")
                         .HasColumnType("uuid");
 
                     b.Property<DateTime>("updated_at")
-                        .HasColumnType("timestamp with time zone");
+                        .ValueGeneratedOnAdd()
+                        .HasColumnType("timestamp without time zone")
+                        .HasDefaultValueSql("CURRENT_TIMESTAMP");
 
                     b.Property<Guid?>("user_id")
                         .HasColumnType("uuid");
@@ -53,10 +58,13 @@ namespace backend.Migrations
                 {
                     b.Property<Guid>("id")
                         .ValueGeneratedOnAdd()
-                        .HasColumnType("uuid");
+                        .HasColumnType("uuid")
+                        .HasDefaultValueSql("gen_random_uuid()");
 
                     b.Property<DateTime>("created_at")
-                        .HasColumnType("timestamp with time zone");
+                        .ValueGeneratedOnAdd()
+                        .HasColumnType("timestamp without time zone")
+                        .HasDefaultValueSql("CURRENT_TIMESTAMP");
 
                     b.Property<string>("email")
                         .IsRequired()
@@ -66,7 +74,9 @@ namespace backend.Migrations
                         .HasColumnType("boolean");
 
                     b.Property<DateTime>("updated_at")
-                        .HasColumnType("timestamp with time zone");
+                        .ValueGeneratedOnAdd()
+                        .HasColumnType("timestamp without time zone")
+                        .HasDefaultValueSql("CURRENT_TIMESTAMP");
 
                     b.Property<Guid?>("user_id")
                         .HasColumnType("uuid");
@@ -82,7 +92,8 @@ namespace backend.Migrations
                 {
                     b.Property<Guid>("id")
                         .ValueGeneratedOnAdd()
-                        .HasColumnType("uuid");
+                        .HasColumnType("uuid")
+                        .HasDefaultValueSql("gen_random_uuid()");
 
                     b.Property<string>("type_name")
                         .IsRequired()
@@ -97,10 +108,13 @@ namespace backend.Migrations
                 {
                     b.Property<Guid>("id")
                         .ValueGeneratedOnAdd()
-                        .HasColumnType("uuid");
+                        .HasColumnType("uuid")
+                        .HasDefaultValueSql("gen_random_uuid()");
 
                     b.Property<DateTime>("created_at")
-                        .HasColumnType("timestamp with time zone");
+                        .ValueGeneratedOnAdd()
+                        .HasColumnType("timestamp without time zone")
+                        .HasDefaultValueSql("CURRENT_TIMESTAMP");
 
                     b.Property<DateTime?>("deleted_at")
                         .HasColumnType("timestamp with time zone");
@@ -127,7 +141,9 @@ namespace backend.Migrations
                         .HasColumnType("text");
 
                     b.Property<DateTime>("updated_at")
-                        .HasColumnType("timestamp with time zone");
+                        .ValueGeneratedOnAdd()
+                        .HasColumnType("timestamp without time zone")
+                        .HasDefaultValueSql("CURRENT_TIMESTAMP");
 
                     b.HasKey("id");
 
@@ -142,7 +158,8 @@ namespace backend.Migrations
                 {
                     b.Property<Guid>("id")
                         .ValueGeneratedOnAdd()
-                        .HasColumnType("uuid");
+                        .HasColumnType("uuid")
+                        .HasDefaultValueSql("gen_random_uuid()");
 
                     b.Property<string>("type_name")
                         .IsRequired()
@@ -157,16 +174,21 @@ namespace backend.Migrations
                 {
                     b.Property<Guid>("id")
                         .ValueGeneratedOnAdd()
-                        .HasColumnType("uuid");
+                        .HasColumnType("uuid")
+                        .HasDefaultValueSql("gen_random_uuid()");
 
                     b.Property<DateTime>("created_at")
-                        .HasColumnType("timestamp with time zone");
+                        .ValueGeneratedOnAdd()
+                        .HasColumnType("timestamp without time zone")
+                        .HasDefaultValueSql("CURRENT_TIMESTAMP");
 
                     b.Property<int>("interval")
                         .HasColumnType("integer");
 
                     b.Property<DateTime>("updated_at")
-                        .HasColumnType("timestamp with time zone");
+                        .ValueGeneratedOnAdd()
+                        .HasColumnType("timestamp without time zone")
+                        .HasDefaultValueSql("CURRENT_TIMESTAMP");
 
                     b.Property<Guid?>("updated_by_id")
                         .HasColumnType("uuid");
@@ -182,15 +204,13 @@ namespace backend.Migrations
                 {
                     b.Property<Guid>("id")
                         .ValueGeneratedOnAdd()
-                        .HasColumnType("uuid");
+                        .HasColumnType("uuid")
+                        .HasDefaultValueSql("gen_random_uuid()");
 
                     b.Property<Guid?>("packages_id")
                         .HasColumnType("uuid");
 
                     b.Property<Guid?>("rack_id")
-                        .HasColumnType("uuid");
-
-                    b.Property<Guid?>("service_type_id")
                         .HasColumnType("uuid");
 
                     b.HasKey("id");
@@ -199,8 +219,6 @@ namespace backend.Migrations
 
                     b.HasIndex("rack_id");
 
-                    b.HasIndex("service_type_id");
-
                     b.ToTable("RackPackages");
                 });
 
@@ -208,10 +226,13 @@ namespace backend.Migrations
                 {
                     b.Property<Guid>("id")
                         .ValueGeneratedOnAdd()
-                        .HasColumnType("uuid");
+                        .HasColumnType("uuid")
+                        .HasDefaultValueSql("gen_random_uuid()");
 
                     b.Property<DateTime>("created_at")
-                        .HasColumnType("timestamp with time zone");
+                        .ValueGeneratedOnAdd()
+                        .HasColumnType("timestamp without time zone")
+                        .HasDefaultValueSql("CURRENT_TIMESTAMP");
 
                     b.Property<DateTime?>("deleted_at")
                         .HasColumnType("timestamp with time zone");
@@ -224,7 +245,9 @@ namespace backend.Migrations
                         .HasColumnType("uuid");
 
                     b.Property<DateTime>("updated_at")
-                        .HasColumnType("timestamp with time zone");
+                        .ValueGeneratedOnAdd()
+                        .HasColumnType("timestamp without time zone")
+                        .HasDefaultValueSql("CURRENT_TIMESTAMP");
 
                     b.Property<Guid?>("user_id")
                         .HasColumnType("uuid");
@@ -242,7 +265,8 @@ namespace backend.Migrations
                 {
                     b.Property<Guid>("id")
                         .ValueGeneratedOnAdd()
-                        .HasColumnType("uuid");
+                        .HasColumnType("uuid")
+                        .HasDefaultValueSql("gen_random_uuid()");
 
                     b.Property<Guid?>("report_id")
                         .HasColumnType("uuid");
@@ -266,10 +290,13 @@ namespace backend.Migrations
                 {
                     b.Property<Guid>("id")
                         .ValueGeneratedOnAdd()
-                        .HasColumnType("uuid");
+                        .HasColumnType("uuid")
+                        .HasDefaultValueSql("gen_random_uuid()");
 
                     b.Property<DateTime>("created_at")
-                        .HasColumnType("timestamp with time zone");
+                        .ValueGeneratedOnAdd()
+                        .HasColumnType("timestamp without time zone")
+                        .HasDefaultValueSql("CURRENT_TIMESTAMP");
 
                     b.Property<DateTime?>("deleted_at")
                         .HasColumnType("timestamp with time zone");
@@ -279,7 +306,9 @@ namespace backend.Migrations
                         .HasColumnType("text");
 
                     b.Property<DateTime>("updated_at")
-                        .HasColumnType("timestamp with time zone");
+                        .ValueGeneratedOnAdd()
+                        .HasColumnType("timestamp without time zone")
+                        .HasDefaultValueSql("CURRENT_TIMESTAMP");
 
                     b.HasKey("id");
 
@@ -290,25 +319,26 @@ namespace backend.Migrations
                 {
                     b.Property<Guid>("id")
                         .ValueGeneratedOnAdd()
+                        .HasColumnType("uuid")
+                        .HasDefaultValueSql("gen_random_uuid()");
+
+                    b.Property<Guid?>("rack_id")
                         .HasColumnType("uuid");
 
-                    b.Property<Guid?>("Racksid")
-                        .HasColumnType("uuid");
-
-                    b.Property<Guid?>("ServiceTypesid")
+                    b.Property<Guid?>("service_type_id")
                         .HasColumnType("uuid");
 
                     b.Property<DateTime>("timestamp")
-                        .HasColumnType("timestamp with time zone");
+                        .HasColumnType("timestamp without time zone");
 
                     b.Property<float>("volume")
                         .HasColumnType("real");
 
                     b.HasKey("id");
 
-                    b.HasIndex("Racksid");
+                    b.HasIndex("rack_id");
 
-                    b.HasIndex("ServiceTypesid");
+                    b.HasIndex("service_type_id");
 
                     b.ToTable("ResourceUsages");
                 });
@@ -317,10 +347,13 @@ namespace backend.Migrations
                 {
                     b.Property<Guid>("id")
                         .ValueGeneratedOnAdd()
-                        .HasColumnType("uuid");
+                        .HasColumnType("uuid")
+                        .HasDefaultValueSql("gen_random_uuid()");
 
                     b.Property<DateTime>("created_at")
-                        .HasColumnType("timestamp with time zone");
+                        .ValueGeneratedOnAdd()
+                        .HasColumnType("timestamp without time zone")
+                        .HasDefaultValueSql("CURRENT_TIMESTAMP");
 
                     b.Property<string>("floor")
                         .IsRequired()
@@ -331,7 +364,9 @@ namespace backend.Migrations
                         .HasColumnType("text");
 
                     b.Property<DateTime>("updated_at")
-                        .HasColumnType("timestamp with time zone");
+                        .ValueGeneratedOnAdd()
+                        .HasColumnType("timestamp without time zone")
+                        .HasDefaultValueSql("CURRENT_TIMESTAMP");
 
                     b.HasKey("id");
 
@@ -342,7 +377,8 @@ namespace backend.Migrations
                 {
                     b.Property<Guid>("id")
                         .ValueGeneratedOnAdd()
-                        .HasColumnType("uuid");
+                        .HasColumnType("uuid")
+                        .HasDefaultValueSql("gen_random_uuid()");
 
                     b.Property<Guid?>("from_package_id")
                         .HasColumnType("uuid");
@@ -351,7 +387,7 @@ namespace backend.Migrations
                         .HasColumnType("integer");
 
                     b.Property<DateTime>("timestamp")
-                        .HasColumnType("timestamp with time zone");
+                        .HasColumnType("timestamp without time zone");
 
                     b.Property<Guid?>("to_package_id")
                         .HasColumnType("uuid");
@@ -374,13 +410,14 @@ namespace backend.Migrations
                 {
                     b.Property<Guid>("id")
                         .ValueGeneratedOnAdd()
-                        .HasColumnType("uuid");
+                        .HasColumnType("uuid")
+                        .HasDefaultValueSql("gen_random_uuid()");
 
                     b.Property<Guid?>("sensor_id")
                         .HasColumnType("uuid");
 
                     b.Property<DateTime>("timestamp")
-                        .HasColumnType("timestamp with time zone");
+                        .HasColumnType("timestamp without time zone");
 
                     b.Property<float>("value")
                         .HasColumnType("real");
@@ -396,7 +433,8 @@ namespace backend.Migrations
                 {
                     b.Property<Guid>("id")
                         .ValueGeneratedOnAdd()
-                        .HasColumnType("uuid");
+                        .HasColumnType("uuid")
+                        .HasDefaultValueSql("gen_random_uuid()");
 
                     b.Property<string>("event_details")
                         .IsRequired()
@@ -409,7 +447,7 @@ namespace backend.Migrations
                         .HasColumnType("uuid");
 
                     b.Property<DateTime>("timestamp")
-                        .HasColumnType("timestamp with time zone");
+                        .HasColumnType("timestamp without time zone");
 
                     b.HasKey("id");
 
@@ -424,7 +462,8 @@ namespace backend.Migrations
                 {
                     b.Property<Guid>("id")
                         .ValueGeneratedOnAdd()
-                        .HasColumnType("uuid");
+                        .HasColumnType("uuid")
+                        .HasDefaultValueSql("gen_random_uuid()");
 
                     b.Property<string>("type_name")
                         .IsRequired()
@@ -439,10 +478,13 @@ namespace backend.Migrations
                 {
                     b.Property<Guid>("id")
                         .ValueGeneratedOnAdd()
-                        .HasColumnType("uuid");
+                        .HasColumnType("uuid")
+                        .HasDefaultValueSql("gen_random_uuid()");
 
                     b.Property<DateTime>("created_at")
-                        .HasColumnType("timestamp with time zone");
+                        .ValueGeneratedOnAdd()
+                        .HasColumnType("timestamp without time zone")
+                        .HasDefaultValueSql("CURRENT_TIMESTAMP");
 
                     b.Property<string>("data_unit")
                         .IsRequired()
@@ -471,7 +513,9 @@ namespace backend.Migrations
                         .HasColumnType("uuid");
 
                     b.Property<DateTime>("updated_at")
-                        .HasColumnType("timestamp with time zone");
+                        .ValueGeneratedOnAdd()
+                        .HasColumnType("timestamp without time zone")
+                        .HasDefaultValueSql("CURRENT_TIMESTAMP");
 
                     b.HasKey("id");
 
@@ -486,13 +530,13 @@ namespace backend.Migrations
                 {
                     b.Property<Guid>("id")
                         .ValueGeneratedOnAdd()
-                        .HasColumnType("uuid");
-
-                    b.Property<Guid?>("ServiceTypesid")
-                        .HasColumnType("uuid");
+                        .HasColumnType("uuid")
+                        .HasDefaultValueSql("gen_random_uuid()");
 
                     b.Property<DateTime>("created_at")
-                        .HasColumnType("timestamp with time zone");
+                        .ValueGeneratedOnAdd()
+                        .HasColumnType("timestamp without time zone")
+                        .HasDefaultValueSql("CURRENT_TIMESTAMP");
 
                     b.Property<DateTime?>("deleted_at")
                         .HasColumnType("timestamp with time zone");
@@ -508,8 +552,13 @@ namespace backend.Migrations
                     b.Property<float>("price")
                         .HasColumnType("real");
 
+                    b.Property<Guid?>("service_type_id")
+                        .HasColumnType("uuid");
+
                     b.Property<DateTime>("updated_at")
-                        .HasColumnType("timestamp with time zone");
+                        .ValueGeneratedOnAdd()
+                        .HasColumnType("timestamp without time zone")
+                        .HasDefaultValueSql("CURRENT_TIMESTAMP");
 
                     b.Property<string>("value")
                         .IsRequired()
@@ -517,7 +566,7 @@ namespace backend.Migrations
 
                     b.HasKey("id");
 
-                    b.HasIndex("ServiceTypesid");
+                    b.HasIndex("service_type_id");
 
                     b.ToTable("ServicePackages");
                 });
@@ -526,7 +575,8 @@ namespace backend.Migrations
                 {
                     b.Property<Guid>("id")
                         .ValueGeneratedOnAdd()
-                        .HasColumnType("uuid");
+                        .HasColumnType("uuid")
+                        .HasDefaultValueSql("gen_random_uuid()");
 
                     b.Property<string>("type_name")
                         .IsRequired()
@@ -544,14 +594,17 @@ namespace backend.Migrations
                 {
                     b.Property<Guid>("id")
                         .ValueGeneratedOnAdd()
-                        .HasColumnType("uuid");
+                        .HasColumnType("uuid")
+                        .HasDefaultValueSql("gen_random_uuid()");
 
                     b.Property<string>("address")
                         .IsRequired()
                         .HasColumnType("text");
 
                     b.Property<DateTime>("created_at")
-                        .HasColumnType("timestamp with time zone");
+                        .ValueGeneratedOnAdd()
+                        .HasColumnType("timestamp without time zone")
+                        .HasDefaultValueSql("CURRENT_TIMESTAMP");
 
                     b.Property<string>("email")
                         .IsRequired()
@@ -593,7 +646,9 @@ namespace backend.Migrations
                         .HasColumnType("text");
 
                     b.Property<DateTime>("updated_at")
-                        .HasColumnType("timestamp with time zone");
+                        .ValueGeneratedOnAdd()
+                        .HasColumnType("timestamp without time zone")
+                        .HasDefaultValueSql("CURRENT_TIMESTAMP");
 
                     b.Property<string>("username")
                         .IsRequired()
@@ -662,15 +717,9 @@ namespace backend.Migrations
                         .WithMany()
                         .HasForeignKey("rack_id");
 
-                    b.HasOne("backend.Models.ServiceTypes", "service_type_")
-                        .WithMany()
-                        .HasForeignKey("service_type_id");
-
                     b.Navigation("packages_");
 
                     b.Navigation("rack_");
-
-                    b.Navigation("service_type_");
                 });
 
             modelBuilder.Entity("backend.Models.Racks", b =>
@@ -705,22 +754,22 @@ namespace backend.Migrations
 
             modelBuilder.Entity("backend.Models.ResourceUsage", b =>
                 {
-                    b.HasOne("backend.Models.Racks", "Racks")
+                    b.HasOne("backend.Models.Racks", "rack_")
                         .WithMany()
-                        .HasForeignKey("Racksid");
+                        .HasForeignKey("rack_id");
 
-                    b.HasOne("backend.Models.ServiceTypes", "ServiceTypes")
+                    b.HasOne("backend.Models.ServiceTypes", "service_type_")
                         .WithMany()
-                        .HasForeignKey("ServiceTypesid");
+                        .HasForeignKey("service_type_id");
 
-                    b.Navigation("Racks");
+                    b.Navigation("rack_");
 
-                    b.Navigation("ServiceTypes");
+                    b.Navigation("service_type_");
                 });
 
             modelBuilder.Entity("backend.Models.SelfServiceEvents", b =>
                 {
-                    b.HasOne("backend.Models.RackPackages", "from_package_")
+                    b.HasOne("backend.Models.ServicePackages", "from_package_")
                         .WithMany()
                         .HasForeignKey("from_package_id");
 
@@ -780,11 +829,11 @@ namespace backend.Migrations
 
             modelBuilder.Entity("backend.Models.ServicePackages", b =>
                 {
-                    b.HasOne("backend.Models.ServiceTypes", "ServiceTypes")
+                    b.HasOne("backend.Models.ServiceTypes", "service_type_")
                         .WithMany()
-                        .HasForeignKey("ServiceTypesid");
+                        .HasForeignKey("service_type_id");
 
-                    b.Navigation("ServiceTypes");
+                    b.Navigation("service_type_");
                 });
 #pragma warning restore 612, 618
         }

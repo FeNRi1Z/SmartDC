@@ -30,9 +30,18 @@
       @current-change="handleCurrentChange"
       :row-class-name="tableRowClassName"
     >
-      <el-table-column prop="name" label="Rack" />
-      <el-table-column prop="location" label="Location" />
-      <el-table-column prop="current" label="Current Package" />
+      <el-table-column prop="rack_.rack_name" label="Rack" />
+      <el-table-column prop="rack_.room_.room_name" label="Location" />
+      <el-table-column label="Current Package">
+        <template #default="scope">
+          {{
+            showValue(
+              scope.row.packages_.value,
+              scope.row.packages_.service_type_.unit
+            )
+          }}
+        </template>
+      </el-table-column>
       <el-table-column prop="status" label="Status" />
     </el-table>
 
@@ -193,9 +202,15 @@ export default {
       this.selectLocationOptions = [];
       this.selectStatusOptions = [];
     },
+    showValue(value, unit) {
+      if (value === null || unit === null) {
+        return "N/A";
+      }
+      return `${value} ${unit}`;
+    },
   },
   beforeCreate() {
-    axios.get("http://localhost:5181/api/Rack/GetAllRacks").then((response) => {
+    axios.get("http://localhost:5181/api/Rack/GetBandwidthRacks").then((response) => {
       this.tableRack = response.data;
       console.log(this.tableRack);
     });

@@ -1,0 +1,18 @@
+using System;
+using System.Collections.Generic;
+using System.Linq;
+using System.Threading.Tasks;
+
+namespace backend.Dtos.Sensor
+{
+    public class GetAllEquipmentDto
+    {
+        public string equipmentName { get; set; } = string.Empty;
+        public string equipmentType { get; set; } = string.Empty;
+        public string room { get; set; } = string.Empty;
+        public string floor { get; set; } = string.Empty;
+        public string status { get; set; } = "Active";
+        public string ip_address { get; set; } = string.Empty;
+        public string unit_id { get; set; } = string.Empty;
+    }
+}

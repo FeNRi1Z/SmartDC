@@ -9,7 +9,7 @@ namespace backend.Models
    {
       public Guid id { get; set; } = Guid.NewGuid();
 
-      public Users? user_ { get; set; }
+      public Racks? rack_ { get; set; }
 
       public ServicePackages? from_package_ { get; set; }
 

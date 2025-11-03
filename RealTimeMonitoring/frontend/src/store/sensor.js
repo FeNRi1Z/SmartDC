@@ -1,8 +1,9 @@
 import { defineStore } from 'pinia';
+import api from '../api/axios';
 
 export const useSensorStore = defineStore('sensor', {
   state: () => ({
-    mockupEventData: [
+    events_mock: [
       // Original 50 items with 'floor' added and 'timestamp' modified
       {
         eventType: 'Critical High',
@@ -671,86 +672,187 @@ export const useSensorStore = defineStore('sensor', {
         timestamp: '2025-10-20 17:45:00',
       },
     ],
-    isFilter: false,
-    searchKeyword: '',
-    eventTypeFilter: [],
-    equipmentTypeFilter: [],
-    sensorTypeFilter: [],
-    dateTimeRangeFilter: null,
+    eventFilter: {
+      active: false,
+      searchKeyword: '',
+      eventType: [],
+      equipmentType: [],
+      sensorType: [],
+      dateTimeRange: null,
+    },
+
+    equipments: [],
+    loadingEquipments: false,
+    errorEquipments: null,
+    equipmentFilter: {
+      active: false,
+      searchKeyword: '',
+      equipmentType: [],
+      room: [],
+      floor: [],
+      status: [],
+    },
   }),
   getters: {
     filteredEventData(state) {
-      let list = [...state.mockupEventData];
+      let list = [...state.events_mock];
+      const f = state.eventFilter;
 
-      // Text search filter
-      if (state.searchKeyword.trim()) {
-        const keyword = state.searchKeyword.toLowerCase();
+      // Search text
+      if (f.searchKeyword.trim()) {
+        const kw = f.searchKeyword.toLowerCase();
         list = list.filter((row) =>
-          Object.values(row).some((val) =>
-            String(val).toLowerCase().includes(keyword),
-          ),
+          Object.values(row).some((v) => String(v).toLowerCase().includes(kw)),
         );
       }
 
-      // Multiple select filters
-      if (state.eventTypeFilter.length > 0) {
-        list = list.filter((row) =>
-          state.eventTypeFilter.includes(row.eventType),
-        );
+      // Event Type
+      if (f.eventType.length > 0) {
+        list = list.filter((r) => f.eventType.includes(r.eventType));
       }
 
-      if (state.equipmentTypeFilter.length > 0) {
-        list = list.filter((row) =>
-          state.equipmentTypeFilter.includes(row.equipmentType),
-        );
+      // Equipment Type
+      if (f.equipmentType.length > 0) {
+        list = list.filter((r) => f.equipmentType.includes(r.equipmentType));
       }
 
-      if (state.sensorTypeFilter.length > 0) {
-        list = list.filter((row) =>
-          state.sensorTypeFilter.includes(row.sensorType),
-        );
+      // Sensor Type
+      if (f.sensorType.length > 0) {
+        list = list.filter((r) => f.sensorType.includes(r.sensorType));
       }
 
-      // DateTime filter
-      if (state.dateTimeRangeFilter && state.dateTimeRangeFilter.length === 2) {
-        const [start, end] = state.dateTimeRangeFilter.map((d) =>
-          new Date(d).getTime(),
-        );
-
-        list = list.filter((row) => {
-          const rowDate = new Date(row.timestamp).getTime();
-          return rowDate >= start && rowDate <= end;
+      // Date range
+      if (f.dateTimeRange && f.dateTimeRange.length === 2) {
+        const [start, end] = f.dateTimeRange.map((d) => new Date(d).getTime());
+        list = list.filter((r) => {
+          const t = new Date(r.timestamp).getTime();
+          return t >= start && t <= end;
         });
       }
 
       return list;
     },
+    filteredEquipmentData(state) {
+      let list = [...state.equipments];
+      const f = state.equipmentFilter;
+
+      // Search text
+      if (f.searchKeyword.trim()) {
+        const kw = f.searchKeyword.toLowerCase();
+        list = list.filter((row) =>
+          Object.values(row).some((v) => String(v).toLowerCase().includes(kw)),
+        );
+      }
+
+      // Equipment Type
+      if (f.equipmentType.length > 0) {
+        list = list.filter((r) => f.equipmentType.includes(r.equipmentType));
+      }
+
+      // Room
+      if (f.room.length > 0) {
+        list = list.filter((r) => f.room.includes(r.room));
+      }
+
+      // Floor
+      if (f.floor.length > 0) {
+        list = list.filter((r) => f.floor.includes(r.floor));
+      }
+
+      // Status
+      if (f.status.length > 0) {
+        list = list.filter((r) => f.status.includes(r.status));
+      }
+
+      return list;
+    },
+    roomOptions() {
+      const allRooms = this.equipments.map((e) => e.room);
+      return [...new Set(allRooms)].filter((r) => !!r);
+    },
+    floorOptions() {
+      const allFloors = this.equipments.map((e) => e.floor);
+      return [...new Set(allFloors)].filter((f) => !!f);
+    },
   },
   actions: {
-    applyFilters(payload) {
-      this.searchKeyword = payload.searchKeyword.trim();
-      this.eventTypeFilter = [...payload.eventTypeFilter];
-      this.equipmentTypeFilter = [...payload.equipmentTypeFilter];
-      this.sensorTypeFilter = [...payload.sensorTypeFilter];
-      this.dateTimeRangeFilter = payload.dateTimeRangeFilter
-        ? [...payload.dateTimeRangeFilter]
-        : null;
-
-      this.isFilter =
-        !!this.searchKeyword ||
-        this.eventTypeFilter.length > 0 ||
-        this.equipmentTypeFilter.length > 0 ||
-        this.sensorTypeFilter.length > 0 ||
-        !!this.dateTimeRangeFilter;
+    async fetchEquipments() {
+      this.loadingEquipments = true;
+      this.errorEquipments = null;
+      try {
+        const res = await api.get('/api/Sensor/GetAllEquipments');
+        if (res.data && res.data.data) {
+          this.equipments = res.data.data;
+        } else {
+          this.equipments = res.data;
+        }
+      } catch (error) {
+        console.error('Failed to fetch equipments:', error);
+        this.errorEquipments =
+          error.response?.data?.message || error.message || 'Unknown error';
+      } finally {
+        this.loadingEquipments = false;
+      }
     },
+    applyFilters(payload, type) {
+      if (type === 'event') {
+        this.eventFilter.searchKeyword = payload.searchKeyword?.trim() || '';
+        this.eventFilter.eventType = [...(payload.eventTypeFilter || [])];
+        this.eventFilter.equipmentType = [
+          ...(payload.equipmentTypeFilter || []),
+        ];
+        this.eventFilter.sensorType = [...(payload.sensorTypeFilter || [])];
+        this.eventFilter.dateTimeRange = payload.dateTimeRangeFilter
+          ? [...payload.dateTimeRangeFilter]
+          : null;
 
-    resetFilter() {
-      this.isFilter = false;
-      this.searchKeyword = '';
-      this.eventTypeFilter = [];
-      this.equipmentTypeFilter = [];
-      this.sensorTypeFilter = [];
-      this.dateTimeRangeFilter = null;
+        this.eventFilter.active =
+          !!this.eventFilter.searchKeyword ||
+          this.eventFilter.eventType.length > 0 ||
+          this.eventFilter.equipmentType.length > 0 ||
+          this.eventFilter.sensorType.length > 0 ||
+          !!this.eventFilter.dateTimeRange;
+      }
+
+      if (type === 'equipment') {
+        this.equipmentFilter.searchKeyword =
+          payload.searchKeyword?.trim() || '';
+        this.equipmentFilter.equipmentType = [
+          ...(payload.equipmentTypeFilter || []),
+        ];
+        this.equipmentFilter.room = [...(payload.roomFilter || [])];
+        this.equipmentFilter.floor = [...(payload.floorFilter || [])];
+        this.equipmentFilter.status = [...(payload.statusFilter || [])];
+
+        this.equipmentFilter.active =
+          !!this.equipmentFilter.searchKeyword ||
+          this.equipmentFilter.equipmentType.length > 0 ||
+          this.equipmentFilter.room.length > 0 ||
+          this.equipmentFilter.floor.length > 0 ||
+          this.equipmentFilter.status.length > 0;
+      }
+    },
+    resetFilters(type) {
+      if (type === 'event') {
+        this.eventFilter = {
+          active: false,
+          searchKeyword: '',
+          eventType: [],
+          equipmentType: [],
+          sensorType: [],
+          dateTimeRange: null,
+        };
+      } else if (type === 'equipment') {
+        this.equipmentFilter = {
+          active: false,
+          searchKeyword: '',
+          equipmentType: [],
+          sensorType: [],
+          room: [],
+          floor: [],
+          status: [],
+        };
+      }
     },
   },
 });

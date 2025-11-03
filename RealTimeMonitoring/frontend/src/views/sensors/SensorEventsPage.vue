@@ -3,18 +3,22 @@
     <div class="header">
       <h2>Sensors Events</h2>
       <div>
-        <button v-if="isFilter" class="reset-btn" @click="resetFilter">
+        <button
+          v-if="eventFilter.active"
+          class="reset-btn"
+          @click="resetEventFilter"
+        >
           Reset
         </button>
         <el-button
-          class="filter-btn"
+          class="header-btn"
           color="var(--primary-color)"
           @click="openFilterModal"
         >
-          <div class="filter-btn-content">
+          <div class="header-btn-content">
             <span
               class="material-symbols-rounded"
-              :class="{ isFilled: isFilter }"
+              :class="{ isFilled: eventFilter.active }"
             >
               filter_alt
             </span>
@@ -31,12 +35,12 @@
       :close-on-click-modal="true"
       :close-on-press-e-s-c="true"
       @update:visible="showFilter = $event"
-      @confirm="applyFilter"
+      @confirm="applyEventFilter"
     >
       <div class="filter-wrapper">
         <!-- Date Time Filter -->
         <el-date-picker
-          v-model="dateRangeTemp"
+          v-model="dateTimeRangeTemp"
           type="datetimerange"
           :unlink-panels="true"
           range-separator="To"
@@ -44,7 +48,7 @@
           end-placeholder="End Date & Time"
           format="YYYY-MM-DD HH:mm"
           value-format="YYYY-MM-DD HH:mm"
-          :shortcuts="shortcuts"
+          :shortcuts="dateTimeShortcuts"
           style="width: 100%; margin-bottom: 1rem"
         />
         <!-- Search -->
@@ -106,7 +110,7 @@
 
       <template #footer>
         <el-button text @click="showFilter = false">Close</el-button>
-        <el-button color="var(--primary-color)" @click="applyFilter"
+        <el-button color="var(--primary-color)" @click="applyEventFilter"
           >Apply</el-button
         >
       </template>
@@ -125,7 +129,7 @@
           <template #default="scope">
             <el-tag
               :type="getEventType(scope.row.eventType)"
-              style="width: 75%"
+              style="width: 5rem"
             >
               {{ scope.row.eventType }}
             </el-tag>
@@ -141,12 +145,12 @@
         <el-table-column
           prop="floor"
           label="Floor"
-          min-width="100"
+          min-width="80"
           show-overflow-tooltip
           sortable
         >
           <template #default="scope">
-            <el-tag type="info" effect="plain" round style="width: 50%">
+            <el-tag type="info" effect="plain" round style="width: 2rem">
               {{ scope.row.floor }}
             </el-tag>
           </template>
@@ -161,12 +165,12 @@
         <el-table-column
           prop="equipmentType"
           label="Eqpt. Type"
-          min-width="120"
+          min-width="100"
           show-overflow-tooltip
           sortable
         >
           <template #default="scope">
-            <el-tag style="width: 55%">
+            <el-tag style="width: 5rem">
               {{ scope.row.equipmentType }}
             </el-tag>
           </template>
@@ -181,12 +185,12 @@
         <el-table-column
           prop="sensorType"
           label="Sensor Type"
-          min-width="130"
+          min-width="100"
           show-overflow-tooltip
           sortable
         >
           <template #default="scope">
-            <el-tag style="width: 50%">
+            <el-tag style="width: 5rem">
               {{ scope.row.sensorType }}
             </el-tag>
           </template>
@@ -263,6 +267,7 @@
         </template>
       </GridLayout>
 
+      <!-- Mobile Suggestion Modal -->
       <BaseModal
         :visible="showSuggestionModal"
         title="Suggestion Detail"
@@ -297,7 +302,7 @@ import BaseModal from '../../components/molecules/BaseModal.vue';
 import BasePagination from '../../components/molecules/BasePagination.vue';
 
 import { ElTable, ElTableColumn, ElTag, ElButton } from 'element-plus';
-import { mapWritableState } from 'pinia';
+import { mapActions } from 'pinia';
 
 export default {
   name: 'SensorEventsPage',
@@ -319,7 +324,7 @@ export default {
       eventTypeTemp: [],
       equipmentTypeTemp: [],
       sensorTypeTemp: [],
-      dateRangeTemp: null,
+      dateTimeRangeTemp: null,
       showSuggestionModal: false,
       selectedSuggestion: '',
       layout: [],
@@ -332,7 +337,7 @@ export default {
       ],
       equipmentTypeOptions: ['Air Cond.', 'CCTV', 'Electricity'],
       sensorTypeOptions: ['Temp.', 'Humid.', 'Power', 'Cam.'],
-      shortcuts: [
+      dateTimeShortcuts: [
         {
           text: 'Last hour',
           value: () => {
@@ -374,18 +379,7 @@ export default {
   },
   computed: {
     ...mapState(useUiStore, ['isMobile']),
-    sensorStore() {
-      return useSensorStore();
-    },
-    ...mapState(useSensorStore, ['filteredEventData']),
-    ...mapWritableState(useSensorStore, [
-      'isFilter',
-      'searchKeyword',
-      'eventTypeFilter',
-      'equipmentTypeFilter',
-      'sensorTypeFilter',
-      'dateTimeRangeFilter',
-    ]),
+    ...mapState(useSensorStore, ['filteredEventData', 'eventFilter']),
     totalItems() {
       return this.filteredEventData.length;
     },
@@ -421,35 +415,39 @@ export default {
     },
   },
   methods: {
+    ...mapActions(useSensorStore, ['applyFilters', 'resetFilters']),
     openFilterModal() {
-      this.searchKeywordTemp = this.sensorStore.searchKeyword;
-      this.eventTypeTemp = [...this.sensorStore.eventTypeFilter];
-      this.equipmentTypeTemp = [...this.sensorStore.equipmentTypeFilter];
-      this.sensorTypeTemp = [...this.sensorStore.sensorTypeFilter];
-      this.dateRangeTemp = this.sensorStore.dateTimeRangeFilter
-        ? [...this.sensorStore.dateTimeRangeFilter]
+      this.searchKeywordTemp = this.eventFilter.searchKeyword;
+      this.eventTypeTemp = [...this.eventFilter.eventType];
+      this.equipmentTypeTemp = [...this.eventFilter.equipmentType];
+      this.sensorTypeTemp = [...this.eventFilter.sensorType];
+      this.dateTimeRangeTemp = this.eventFilter.dateTimeRange
+        ? [...this.eventFilter.dateTimeRange]
         : null;
       this.showFilter = true;
     },
-    applyFilter() {
-      this.sensorStore.applyFilters({
-        searchKeyword: this.searchKeywordTemp,
-        eventTypeFilter: this.eventTypeTemp,
-        equipmentTypeFilter: this.equipmentTypeTemp,
-        sensorTypeFilter: this.sensorTypeTemp,
-        dateTimeRangeFilter: this.dateRangeTemp,
-      });
+    applyEventFilter() {
+      this.applyFilters(
+        {
+          searchKeyword: this.searchKeywordTemp,
+          eventTypeFilter: this.eventTypeTemp,
+          equipmentTypeFilter: this.equipmentTypeTemp,
+          sensorTypeFilter: this.sensorTypeTemp,
+          dateTimeRangeFilter: this.dateTimeRangeTemp,
+        },
+        'event',
+      );
 
       this.showFilter = false;
     },
-    resetFilter() {
-      this.sensorStore.resetFilter();
+    resetEventFilter() {
+      this.resetFilters('event');
 
       this.searchKeywordTemp = '';
       this.eventTypeTemp = [];
       this.equipmentTypeTemp = [];
       this.sensorTypeTemp = [];
-      this.dateRangeTemp = null;
+      this.dateTimeRangeTemp = null;
 
       if (!this.isMobile) this.$refs.tableRef.clearFilter();
     },
@@ -488,13 +486,13 @@ export default {
   margin-bottom: clamp(0.1rem, 1vw, 1rem);
 }
 
-.main-contain {
-  gap: 2rem;
-}
-
 .header h2 {
   color: var(--primary-color);
   font-size: clamp(1.4rem, 2vw, 1.8rem);
+}
+
+.main-contain {
+  gap: 2rem;
 }
 
 .reset-btn {
@@ -510,18 +508,18 @@ export default {
   color: #f56c6c;
 }
 
-.filter-btn {
+.header-btn {
   border-radius: 5px !important;
   padding: clamp(1.2rem, 2vw, 1.4rem) clamp(0.8rem, 2vw, 1rem) !important;
 }
 
-.filter-btn-content {
+.header-btn-content {
   display: flex;
   align-items: center;
   gap: 0.5rem;
 }
 
-.filter-btn .material-symbols-rounded {
+.header-btn .material-symbols-rounded {
   font-variation-settings:
     'FILL' 0,
     'wght' 700,
@@ -531,7 +529,7 @@ export default {
   color: var(--septenary-color);
 }
 
-.filter-btn .material-symbols-rounded.isFilled {
+.header-btn .material-symbols-rounded.isFilled {
   font-variation-settings:
     'FILL' 1,
     'wght' 700,
@@ -539,7 +537,7 @@ export default {
     'opsz' 24;
 }
 
-.filter-btn span {
+.header-btn span {
   font-size: 1rem;
   font-weight: 600;
 }
@@ -549,6 +547,19 @@ export default {
 }
 
 @media (max-width: 768px) {
+  .header {
+    flex-direction: column;
+    align-items: flex-start;
+    gap: 0.6rem;
+  }
+
+  .header > div {
+    display: flex;
+    flex-wrap: wrap;
+    justify-content: flex-end;
+    width: 100%;
+  }
+
   :deep(.el-picker-panel) {
     width: 100vw !important;
     left: 0 !important;

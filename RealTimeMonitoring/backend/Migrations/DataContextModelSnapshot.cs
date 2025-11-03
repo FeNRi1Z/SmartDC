@@ -383,6 +383,9 @@ namespace backend.Migrations
                     b.Property<Guid?>("from_package_id")
                         .HasColumnType("uuid");
 
+                    b.Property<Guid?>("rack_id")
+                        .HasColumnType("uuid");
+
                     b.Property<int>("status")
                         .HasColumnType("integer");
 
@@ -392,16 +395,13 @@ namespace backend.Migrations
                     b.Property<Guid?>("to_package_id")
                         .HasColumnType("uuid");
 
-                    b.Property<Guid?>("user_id")
-                        .HasColumnType("uuid");
-
                     b.HasKey("id");
 
                     b.HasIndex("from_package_id");
 
-                    b.HasIndex("to_package_id");
+                    b.HasIndex("rack_id");
 
-                    b.HasIndex("user_id");
+                    b.HasIndex("to_package_id");
 
                     b.ToTable("SelfServiceEvents");
                 });
@@ -773,19 +773,19 @@ namespace backend.Migrations
                         .WithMany()
                         .HasForeignKey("from_package_id");
 
+                    b.HasOne("backend.Models.Racks", "rack_")
+                        .WithMany()
+                        .HasForeignKey("rack_id");
+
                     b.HasOne("backend.Models.ServicePackages", "to_package_")
                         .WithMany()
                         .HasForeignKey("to_package_id");
 
-                    b.HasOne("backend.Models.Users", "user_")
-                        .WithMany()
-                        .HasForeignKey("user_id");
-
                     b.Navigation("from_package_");
 
-                    b.Navigation("to_package_");
+                    b.Navigation("rack_");
 
-                    b.Navigation("user_");
+                    b.Navigation("to_package_");
                 });
 
             modelBuilder.Entity("backend.Models.SensorData", b =>

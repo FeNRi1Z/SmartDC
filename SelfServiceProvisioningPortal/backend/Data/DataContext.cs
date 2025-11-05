@@ -34,7 +34,7 @@ namespace backend.Data
                         prop.SetColumnType("timestamp without time zone");
 
                         // ตั้ง default CURRENT_TIMESTAMP สำหรับฟิลด์ที่ต้องการ
-                        if (prop.Name == "created_at" || prop.Name == "updated_at")
+                        if (prop.Name == "created_at" || prop.Name == "updated_at" || prop.Name == "timestamp")
                         {
                             prop.SetDefaultValueSql("CURRENT_TIMESTAMP");
                         }

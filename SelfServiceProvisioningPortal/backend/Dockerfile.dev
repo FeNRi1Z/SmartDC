@@ -14,10 +14,12 @@ ENV DOTNET_USE_POLLING_FILE_WATCHER=true
 RUN apt-get update && \
     apt-get install -y unzip curl git && \
     curl -sSL https://aka.ms/getvsdbgsh | bash /dev/stdin -v latest -l /vsdbg
+    
 
 COPY backend.csproj ./
+
 RUN dotnet restore
 
 COPY . .
-
+RUN ln -sf /usr/share/zoneinfo/Asia/Bangkok /etc/localtime
 ENTRYPOINT ["dotnet", "watch", "run", "--urls=http://0.0.0.0:5181"]

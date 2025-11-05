@@ -35,14 +35,18 @@ const router = createRouter({
       path: "/Management/Colocation/:id",
       name: "ColocationPackage",
       component: ColocationPackage,
-      props: true,
+      props: (route)=> ({
+        id: route.params.id,
+      }),
     },
     { path: "/Management/Bandwidth", component: BandwidthRack },
     {
       path: "/Management/Bandwidth/:id",
       name: "BandwidthPackage",
       component: BandwidthPackage,
-      props: true,
+      props: (route)=> ({
+        id: route.params.id,
+      }),
     },
   ],
 });

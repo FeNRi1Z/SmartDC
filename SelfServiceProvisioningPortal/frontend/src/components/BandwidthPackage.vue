@@ -3,29 +3,32 @@
   <h1>Bandwidth Management</h1>
   <p class="current-package">Current Package</p>
   <div class="card-container">
-    <el-card class="card-current-package">
+    <el-card class="card-current-package" v-if="package">
 
-      <p>1 Mbps</p>
-      <p>xx.xx THB/Month</p>
+      <p>{{package.packages_.value}} {{ package.packages_.service_type_.unit}}</p>
+        <p>{{ package.packages_.price}} Baht/Month</p>
     </el-card>
   </div>
    <p class="select">Select</p>
   <div class="card-container select-section">
    
     <el-card
-      v-for="(item, index) in currentPackages"
+      v-for="(item, index) in filteredPackages"
       :key="index"
       class="box-card"
       @click="handleCardClick(item)"
       :class="{ 'selected-card': selectPackage === item }"
     >
-      <p>{{ item.value }} {{ item.type }}</p>
-      <p>{{ item.price }}</p>
+      <p>{{ item.value }} {{ item.service_type_.unit }}</p>
+        <p>{{ item.price }} Baht/Month</p>
     </el-card>
     <el-button class="confirm-button" type="primary" @click="dialogVisible = true">Confirm</el-button>
   </div>
   <el-dialog v-model="dialogVisible" title="Confirmation" width="500" draggable>
-    <span>Do you sure to change your package to {{ selectPackage.value }} {{ selectPackage.type }} Price: {{ selectPackage.price }}?</span>
+    <span
+        >Do you sure to change your package to {{ selectPackage.value }}
+        {{ selectPackage.service_type_.unit }} Price: {{ selectPackage.price }} Baht/Month?</span
+      >
     <template #footer>
       <div class="dialog-footer">
         <el-button @click="dialogVisible = false">Cancel</el-button>
@@ -39,24 +42,16 @@
 </template>
 
 <script>
+import axios from "axios";
 import { ElNotification } from 'element-plus'
 export default {
   name: "BandwidthPackage",
   data() {
     return {
-      currentPackages: [
-        { value: 10, type: "Mbps", price: "xx.xx THB/Month" },
-        { value: 50, type: "Mbps", price: "xx.xx THB/Month" },
-        { value: 100, type: "Mbps", price: "xx.xx THB/Month" },
-        { value: 300, type: "Mbps", price: "xx.xx THB/Month" },
-        { value: 500, type: "Gbps", price: "xx.xx THB/Month" },
-        { value: 1, type: "Gbps", price: "xx.xx THB/Month" },
-        { value: 10, type: "Gbps", price: "xx.xx THB/Month" },
-        { value: 15, type: "Gbps", price: "xx.xx THB/Month" },
-
-      ],
+      currentPackages: [],
       selectPackage: null,
       dialogVisible: false,
+      package:{}
     };
   },
   props: {
@@ -64,22 +59,71 @@ export default {
       type: String,
       required: true,
     },
+
+  },
+  computed: {
+    filteredPackages(){
+      if(!this.package || !this.package.packages_)
+    {
+      return this.currentPackages;
+    }
+      return this.currentPackages.filter(pkg => pkg.package_name !== this.package.packages_.package_name);
+    }
   },
   methods:{
     handleCardClick(item){
         this.selectPackage = item;
     },
-    confirmPackage(){
-        alert(`You have selected ${this.selectPackage.value} ${this.selectPackage.type} Price: ${this.selectPackage.price}.`);
-    },
-    handleConfirm(){
-        this.dialogVisible = false;
+    handleConfirm() {
+      this.dialogVisible = false;
+      axios
+      .post("http://localhost:5181/api/Rack/ChangePackage",
+      null,
+      {
+        params:{
+          rackName: this.id,
+          newPackageName: this.selectPackage.package_name,
+          serviceType: "Bandwidth"
+        }
+      }
+       ).then((response)=>{
+        console.log(response.data);
+        this.$router.push('/Management/Bandwidth')
         ElNotification({
-        title: 'Success',
-        message: 'We have received your request. Please wait for approval.',
-        type: 'success',
-      })
-  }
+        title: "Success",
+        message: "We have received your request. Please wait for approval.",
+        type: "success",
+      });
+       })
+       .catch(error => {
+        // เพิ่ม .catch เพื่อดู error ใน console ด้วยก็ดีครับ
+        console.error("Error changing package:", error);
+        ElNotification({
+          title: "Error",
+          message: "Failed to change package.",
+          type: "error",
+        });
+      });
+      
+    },
+  },
+  beforeCreate(){
+    axios.get("http://localhost:5181/api/Rack/GetAllServicePackages")
+    .then((response)=>{
+      this.currentPackages = response.data.data.filter(pkg => pkg.service_type_.type_name === "Bandwidth")
+    })
+  },
+  created(){
+    axios.get("http://localhost:5181/api/Rack/GetPackageByRackName",
+      {
+        params: {
+          rackName: this.id,
+          serviceType: "Bandwidth"
+        }
+      }
+    ).then((response)=>{
+      this.package = response.data.data;
+    })
   }
 };
 </script>

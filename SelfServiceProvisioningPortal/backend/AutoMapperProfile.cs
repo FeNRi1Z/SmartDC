@@ -23,6 +23,8 @@ namespace backend
             CreateMap<GetServiceTypeDto, ServiceTypes>();
             CreateMap<ServicePackages, GetServicePackageDto>();
             CreateMap<GetServicePackageDto, ServicePackages>();
+            CreateMap<SelfServiceEvents, GetSelfServiceEventDto>();
+            CreateMap<GetSelfServiceEventDto, SelfServiceEvents>();
             
         }
     }

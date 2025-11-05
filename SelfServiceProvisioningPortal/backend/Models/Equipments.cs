@@ -17,5 +17,6 @@ namespace backend.Models
         public DateTime created_at { get; set; } = DateTime.Now;
         public DateTime updated_at { get; set; } = DateTime.Now;
         public DateTime? deleted_at { get; set; }
+        public ICollection<Sensors> sensors_ { get; set; } = new List<Sensors>();
     }
 }

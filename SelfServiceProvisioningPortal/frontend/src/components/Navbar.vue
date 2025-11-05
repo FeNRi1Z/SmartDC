@@ -214,7 +214,7 @@ export default {
   methods:{
     handleLogout(){
       this.taskStore.clearToken();
-      this.$router.push('/Login');
+      location.reload();
     }
   }
 };

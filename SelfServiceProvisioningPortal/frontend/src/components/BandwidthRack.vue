@@ -30,19 +30,19 @@
       @current-change="handleCurrentChange"
       :row-class-name="tableRowClassName"
     >
-      <el-table-column prop="rack_.rack_name" label="Rack" />
-      <el-table-column prop="rack_.room_.room_name" label="Location" />
+      <el-table-column prop="rack_package_.rack_.rack_name" label="Rack" />
+      <el-table-column prop="rack_package_.rack_.room_.room_name" label="Location" />
       <el-table-column label="Current Package">
         <template #default="scope">
           {{
             showValue(
-              scope.row.packages_.value,
-              scope.row.packages_.service_type_.unit
+              scope.row.rack_package_.packages_.value,
+              scope.row.rack_package_.packages_.service_type_.unit
             )
           }}
         </template>
       </el-table-column>
-      <el-table-column prop="status" label="Status" />
+      <el-table-column prop="self_service_event_.status" label="Status" />
     </el-table>
 
     <div class="mobile-view">
@@ -54,12 +54,18 @@
         :class="{ 'custom-current-row': item === currentRow }"
       >
         <div class="top-detail">
-          <h3 class="name-package">{{ item.name }}</h3>
-          <p class="location-package">{{ item.location }}</p>
+          <h3 class="name-package">{{ item.rack_package_.rack_.rack_name }}</h3>
+          <p class="location-package">Room {{ item.rack_package_.rack_.room_.room_name }}</p>
         </div>
         <div class="bottom-detail">
-          <el-tag :type="getStatusType(item.status)" disable-transitions>
-            {{ item.status }}
+          <span class="current-package">
+            {{ showValue(
+              item.rack_package_.packages_.value,
+              item.rack_package_.packages_.service_type_.unit
+            ) }}
+          </span>
+          <el-tag :type="getStatusType(item.self_service_event_.status)" disable-transitions>
+            {{ item.self_service_event_.status }}
           </el-tag>
         </div>
       </el-card>
@@ -81,7 +87,7 @@
           <el-option
             v-for="(item, index) in setLocation"
             :key="index"
-            :label="item"
+            :label="`Room ${item}`"
             :value="item"
           />
         </el-select>
@@ -145,21 +151,21 @@ export default {
         return this.tableRack.data;
       } else if (this.selectLocation.length === 0) {
         return this.tableRack.data.filter((rack) =>
-          this.selectStatus.includes(rack.status)
+          this.selectStatus.includes(rack.self_service_event_.status)
         );
       } else if (this.selectStatus.length === 0) {
         return this.tableRack.data.filter((rack) =>
-          this.selectLocation.includes(rack.location)
+          this.selectLocation.includes(rack.rack_package_.rack_.room_.room_name)
         );
       }
       return this.tableRack.data.filter(
         (rack) =>
-          this.selectLocation.includes(rack.location) &&
-          this.selectStatus.includes(rack.status)
+          this.selectLocation.includes(rack.rack_package_.rack_.room_.room_name) &&
+          this.selectStatus.includes(rack.self_service_event_.status)
       );
     },
     setLocation() {
-      return new Set(this.tableRack.data.map((rack) => rack.location));
+      return new Set(this.tableRack.data.map((rack) => rack.rack_package_.rack_.room_.room_name));
     },
     getStatusType() {
       return (status) => {
@@ -185,9 +191,10 @@ export default {
       return row === this.currentRow ? "custom-current-row" : "";
     },
     goToNextPage() {
+      console.log(this.currentRow.rack_package_)
       this.$router.push({
         name: "BandwidthPackage", // ใช้ชื่อ route
-        params: { id: this.currentRow.name }, // ต้องตรงกับ :id ใน path
+        params: { id: this.currentRow.rack_package_.rack_.rack_name}, // ต้องตรงกับ :id ใน path
       });
     },
     handleConfirm() {
@@ -210,7 +217,9 @@ export default {
     },
   },
   beforeCreate() {
-    axios.get("http://localhost:5181/api/Rack/GetBandwidthRacks").then((response) => {
+    axios.get("http://localhost:5181/api/Rack/GetRacksByType",
+      { params: { type: "Bandwidth" } }
+    ).then((response) => {
       this.tableRack = response.data;
       console.log(this.tableRack);
     });
@@ -324,7 +333,7 @@ h1 {
   }
   .el-card {
     display: block;
-    width: 150px;
+    width: 200px;
     font-size: 18px;
   }
   .el-card.custom-current-row {
@@ -339,13 +348,13 @@ h1 {
   .mobile-view {
     width: 90%;
   }
-  .top-detail {
-    display: flex;
-    gap: 20%;
+  h3{
+    font-size: 24px;
   }
-  .bottom-detail {
+  .bottom-detail,.top-detail {
     display: flex;
-    justify-content: flex-end;
+    justify-content: space-between;
+    align-items: center;
   }
   .el-tag {
     font-size: clamp(10px, 12px, 14px);

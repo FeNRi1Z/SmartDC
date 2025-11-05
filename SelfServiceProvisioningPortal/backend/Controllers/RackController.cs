@@ -20,22 +20,31 @@ namespace backend.Controllers
             _rackService = rackService;
             _sshService = sshService;
         }
-        [AllowAnonymous]
-        [HttpGet("GetColocationRacks")]
-        public async Task<ActionResult<ServiceResponse<List<GetRackPackageDto>>>> GetColocationRacks()
+        [HttpGet("GetRacksByType")]
+        public async Task<ActionResult<ServiceResponse<List<RackEventStatusDto>>>> GetRacksByType(string type)
         {
-            return Ok(await _rackService.GetColocationRacks());
-        }
-        [AllowAnonymous]
-        [HttpGet("GetBandwidthRacks")]
-        public async Task<ActionResult<ServiceResponse<List<GetRackPackageDto>>>> GetBandwidthRacks()
-        {
-            return Ok(await _rackService.GetBandwidthRacks());
+            return Ok(await _rackService.GetRacksByType(type));
         }
         [HttpPost("ExecuteSShCommand")]
         public async Task<ActionResult<ServiceResponse<string>>> ExecuteSShCommand(string host, string username, string password, string description, string interfaceName)
         {
             return Ok(await _sshService.ExecuteSShCommand(host, username, password, description, interfaceName));
         }
+        [HttpGet("GetAllServicePackages")]
+        public async Task<ActionResult<ServiceResponse<List<GetServicePackageDto>>>> GetAllServicePackages()
+        {
+            return Ok(await _rackService.GetAllServicePackages());
+        }
+        [HttpGet("GetPackageByRackName")]
+        public async Task<ActionResult<ServiceResponse<GetRackPackageDto>>> GetPackageByRackName(string rackName, string serviceType)
+        {
+            return Ok(await _rackService.GetPackageByRackName(rackName, serviceType));
+        }
+        [HttpPost("ChangePackage")]
+        public async Task<ActionResult<ServiceResponse<GetSelfServiceEventDto>>> ChangePackage(string rackName, string newPackageName, string serviceType)
+        {
+            return Ok(await _rackService.ChangePackage(rackName, newPackageName, serviceType));
+        }
+
     }
 }

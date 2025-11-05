@@ -11,15 +11,11 @@ namespace backend.Models
       public Equipments? equipment_ { get; set; }
       public string sensor_name { get; set; } = string.Empty;
       public SensorTypes? sensor_type_ { get; set; }
-      public int register { get; set; }
-      public int func_code { get; set; }
-
-      public int read_num { get; set; } = 1;
-
-      public string data_unit { get; set; } = string.Empty;
+      public int? register { get; set; }
+      public int? func_code { get; set; }
+      public int? read_num { get; set; } = 1;
       public DateTime created_at { get; set; } = DateTime.Now;
       public DateTime updated_at { get; set; } = DateTime.Now;
-
       public DateTime? deleted_at { get; set; }
    }
 }

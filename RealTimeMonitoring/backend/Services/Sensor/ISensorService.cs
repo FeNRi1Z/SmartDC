@@ -7,6 +7,9 @@ namespace backend.Services.Sensor
 {
     public interface ISensorService
     {
-        Task<ServiceResponse<List<GetAllEquipmentDto>>> GetAllEquipments();
+        Task<ServiceResponse<List<GetEquipments>>> GetAllEquipments();
+        Task<ServiceResponse<string>> AddEquipmentAsync(AddEquipmentDto dto);
+        Task<ServiceResponse<List<LookupDto>>> GetEquipmentTypesAsync();
+        Task<ServiceResponse<List<LookupDto>>> GetSensorTypesAsync();
     }
 }

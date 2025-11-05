@@ -25,7 +25,11 @@
             <span v-if="!isMobile">Filter</span>
           </div>
         </el-button>
-        <el-button class="header-btn" color="var(--primary-color)">
+        <el-button
+          class="header-btn"
+          color="var(--primary-color)"
+          @click="openAddModal"
+        >
           <div class="header-btn-content">
             <span class="material-symbols-rounded"> add_box </span>
             <span v-if="!isMobile">Add</span>
@@ -34,13 +38,31 @@
       </div>
     </div>
 
+    <!-- Add Modal -->
+    <BaseModal
+      :visible="showAddModal"
+      title="Add Equipment"
+      :close-on-click-modal="true"
+      :close-on-press-e-s-c="true"
+      :width="'40%'"
+      @update:visible="showAddModal = $event"
+      @confirm="handleAddEquipment"
+    >
+      <template #footer>
+        <el-button text @click="showAddModal = false">Close</el-button>
+        <el-button color="var(--primary-color)" @click="handleAddEquipment"
+          >Add</el-button
+        >
+      </template>
+    </BaseModal>
+
     <!-- Filter Modal -->
     <BaseModal
-      :visible="showFilter"
+      :visible="showFilterModal"
       title="Manage Filter"
       :close-on-click-modal="true"
       :close-on-press-e-s-c="true"
-      @update:visible="showFilter = $event"
+      @update:visible="showFilterModal = $event"
       @confirm="applyEquipmentFilter"
     >
       <div class="filter-wrapper">
@@ -118,7 +140,7 @@
       </div>
 
       <template #footer>
-        <el-button text @click="showFilter = false">Close</el-button>
+        <el-button text @click="showFilterModal = false">Close</el-button>
         <el-button color="var(--primary-color)" @click="applyEquipmentFilter"
           >Apply</el-button
         >
@@ -288,7 +310,8 @@ export default {
     return {
       currentPage: 1,
       pageSize: 15,
-      showFilter: false,
+      showAddModal: false,
+      showFilterModal: false,
       searchKeywordTemp: '',
       equipmentTypeTemp: [],
       roomTemp: [],
@@ -372,13 +395,17 @@ export default {
       'applyFilters',
       'resetFilters',
     ]),
+    openAddModal() {
+      this.showAddModal = true;
+    },
+    handleAddEquipment() {},
     openFilterModal() {
-      this.searchKeywordTemp = this.manageFilter.searchKeyword;
-      this.equipmentTypeTemp = [...this.manageFilter.equipmentType];
-      this.roomTemp = [...this.manageFilter.room];
-      this.floorTemp = [...this.manageFilter.floor];
-      this.statusTemp = [...this.manageFilter.status];
-      this.showFilter = true;
+      this.searchKeywordTemp = this.equipmentFilter.searchKeyword;
+      this.equipmentTypeTemp = [...this.equipmentFilter.equipmentType];
+      this.roomTemp = [...this.equipmentFilter.room];
+      this.floorTemp = [...this.equipmentFilter.floor];
+      this.statusTemp = [...this.equipmentFilter.status];
+      this.showFilterModal = true;
     },
     applyEquipmentFilter() {
       this.applyFilters(
@@ -392,7 +419,7 @@ export default {
         'equipment',
       );
 
-      this.showFilter = false;
+      this.showFilterModal = false;
     },
     resetEquipmentFilter() {
       this.resetFilters('equipment');

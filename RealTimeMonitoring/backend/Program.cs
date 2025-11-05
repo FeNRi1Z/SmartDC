@@ -1,5 +1,6 @@
 global using backend.Data;
 global using backend.Utils;
+global using backend.Dtos.Lookup;
 global using backend.Dtos.Auth;
 global using backend.Dtos.Sensor;
 global using backend.Models;
@@ -39,10 +40,13 @@ builder.Services.AddSwaggerGen(c =>
     c.OperationFilter<SecurityRequirementsOperationFilter>();
 });
 builder.Services.AddAutoMapper(typeof(Program).Assembly);
+
 builder.Services.AddScoped<IAuthService, AuthService>();
 builder.Services.AddScoped<ISensorService, SensorService>();
+
 builder.Services.AddScoped<IUserRepository, UserRepository>();
 builder.Services.AddScoped<ISensorRepository, SensorRepository>();
+
 builder.Services.AddAuthentication(JwtBearerDefaults.AuthenticationScheme).AddJwtBearer(options =>
 {
     options.TokenValidationParameters = new TokenValidationParameters

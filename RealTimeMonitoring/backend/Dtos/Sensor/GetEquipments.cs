@@ -5,8 +5,9 @@ using System.Threading.Tasks;
 
 namespace backend.Dtos.Sensor
 {
-    public class GetAllEquipmentDto
+    public class GetEquipments
     {
+        public Guid id { get; set; }
         public string equipmentName { get; set; } = string.Empty;
         public string equipmentType { get; set; } = string.Empty;
         public string room { get; set; } = string.Empty;

@@ -329,7 +329,9 @@ namespace backend.Migrations
                         .HasColumnType("uuid");
 
                     b.Property<DateTime>("timestamp")
-                        .HasColumnType("timestamp without time zone");
+                        .ValueGeneratedOnAdd()
+                        .HasColumnType("timestamp without time zone")
+                        .HasDefaultValueSql("CURRENT_TIMESTAMP");
 
                     b.Property<float>("volume")
                         .HasColumnType("real");
@@ -383,14 +385,16 @@ namespace backend.Migrations
                     b.Property<Guid?>("from_package_id")
                         .HasColumnType("uuid");
 
-                    b.Property<Guid?>("rack_id")
+                    b.Property<Guid>("rack_id")
                         .HasColumnType("uuid");
 
                     b.Property<int>("status")
                         .HasColumnType("integer");
 
                     b.Property<DateTime>("timestamp")
-                        .HasColumnType("timestamp without time zone");
+                        .ValueGeneratedOnAdd()
+                        .HasColumnType("timestamp without time zone")
+                        .HasDefaultValueSql("CURRENT_TIMESTAMP");
 
                     b.Property<Guid?>("to_package_id")
                         .HasColumnType("uuid");
@@ -417,7 +421,9 @@ namespace backend.Migrations
                         .HasColumnType("uuid");
 
                     b.Property<DateTime>("timestamp")
-                        .HasColumnType("timestamp without time zone");
+                        .ValueGeneratedOnAdd()
+                        .HasColumnType("timestamp without time zone")
+                        .HasDefaultValueSql("CURRENT_TIMESTAMP");
 
                     b.Property<float>("value")
                         .HasColumnType("real");
@@ -447,7 +453,9 @@ namespace backend.Migrations
                         .HasColumnType("uuid");
 
                     b.Property<DateTime>("timestamp")
-                        .HasColumnType("timestamp without time zone");
+                        .ValueGeneratedOnAdd()
+                        .HasColumnType("timestamp without time zone")
+                        .HasDefaultValueSql("CURRENT_TIMESTAMP");
 
                     b.HasKey("id");
 
@@ -464,6 +472,9 @@ namespace backend.Migrations
                         .ValueGeneratedOnAdd()
                         .HasColumnType("uuid")
                         .HasDefaultValueSql("gen_random_uuid()");
+
+                    b.Property<string>("data_unit")
+                        .HasColumnType("text");
 
                     b.Property<string>("type_name")
                         .IsRequired()
@@ -486,23 +497,19 @@ namespace backend.Migrations
                         .HasColumnType("timestamp without time zone")
                         .HasDefaultValueSql("CURRENT_TIMESTAMP");
 
-                    b.Property<string>("data_unit")
-                        .IsRequired()
-                        .HasColumnType("text");
-
                     b.Property<DateTime?>("deleted_at")
                         .HasColumnType("timestamp with time zone");
 
                     b.Property<Guid?>("equipment_id")
                         .HasColumnType("uuid");
 
-                    b.Property<int>("func_code")
+                    b.Property<int?>("func_code")
                         .HasColumnType("integer");
 
-                    b.Property<int>("read_num")
+                    b.Property<int?>("read_num")
                         .HasColumnType("integer");
 
-                    b.Property<int>("register")
+                    b.Property<int?>("register")
                         .HasColumnType("integer");
 
                     b.Property<string>("sensor_name")
@@ -775,7 +782,9 @@ namespace backend.Migrations
 
                     b.HasOne("backend.Models.Racks", "rack_")
                         .WithMany()
-                        .HasForeignKey("rack_id");
+                        .HasForeignKey("rack_id")
+                        .OnDelete(DeleteBehavior.Cascade)
+                        .IsRequired();
 
                     b.HasOne("backend.Models.ServicePackages", "to_package_")
                         .WithMany()
@@ -815,7 +824,7 @@ namespace backend.Migrations
             modelBuilder.Entity("backend.Models.Sensors", b =>
                 {
                     b.HasOne("backend.Models.Equipments", "equipment_")
-                        .WithMany()
+                        .WithMany("sensors_")
                         .HasForeignKey("equipment_id");
 
                     b.HasOne("backend.Models.SensorTypes", "sensor_type_")
@@ -834,6 +843,11 @@ namespace backend.Migrations
                         .HasForeignKey("ServiceTypesid");
 
                     b.Navigation("ServiceTypes");
+                });
+
+            modelBuilder.Entity("backend.Models.Equipments", b =>
+                {
+                    b.Navigation("sensors_");
                 });
 #pragma warning restore 612, 618
         }

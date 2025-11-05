@@ -9,5 +9,6 @@ namespace backend.Models
    {
       public Guid id { get; set; } = Guid.NewGuid();
       public string type_name { get; set; } = string.Empty;
+      public string? data_unit { get; set; }
    }
 }

@@ -38,12 +38,14 @@ services:
       - "5181:5181"
     environment:
       - ASPNETCORE_ENVIRONMENT=Development
+      - ASPNETCORE_URLS=http://+:5181
       - DOTNET_USE_POLLING_FILE_WATCHER=true
-      - DOTNET_WATCH_RESTART_ON_RUDE_EDIT=false
-      - DOTNET_STARTUP_HOOKS=
+      - DOTNET_WATCH_RESTART_ON_RUDE_EDIT=true
     volumes:
-      - ./backend:/app
+      - ./backend:/app          # Source code
       - nuget_cache:/root/.nuget/packages
+      - /app/bin                # Preserve build outputs inside container
+      - /app/obj                # Preserve obj intermediate files
     networks:
       - realtimemonitoring-net
 

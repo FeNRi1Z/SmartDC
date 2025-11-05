@@ -16,7 +16,7 @@ namespace backend.Controllers.Auth
             _authService = authService;
         }
 
-        [HttpPost("Register")]
+        [HttpPost("register")]
         public async Task<ActionResult<ServiceResponse<Guid>>> Register(UserRegisterDto dto)
         {
             var response = await _authService.Register(dto);
@@ -27,7 +27,7 @@ namespace backend.Controllers.Auth
             return Ok(response);
         }
         
-        [HttpPost("Login")]
+        [HttpPost("login")]
         public async Task<ActionResult<ServiceResponse<string>>> Login(UserLoginDto dto)
         {
             var response = await _authService.Login(dto);

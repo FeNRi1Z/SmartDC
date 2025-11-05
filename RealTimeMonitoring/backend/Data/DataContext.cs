@@ -30,7 +30,7 @@ namespace backend.Data
                {
                   prop.SetColumnType("timestamp without time zone");
 
-                  if (prop.Name == "created_at" || prop.Name == "updated_at")
+                  if (prop.Name == "created_at" || prop.Name == "updated_at" || prop.Name == "timestamp")
                   {
                      prop.SetDefaultValueSql("CURRENT_TIMESTAMP");
                   }

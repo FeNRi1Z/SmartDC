@@ -1,8 +1,13 @@
 global using backend.Data;
+global using backend.Utils;
+global using backend.Dtos.Lookup;
 global using backend.Dtos.Auth;
+global using backend.Dtos.Sensor;
 global using backend.Models;
 global using backend.Repositories.User;
+global using backend.Repositories.Sensor;
 global using backend.Services.Auth;
+global using backend.Services.Sensor;
 
 global using Microsoft.EntityFrameworkCore;
 global using AutoMapper;
@@ -26,7 +31,7 @@ builder.Services.AddSwaggerGen(c =>
 {
     c.AddSecurityDefinition("oauth2", new OpenApiSecurityScheme
     {
-        Description = """Bearer {token}""",
+        Description = """Standard Authorization header using the Bearer scheme. Example: "bearer {token}" """,
         In = ParameterLocation.Header,
         Name = "Authorization",
         Type = SecuritySchemeType.ApiKey
@@ -35,8 +40,13 @@ builder.Services.AddSwaggerGen(c =>
     c.OperationFilter<SecurityRequirementsOperationFilter>();
 });
 builder.Services.AddAutoMapper(typeof(Program).Assembly);
+
 builder.Services.AddScoped<IAuthService, AuthService>();
+builder.Services.AddScoped<ISensorService, SensorService>();
+
 builder.Services.AddScoped<IUserRepository, UserRepository>();
+builder.Services.AddScoped<ISensorRepository, SensorRepository>();
+
 builder.Services.AddAuthentication(JwtBearerDefaults.AuthenticationScheme).AddJwtBearer(options =>
 {
     options.TokenValidationParameters = new TokenValidationParameters

@@ -132,7 +132,7 @@ export default {
 };
 </script>
 
-<style>
+<style scoped>
 /* Login container */
 .login-wrapper {
   display: flex;
@@ -287,21 +287,21 @@ export default {
     gap: 1.5rem;
   }
 
-  .el-form {
+  :deep(.el-form) {
     width: 100%;
     gap: 1rem;
   }
 
-  .el-form-item__label {
+  :deep(.el-form-item__label) {
     font-size: 0.8rem;
   }
 
-  .el-input__inner {
+  :deep(.el-input__inner) {
     font-size: 0.9rem;
   }
 }
 
-.el-form {
+:deep(.el-form) {
   display: flex !important;
   flex-direction: column !important;
   justify-content: center !important;
@@ -309,18 +309,24 @@ export default {
   width: 100% !important;
 }
 
-.el-form-item {
+:deep(.el-form-item) {
   margin-bottom: 0 !important;
 }
 
-.el-form-item__label {
+:deep(.el-form-item__label) {
   font-size: clamp(0.8rem, 0.7rem + 0.2vw, 0.9rem);
   font-weight: 600;
   color: var(--primary-color);
   margin-bottom: 0rem !important;
 }
 
-.el-input__wrapper {
+:deep(.el-input__inner::placeholder) {
+  color: #bbb !important;
+  font-size: 0.8rem;
+  font-weight: 400 !important;
+}
+
+:deep(.el-input__wrapper) {
   border: none !important;
   border-bottom: 1px solid #ccc !important;
   border-radius: 0 !important;
@@ -330,16 +336,16 @@ export default {
   transition: border-color 0.2s ease !important;
 }
 
-.el-input__inner {
+:deep(.el-input__inner) {
   padding: 0.5rem 0;
   font-size: clamp(0.9rem, 0.8rem + 0.2vw, 1rem);
 }
 
-.el-input__wrapper.is-focus {
+:deep(.el-input__wrapper.is-focus) {
   border-bottom-color: var(--primary-color) !important;
 }
 
-.el-form-item__error {
+:deep(.el-form-item__error) {
   font-size: 0.75rem;
   color: var(--danger-color);
   margin-top: 0.25rem;

@@ -14,7 +14,6 @@ namespace backend.Repositories.Sensor
         Task<IEnumerable<LookupDto>> GetEquipmentTypesAsync();
         Task<IEnumerable<LookupDto>> GetSensorTypesAsync();
         Task<EquipmentTypes?> GetEquipmentTypeByIdAsync(Guid id);
-        Task<Rooms?> GetRoomByIdAsync(Guid id);
         Task<SensorTypes?> GetSensorTypeByIdAsync(Guid id);
     }
 }

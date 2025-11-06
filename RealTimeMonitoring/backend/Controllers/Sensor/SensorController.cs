@@ -10,7 +10,7 @@ namespace backend.Controllers.Sensor
 {
     [Authorize]
     [ApiController]
-    [Route("api/[controller]")]
+    [Route("api/")]
     public class SensorController : ControllerBase
     {
         private readonly ISensorService _sensorService;
@@ -29,7 +29,7 @@ namespace backend.Controllers.Sensor
             return Ok(response);
         }
 
-        [HttpPost("equipment")]
+        [HttpPost("equipments")]
         public async Task<ActionResult<ServiceResponse<string>>> AddEquipment([FromBody] AddEquipmentDto dto)
         {
             var result = await _sensorService.AddEquipmentAsync(dto);

@@ -8,9 +8,11 @@ namespace backend.Services.Sensor
     public class SensorService : ISensorService
     {
         private readonly ISensorRepository _sensorRepository;
-        public SensorService(ISensorRepository sensorRepository)
+        private readonly IRoomRepository _roomRepository;
+        public SensorService(ISensorRepository sensorRepository, IRoomRepository roomRepository)
         {
             _sensorRepository = sensorRepository;
+            _roomRepository = roomRepository;
         }
 
         public async Task<ServiceResponse<string>> AddEquipmentAsync(AddEquipmentDto dto)
@@ -27,7 +29,7 @@ namespace backend.Services.Sensor
             try
             {
                 var equipmentType = await _sensorRepository.GetEquipmentTypeByIdAsync(dto.equipment_type_id);
-                var room = await _sensorRepository.GetRoomByIdAsync(dto.room_id);
+                var room = await _roomRepository.GetRoomByIdAsync(dto.room_id);
 
                 if (equipmentType == null || room == null)
                 {

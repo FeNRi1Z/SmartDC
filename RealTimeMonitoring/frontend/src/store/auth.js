@@ -31,7 +31,7 @@ export const useAuthStore = defineStore('auth', {
       this.loading = true;
       this.error = null;
       try {
-        const res = await api.post('/Auth/Login', { email, password });
+        const res = await api.post('/Auth/login', { email, password });
         const { token, id, username } = res.data.data;
 
         this.token = token;

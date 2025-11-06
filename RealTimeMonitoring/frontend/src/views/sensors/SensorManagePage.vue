@@ -1,5 +1,5 @@
 <template>
-  <div class="contain-wrapper">
+  <div class="content-wrapper">
     <div class="header">
       <h2>Sensors Management</h2>
       <div>
@@ -41,18 +41,236 @@
     <!-- Add Modal -->
     <BaseModal
       :visible="showAddModal"
-      title="Add Equipment"
+      title="New Equipment"
       :close-on-click-modal="true"
       :close-on-press-e-s-c="true"
       :width="'40%'"
       @update:visible="showAddModal = $event"
       @confirm="handleAddEquipment"
     >
+      <el-form
+        ref="addEquipmentForm"
+        :model="equipmentForm"
+        :rules="addEquipmentRules"
+        label-position="top"
+        :scroll-to-error="true"
+        class="modal-content-wrapper"
+      >
+        <!-- Equipment -->
+        <div class="equipment-section">
+          <!-- Equipment Name -->
+          <el-form-item label="Equipment Name" prop="equipment_name">
+            <el-input
+              v-model="equipmentForm.equipment_name"
+              placeholder="Equipment Name"
+              clearable
+            />
+          </el-form-item>
+
+          <!-- IP Address + Unit ID -->
+          <div class="form-row">
+            <el-form-item label="IP Address" prop="ip_address" class="form-col">
+              <el-input
+                v-model="equipmentForm.ip_address"
+                placeholder="e.g. 192.168.1.10"
+                clearable
+              />
+            </el-form-item>
+
+            <el-form-item label="Unit ID" prop="unit_id" class="form-col">
+              <el-input
+                v-model="equipmentForm.unit_id"
+                placeholder="e.g. U01"
+                clearable
+              />
+            </el-form-item>
+          </div>
+
+          <!-- Room + Equipment Type -->
+          <div class="form-row">
+            <el-form-item label="Room" prop="room_id" class="form-col">
+              <el-select
+                v-model="equipmentForm.room_id"
+                placeholder="Select Room"
+                clearable
+              >
+                <el-option
+                  v-for="item in roomOptions"
+                  :key="item.id"
+                  :label="`${item.room_name}, ${item.floor}`"
+                  :value="item.id"
+                />
+              </el-select>
+            </el-form-item>
+
+            <el-form-item
+              label="Equipment Type"
+              prop="equipment_type_id"
+              class="form-col"
+            >
+              <el-select
+                v-model="equipmentForm.equipment_type_id"
+                placeholder="Select Equipment Type"
+                clearable
+              >
+                <el-option
+                  v-for="item in equipmentTypeOptions"
+                  :key="item.id"
+                  :label="item.type_name"
+                  :value="item.id"
+                />
+              </el-select>
+            </el-form-item>
+          </div>
+        </div>
+
+        <!-- Sensors -->
+        <template v-if="showSensorForm">
+          <div class="sensor-section">
+            <div class="sensor-header" :class="{ shadow: hasSensorShadow }">
+              <h3 style="color: var(--primary-color)">Add Sensor</h3>
+              <el-button
+                class="icon-btn"
+                type="primary"
+                text
+                @click="addSensor"
+              >
+                <span class="material-symbols-rounded">add_box</span>
+              </el-button>
+            </div>
+
+            <el-scrollbar
+              ref="sensorScroll"
+              class="sensor-scroll"
+              style="margin-top: 0.5rem"
+              max-height="300px"
+              @scroll="handleSensorScroll"
+            >
+              <div
+                v-for="(sensor, index) in equipmentForm.sensors"
+                :key="sensor._uid"
+                class="sensor-form-content"
+              >
+                <!-- Sensor Name + Type -->
+                <div class="form-row">
+                  <el-form-item
+                    label="Sensor Name"
+                    :prop="`sensors.${index}.sensor_name`"
+                    class="form-col"
+                    :rules="addEquipmentRules.sensor_name"
+                  >
+                    <el-input
+                      v-model="sensor.sensor_name"
+                      placeholder="Sensor Name"
+                      clearable
+                    />
+                  </el-form-item>
+
+                  <el-form-item
+                    label="Sensor Type"
+                    :prop="`sensors.${index}.sensor_type_id`"
+                    class="form-col"
+                    :rules="addEquipmentRules.sensor_type_id"
+                  >
+                    <el-select
+                      v-model="sensor.sensor_type_id"
+                      placeholder="Sensor Type"
+                      clearable
+                    >
+                      <el-option
+                        v-for="type in sensorTypeOptions.filter(
+                          (t) => t.type_name !== 'Cam.',
+                        )"
+                        :key="type.id"
+                        :label="type.type_name"
+                        :value="type.id"
+                      />
+                    </el-select>
+                  </el-form-item>
+                </div>
+
+                <!-- Func Code, Register, Read Num -->
+                <div style="display: flex; gap: 0.5rem">
+                  <el-form-item
+                    label="Func. Code"
+                    :prop="`sensors.${index}.func_code`"
+                    :rules="addEquipmentRules.func_code"
+                    class="fixed-input"
+                  >
+                    <el-input
+                      v-model.number="sensor.func_code"
+                      style="width: 100%"
+                      placeholder="Func. Code"
+                      clearable
+                      @blur="
+                        $refs.addEquipmentForm.validateField(
+                          `sensors.${index}.func_code`,
+                        )
+                      "
+                    />
+                  </el-form-item>
+
+                  <el-form-item
+                    label="Register"
+                    :prop="`sensors.${index}.register`"
+                    :rules="addEquipmentRules.register"
+                    class="fixed-input"
+                  >
+                    <el-input
+                      v-model.number="sensor.register"
+                      style="width: 100%"
+                      placeholder="Register"
+                      clearable
+                      @blur="
+                        $refs.addEquipmentForm.validateField(
+                          `sensors.${index}.register`,
+                        )
+                      "
+                    />
+                  </el-form-item>
+
+                  <el-form-item
+                    label="Read Num."
+                    :prop="`sensors.${index}.read_num`"
+                    :rules="addEquipmentRules.read_num"
+                    class="fixed-input"
+                  >
+                    <el-input
+                      v-model.number="sensor.read_num"
+                      style="width: 100%"
+                      placeholder="Read Num."
+                      clearable
+                      @blur="
+                        $refs.addEquipmentForm.validateField(
+                          `sensors.${index}.read_num`,
+                        )
+                      "
+                    />
+                  </el-form-item>
+                </div>
+
+                <el-divider class="sensor-divider" content-position="center">
+                  <el-button
+                    v-if="equipmentForm.sensors.length > 1"
+                    class="icon-btn danger"
+                    type="danger"
+                    text
+                    @click="removeSensor(index)"
+                  >
+                    <span class="material-symbols-rounded">delete</span>
+                  </el-button>
+                </el-divider>
+              </div>
+            </el-scrollbar>
+          </div>
+        </template>
+      </el-form>
+
       <template #footer>
         <el-button text @click="showAddModal = false">Close</el-button>
-        <el-button color="var(--primary-color)" @click="handleAddEquipment"
-          >Add</el-button
-        >
+        <el-button color="var(--primary-color)" @click="handleAddEquipment">
+          Add
+        </el-button>
       </template>
     </BaseModal>
 
@@ -60,15 +278,16 @@
     <BaseModal
       :visible="showFilterModal"
       title="Manage Filter"
+      :width="'40%'"
       :close-on-click-modal="true"
       :close-on-press-e-s-c="true"
       @update:visible="showFilterModal = $event"
       @confirm="applyEquipmentFilter"
     >
-      <div class="filter-wrapper">
+      <div class="modal-content-wrapper">
         <!-- Search -->
         <el-input
-          v-model="searchKeywordTemp"
+          v-model="equipmentFilterTemp.searchKeywordTemp"
           placeholder="Search by keyword..."
           clearable
           style="width: 100%; margin-bottom: 1rem"
@@ -76,7 +295,7 @@
 
         <!-- Equipment Type Filter -->
         <el-select
-          v-model="equipmentTypeTemp"
+          v-model="equipmentFilterTemp.equipmentTypeTemp"
           multiple
           clearable
           placeholder="Equipment Type"
@@ -84,15 +303,15 @@
         >
           <el-option
             v-for="item in equipmentTypeOptions"
-            :key="item"
-            :label="item"
-            :value="item"
+            :key="item.id"
+            :label="item.type_name"
+            :value="item.type_name"
           />
         </el-select>
 
         <!-- Room Filter -->
         <el-select
-          v-model="roomTemp"
+          v-model="equipmentFilterTemp.roomTemp"
           multiple
           clearable
           placeholder="Room"
@@ -100,15 +319,15 @@
         >
           <el-option
             v-for="item in roomOptions"
-            :key="item"
-            :label="item"
-            :value="item"
+            :key="item.id"
+            :label="item.room_name"
+            :value="item.room_name"
           />
         </el-select>
 
         <!-- Floor Filter -->
         <el-select
-          v-model="floorTemp"
+          v-model="equipmentFilterTemp.floorTemp"
           multiple
           clearable
           placeholder="Floor"
@@ -124,7 +343,7 @@
 
         <!-- Status Filter -->
         <el-select
-          v-model="statusTemp"
+          v-model="equipmentFilterTemp.statusTemp"
           multiple
           clearable
           placeholder="Status"
@@ -312,13 +531,127 @@ export default {
       pageSize: 15,
       showAddModal: false,
       showFilterModal: false,
-      searchKeywordTemp: '',
-      equipmentTypeTemp: [],
-      roomTemp: [],
-      floorTemp: [],
-      statusTemp: [],
+      equipmentFilterTemp: {
+        searchKeywordTemp: '',
+        equipmentTypeTemp: [],
+        roomTemp: [],
+        floorTemp: [],
+        statusTemp: [],
+      },
+      equipmentForm: {
+        equipment_name: '',
+        equipment_type_id: '',
+        room_id: '',
+        ip_address: '',
+        unit_id: '',
+        sensors: [
+          {
+            sensor_name: '',
+            sensor_type_id: '',
+            register: null,
+            func_code: null,
+            read_num: null,
+          },
+        ],
+      },
+      addEquipmentRules: {
+        // --- Equipment section ---
+        equipment_name: [
+          {
+            required: true,
+            message: 'Equipment name is required',
+            trigger: ['change'],
+          },
+        ],
+        ip_address: [
+          {
+            required: true,
+            message: 'IP Address is required',
+            trigger: ['change'],
+          },
+          {
+            pattern:
+              /^(25[0-5]|2[0-4]\d|[01]?\d\d?)\.(25[0-5]|2[0-4]\d|[01]?\d\d?)\.(25[0-5]|2[0-4]\d|[01]?\d\d?)\.(25[0-5]|2[0-4]\d|[01]?\d\d?)$/,
+            message: 'Invalid IP address format',
+            trigger: ['blur', 'change'],
+          },
+        ],
+        unit_id: [
+          {
+            required: true,
+            message: 'Unit ID is required',
+            trigger: ['change'],
+          },
+        ],
+        room_id: [
+          {
+            required: true,
+            message: 'Select a room',
+            trigger: ['change'],
+          },
+        ],
+        equipment_type_id: [
+          {
+            required: true,
+            message: 'Select equipment type',
+            trigger: ['change'],
+          },
+        ],
+
+        // --- Sensor section (ใช้ inline reference) ---
+        sensor_name: [
+          {
+            required: true,
+            message: 'Sensor name is required',
+            trigger: ['change'],
+          },
+        ],
+        sensor_type_id: [
+          {
+            required: true,
+            message: 'Select sensor type',
+            trigger: ['change'],
+          },
+        ],
+        func_code: [
+          {
+            required: true,
+            message: 'Function code is required',
+            trigger: ['change'],
+          },
+          {
+            pattern: /^[0-9]+$/,
+            message: 'Must be numeric',
+            trigger: ['blur', 'change'],
+          },
+        ],
+        register: [
+          {
+            required: true,
+            message: 'Register is required',
+            trigger: ['change'],
+          },
+          {
+            pattern: /^[0-9]+$/,
+            message: 'Must be numeric',
+            trigger: ['blur', 'change'],
+          },
+        ],
+        read_num: [
+          {
+            required: true,
+            message: 'Read number is required',
+            trigger: ['change'],
+          },
+          {
+            pattern: /^[0-9]+$/,
+            message: 'Must be numeric',
+            trigger: ['blur', 'change'],
+          },
+        ],
+      },
+      hasSensorShadow: false,
       layout: [],
-      equipmentTypeOptions: ['Air Cond.', 'CCTV', 'Electricity'],
       statusOptions: ['Active', 'Inactive'],
     };
   },
@@ -329,6 +662,8 @@ export default {
       'equipmentFilter',
       'roomOptions',
       'floorOptions',
+      'equipmentTypeOptions',
+      'sensorTypeOptions',
     ]),
     totalItems() {
       return this.filteredEquipmentData.length;
@@ -338,8 +673,27 @@ export default {
       const end = this.currentPage * this.pageSize;
       return this.filteredEquipmentData.slice(start, end);
     },
+    showSensorForm() {
+      const selectedType = this.equipmentTypeOptions.find(
+        (x) => x.id === this.equipmentForm.equipment_type_id,
+      );
+      return selectedType && selectedType.type_name.toLowerCase() !== 'cctv';
+    },
   },
   watch: {
+    showSensorForm() {
+      if (!this.showSensorForm) {
+        this.equipmentForm.sensors = [
+          {
+            sensor_name: '',
+            sensor_type_id: '',
+            register: null,
+            func_code: null,
+            read_num: null,
+          },
+        ];
+      }
+    },
     filteredEquipmentData() {
       this.currentPage = 1;
     },
@@ -387,37 +741,29 @@ export default {
     },
   },
   async mounted() {
-    await this.fetchEquipments();
+    await this.preloadLookupData();
   },
   methods: {
     ...mapActions(useSensorStore, [
-      'fetchEquipments',
+      'preloadLookupData',
       'applyFilters',
       'resetFilters',
+      'addNewEquipment',
     ]),
-    openAddModal() {
-      this.showAddModal = true;
-    },
-    handleAddEquipment() {},
     openFilterModal() {
-      this.searchKeywordTemp = this.equipmentFilter.searchKeyword;
-      this.equipmentTypeTemp = [...this.equipmentFilter.equipmentType];
-      this.roomTemp = [...this.equipmentFilter.room];
-      this.floorTemp = [...this.equipmentFilter.floor];
-      this.statusTemp = [...this.equipmentFilter.status];
+      this.equipmentFilterTemp.searchKeywordTemp =
+        this.equipmentFilter.searchKeyword;
+      this.equipmentFilterTemp.equipmentTypeTemp = [
+        ...this.equipmentFilter.equipmentType,
+      ];
+      this.equipmentFilterTemp.roomTemp = [...this.equipmentFilter.room];
+      this.equipmentFilterTemp.floorTemp = [...this.equipmentFilter.floor];
+      this.equipmentFilterTemp.statusTemp = [...this.equipmentFilter.status];
+
       this.showFilterModal = true;
     },
     applyEquipmentFilter() {
-      this.applyFilters(
-        {
-          searchKeyword: this.searchKeywordTemp,
-          equipmentTypeFilter: this.equipmentTypeTemp,
-          roomFilter: this.roomTemp,
-          floorFilter: this.floorTemp,
-          statusFilter: this.statusTemp,
-        },
-        'equipment',
-      );
+      this.applyFilters(this.equipmentFilterTemp, 'equipment');
 
       this.showFilterModal = false;
     },
@@ -432,12 +778,63 @@ export default {
 
       if (!this.isMobile) this.$refs.tableRef.clearFilter();
     },
+    openAddModal() {
+      this.$nextTick(() => {
+        if (this.$refs.addEquipmentForm) {
+          this.$refs.addEquipmentForm.resetFields();
+        }
+      });
+      this.showAddModal = true;
+    },
+    handleSensorScroll(e) {
+      this.hasSensorShadow = e.scrollTop > 2;
+    },
+    addSensor() {
+      this.equipmentForm.sensors.push({
+        _uid: Date.now() + Math.random(),
+        sensor_name: '',
+        sensor_type_id: null,
+        func_code: null,
+        register: null,
+        read_num: null,
+      });
+    },
+    removeSensor(index) {
+      this.equipmentForm.sensors.splice(index, 1);
+    },
+    handleAddEquipment() {
+      this.$refs.addEquipmentForm.validate((valid) => {
+        if (!valid) return;
+
+        if (
+          this.equipmentForm.equipment_type_id ===
+          this.equipmentTypeOptions.find(
+            (et) => et.type_name.toLowerCase() === 'cctv',
+          )?.id
+        ) {
+          this.equipmentForm.sensors = [
+            {
+              sensor_name: this.equipmentForm.equipment_name + ' Cam',
+              sensor_type_id: this.sensorTypeOptions.find(
+                (st) => st.type_name.toLowerCase() === 'cam.',
+              )?.id,
+              register: null,
+              func_code: null,
+              read_num: null,
+            },
+          ];
+        }
+
+        this.addNewEquipment(this.equipmentForm);
+        this.showAddModal = false;
+      });
+    },
   },
 };
 </script>
 
 <style scoped>
-.contain-wrapper {
+.content-wrapper {
   display: flex;
   flex-direction: column;
 }
@@ -506,8 +903,122 @@ export default {
   font-weight: 600;
 }
 
-.filter-wrapper {
+.modal-content-wrapper {
+  display: flex;
+  flex-direction: column;
   margin: 0.5rem;
+}
+
+.modal-content-wrapper .equipment-section {
+  display: flex;
+  flex-direction: column;
+}
+
+.modal-content-wrapper .group {
+  display: flex;
+  justify-content: space-between;
+  gap: 0.5rem;
+}
+
+.sensor-section {
+  display: flex;
+  flex-direction: column;
+}
+.sensor-section .group {
+  display: flex;
+  align-items: center;
+  justify-content: center;
+}
+.sensor-form-wrapper {
+  display: flex;
+  flex-direction: column;
+  gap: 2rem;
+  margin-top: 0.5rem;
+}
+.sensor-form-content {
+  display: flex;
+  flex-direction: column;
+}
+.sensor-divider {
+  margin-top: 1rem;
+  margin-bottom: 1rem;
+}
+.form-row {
+  display: flex;
+  gap: 0.5rem;
+}
+.form-col {
+  flex: 1 1 48%;
+}
+
+.fixed-input {
+  flex: 1 1 0;
+  min-width: 0;
+}
+:deep(.fixed-input .el-input__wrapper) {
+  position: relative;
+  padding-right: 2rem !important;
+  transition: none !important;
+  box-sizing: border-box !important;
+}
+
+:deep(.fixed-input .el-input__clear) {
+  position: absolute;
+  right: 0.5rem;
+  top: 50%;
+  transform: translateY(-50%);
+}
+
+@media (max-width: 768px) {
+  .form-col,
+  .fixed-input {
+    flex: 1 1 100%;
+  }
+}
+
+.sensor-header {
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  gap: 0.5rem;
+  position: sticky;
+  top: 0;
+  z-index: 2;
+  background-color: white;
+  transition:
+    box-shadow 0.25s ease,
+    background-color 0.25s ease,
+    filter 0.25s ease;
+}
+.sensor-header.shadow {
+  box-shadow: 0 8px 8px -10px rgba(0, 0, 0, 0.5);
+  backdrop-filter: blur(6px);
+}
+:deep(.sensor-scroll .el-scrollbar__wrap) {
+  scroll-behavior: smooth;
+}
+
+.icon-btn {
+  --el-button-bg-color: transparent;
+  --el-button-hover-bg-color: transparent;
+  --el-button-active-bg-color: transparent;
+
+  width: 2.1rem;
+  height: 2.1rem;
+
+  display: flex;
+  justify-content: center;
+  align-items: center;
+
+  padding: 0;
+  border-radius: 5px;
+  transition: all 0.2s ease;
+}
+.icon-btn:hover {
+  background-color: rgba(0, 0, 0, 0.05);
+}
+.icon-btn.danger:hover {
+  background-color: rgba(255, 0, 0, 0.05);
 }
 
 .manage-card {

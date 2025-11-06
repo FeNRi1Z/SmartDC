@@ -9,6 +9,6 @@ namespace backend.Dtos.Lookup
     {
         public Guid id { get; set; }
         public string name { get; set; } = string.Empty;
-        public string? data_unit { get; set; } // For sensor type
+        public string? more_data { get; set; } // For data_unit & floor
     }
 }

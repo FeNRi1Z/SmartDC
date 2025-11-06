@@ -1,5 +1,5 @@
 <template>
-  <div class="contain-wrapper">
+  <div class="content-wrapper">
     <div class="header">
       <h2>Sensors Events</h2>
       <div>
@@ -32,15 +32,16 @@
     <BaseModal
       :visible="showFilter"
       title="Events Filter"
+      :width="'40%'"
       :close-on-click-modal="true"
       :close-on-press-e-s-c="true"
       @update:visible="showFilter = $event"
       @confirm="applyEventFilter"
     >
-      <div class="filter-wrapper">
+      <div class="modal-content-wrapper">
         <!-- Date Time Filter -->
         <el-date-picker
-          v-model="dateTimeRangeTemp"
+          v-model="eventFilterTemp.dateTimeRangeTemp"
           type="datetimerange"
           :unlink-panels="true"
           range-separator="To"
@@ -53,7 +54,7 @@
         />
         <!-- Search -->
         <el-input
-          v-model="searchKeywordTemp"
+          v-model="eventFilterTemp.searchKeywordTemp"
           placeholder="Search by keyword..."
           clearable
           style="width: 100%; margin-bottom: 1rem"
@@ -61,7 +62,7 @@
 
         <!-- Event Type Filter -->
         <el-select
-          v-model="eventTypeTemp"
+          v-model="eventFilterTemp.eventTypeTemp"
           multiple
           clearable
           placeholder="Event Type"
@@ -77,7 +78,7 @@
 
         <!-- Equipment Type Filter -->
         <el-select
-          v-model="equipmentTypeTemp"
+          v-model="eventFilterTemp.equipmentTypeTemp"
           multiple
           clearable
           placeholder="Equipment Type"
@@ -85,15 +86,15 @@
         >
           <el-option
             v-for="item in equipmentTypeOptions"
-            :key="item"
-            :label="item"
-            :value="item"
+            :key="item.id"
+            :label="item.type_name"
+            :value="item.type_name"
           />
         </el-select>
 
         <!-- Sensor Type Filter -->
         <el-select
-          v-model="sensorTypeTemp"
+          v-model="eventFilterTemp.sensorTypeTemp"
           multiple
           clearable
           placeholder="Sensor Type"
@@ -101,6 +102,38 @@
         >
           <el-option
             v-for="item in sensorTypeOptions"
+            :key="item.id"
+            :label="item.type_name"
+            :value="item.type_name"
+          />
+        </el-select>
+
+        <!-- Room Filter -->
+        <el-select
+          v-model="eventFilterTemp.roomTemp"
+          multiple
+          clearable
+          placeholder="Room"
+          style="width: 100%; margin-bottom: 1rem"
+        >
+          <el-option
+            v-for="item in roomOptions"
+            :key="item.id"
+            :label="item.room_name"
+            :value="item.room_name"
+          />
+        </el-select>
+
+        <!-- Floor Filter -->
+        <el-select
+          v-model="eventFilterTemp.floorTemp"
+          multiple
+          clearable
+          placeholder="Floor"
+          style="width: 100%; margin-bottom: 1rem"
+        >
+          <el-option
+            v-for="item in floorOptions"
             :key="item"
             :label="item"
             :value="item"
@@ -320,11 +353,15 @@ export default {
       currentPage: 1,
       pageSize: 15,
       showFilter: false,
-      searchKeywordTemp: '',
-      eventTypeTemp: [],
-      equipmentTypeTemp: [],
-      sensorTypeTemp: [],
-      dateTimeRangeTemp: null,
+      eventFilterTemp: {
+        searchKeywordTemp: '',
+        eventTypeTemp: [],
+        equipmentTypeTemp: [],
+        sensorTypeTemp: [],
+        roomTemp: [],
+        floorTemp: [],
+        dateTimeRangeTemp: null,
+      },
       showSuggestionModal: false,
       selectedSuggestion: '',
       layout: [],
@@ -335,8 +372,6 @@ export default {
         'Normal',
         'Lost',
       ],
-      equipmentTypeOptions: ['Air Cond.', 'CCTV', 'Electricity'],
-      sensorTypeOptions: ['Temp.', 'Humid.', 'Power', 'Cam.'],
       dateTimeShortcuts: [
         {
           text: 'Last hour',
@@ -379,7 +414,14 @@ export default {
   },
   computed: {
     ...mapState(useUiStore, ['isMobile']),
-    ...mapState(useSensorStore, ['filteredEventData', 'eventFilter']),
+    ...mapState(useSensorStore, [
+      'filteredEventData',
+      'eventFilter',
+      'roomOptions',
+      'floorOptions',
+      'equipmentTypeOptions',
+      'sensorTypeOptions',
+    ]),
     totalItems() {
       return this.filteredEventData.length;
     },
@@ -414,40 +456,45 @@ export default {
       },
     },
   },
+  async mounted() {
+    await this.preloadLookupData();
+  },
   methods: {
-    ...mapActions(useSensorStore, ['applyFilters', 'resetFilters']),
+    ...mapActions(useSensorStore, [
+      'preloadLookupData',
+      'applyFilters',
+      'resetFilters',
+    ]),
     openFilterModal() {
-      this.searchKeywordTemp = this.eventFilter.searchKeyword;
-      this.eventTypeTemp = [...this.eventFilter.eventType];
-      this.equipmentTypeTemp = [...this.eventFilter.equipmentType];
-      this.sensorTypeTemp = [...this.eventFilter.sensorType];
-      this.dateTimeRangeTemp = this.eventFilter.dateTimeRange
+      this.eventFilterTemp.searchKeywordTemp = this.eventFilter.searchKeyword;
+      this.eventFilterTemp.eventTypeTemp = [...this.eventFilter.eventType];
+      this.eventFilterTemp.equipmentTypeTemp = [
+        ...this.eventFilter.equipmentType,
+      ];
+      this.eventFilterTemp.sensorTypeTemp = [...this.eventFilter.sensorType];
+      this.eventFilterTemp.roomTemp = [...this.eventFilter.room];
+      this.eventFilterTemp.floorTemp = [...this.eventFilter.floor];
+      this.eventFilterTemp.dateTimeRangeTemp = this.eventFilter.dateTimeRange
         ? [...this.eventFilter.dateTimeRange]
         : null;
+
       this.showFilter = true;
     },
     applyEventFilter() {
-      this.applyFilters(
-        {
-          searchKeyword: this.searchKeywordTemp,
-          eventTypeFilter: this.eventTypeTemp,
-          equipmentTypeFilter: this.equipmentTypeTemp,
-          sensorTypeFilter: this.sensorTypeTemp,
-          dateTimeRangeFilter: this.dateTimeRangeTemp,
-        },
-        'event',
-      );
+      this.applyFilters(this.eventFilterTemp, 'event');
 
       this.showFilter = false;
     },
     resetEventFilter() {
       this.resetFilters('event');
 
-      this.searchKeywordTemp = '';
-      this.eventTypeTemp = [];
-      this.equipmentTypeTemp = [];
-      this.sensorTypeTemp = [];
-      this.dateTimeRangeTemp = null;
+      this.eventFilterTemp.searchKeywordTemp = '';
+      this.eventFilterTemp.eventTypeTemp = [];
+      this.eventFilterTemp.equipmentTypeTemp = [];
+      this.eventFilterTemp.sensorTypeTemp = [];
+      this.eventFilterTemp.roomTemp = [];
+      this.eventFilterTemp.floorTemp = [];
+      this.eventFilterTemp.dateTimeRangeTemp = null;
 
       if (!this.isMobile) this.$refs.tableRef.clearFilter();
     },
@@ -473,7 +520,7 @@ export default {
 </script>
 
 <style scoped>
-.contain-wrapper {
+.content-wrapper {
   display: flex;
   flex-direction: column;
 }
@@ -542,7 +589,9 @@ export default {
   font-weight: 600;
 }
 
-.filter-wrapper {
+.modal-content-wrapper {
+  display: flex;
+  flex-direction: column;
   margin: 0.5rem;
 }
 

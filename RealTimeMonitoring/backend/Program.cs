@@ -6,8 +6,10 @@ global using backend.Dtos.Sensor;
 global using backend.Models;
 global using backend.Repositories.User;
 global using backend.Repositories.Sensor;
+global using backend.Repositories.Room;
 global using backend.Services.Auth;
 global using backend.Services.Sensor;
+global using backend.Services.Room;
 
 global using Microsoft.EntityFrameworkCore;
 global using AutoMapper;
@@ -43,9 +45,11 @@ builder.Services.AddAutoMapper(typeof(Program).Assembly);
 
 builder.Services.AddScoped<IAuthService, AuthService>();
 builder.Services.AddScoped<ISensorService, SensorService>();
+builder.Services.AddScoped<IRoomService, RoomService>();
 
 builder.Services.AddScoped<IUserRepository, UserRepository>();
 builder.Services.AddScoped<ISensorRepository, SensorRepository>();
+builder.Services.AddScoped<IRoomRepository, RoomRepository>();
 
 builder.Services.AddAuthentication(JwtBearerDefaults.AuthenticationScheme).AddJwtBearer(options =>
 {

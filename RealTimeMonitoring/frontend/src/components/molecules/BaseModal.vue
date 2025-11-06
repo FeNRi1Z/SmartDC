@@ -3,6 +3,7 @@
     :model-value="visible"
     :title="title"
     :width="computedWidth"
+    :top="'10vh'"
     :align-center="isCenter"
     :close-on-click-modal="closeOnClickModal"
     :close-on-press-escape="closeOnPressESC"

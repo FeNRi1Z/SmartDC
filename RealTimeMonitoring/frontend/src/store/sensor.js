@@ -1,6 +1,8 @@
 import { defineStore } from 'pinia';
 import api from '../api/axios';
 
+import { ElMessage } from 'element-plus';
+
 export const useSensorStore = defineStore('sensor', {
   state: () => ({
     events_mock: [
@@ -672,12 +674,16 @@ export const useSensorStore = defineStore('sensor', {
         timestamp: '2025-10-20 17:45:00',
       },
     ],
+    loadingEvents: false,
+    errorEvents: null,
     eventFilter: {
       active: false,
       searchKeyword: '',
       eventType: [],
       equipmentType: [],
       sensorType: [],
+      room: [],
+      floor: [],
       dateTimeRange: null,
     },
 
@@ -692,95 +698,208 @@ export const useSensorStore = defineStore('sensor', {
       floor: [],
       status: [],
     },
+
+    rooms: [],
+    equipmentTypes: [],
+    sensorTypes: [],
   }),
   getters: {
     filteredEventData(state) {
-      let list = [...state.events_mock];
+      const list = Array.isArray(state.events_mock)
+        ? [...state.events_mock]
+        : [];
       const f = state.eventFilter;
 
+      if (list.length === 0) return [];
+
       // Search text
-      if (f.searchKeyword.trim()) {
+      if (f.searchKeyword?.trim()) {
         const kw = f.searchKeyword.toLowerCase();
-        list = list.filter((row) =>
-          Object.values(row).some((v) => String(v).toLowerCase().includes(kw)),
+        list.splice(
+          0,
+          list.length,
+          ...list.filter((row) =>
+            Object.values(row).some((v) =>
+              String(v).toLowerCase().includes(kw),
+            ),
+          ),
         );
       }
 
-      // Event Type
-      if (f.eventType.length > 0) {
-        list = list.filter((r) => f.eventType.includes(r.eventType));
+      if (f.eventType?.length > 0) {
+        list.splice(
+          0,
+          list.length,
+          ...list.filter((r) => f.eventType.includes(r.eventType)),
+        );
       }
 
-      // Equipment Type
-      if (f.equipmentType.length > 0) {
-        list = list.filter((r) => f.equipmentType.includes(r.equipmentType));
+      if (f.equipmentType?.length > 0) {
+        list.splice(
+          0,
+          list.length,
+          ...list.filter((r) => f.equipmentType.includes(r.equipmentType)),
+        );
       }
 
-      // Sensor Type
-      if (f.sensorType.length > 0) {
-        list = list.filter((r) => f.sensorType.includes(r.sensorType));
+      if (f.sensorType?.length > 0) {
+        list.splice(
+          0,
+          list.length,
+          ...list.filter((r) => f.sensorType.includes(r.sensorType)),
+        );
       }
 
-      // Date range
-      if (f.dateTimeRange && f.dateTimeRange.length === 2) {
+      if (f.room?.length > 0) {
+        list.splice(
+          0,
+          list.length,
+          ...list.filter((r) => f.room.includes(r.room)),
+        );
+      }
+
+      if (f.floor?.length > 0) {
+        list.splice(
+          0,
+          list.length,
+          ...list.filter((r) => f.floor.includes(r.floor)),
+        );
+      }
+
+      if (f.dateTimeRange?.length === 2) {
         const [start, end] = f.dateTimeRange.map((d) => new Date(d).getTime());
-        list = list.filter((r) => {
-          const t = new Date(r.timestamp).getTime();
-          return t >= start && t <= end;
-        });
+        list.splice(
+          0,
+          list.length,
+          ...list.filter((r) => {
+            const t = new Date(r.timestamp).getTime();
+            return t >= start && t <= end;
+          }),
+        );
       }
 
       return list;
     },
     filteredEquipmentData(state) {
-      let list = [...state.equipments];
+      const list = Array.isArray(state.equipments) ? [...state.equipments] : [];
       const f = state.equipmentFilter;
 
-      // Search text
-      if (f.searchKeyword.trim()) {
+      if (list.length === 0) return [];
+
+      if (f.searchKeyword?.trim()) {
         const kw = f.searchKeyword.toLowerCase();
-        list = list.filter((row) =>
-          Object.values(row).some((v) => String(v).toLowerCase().includes(kw)),
+        list.splice(
+          0,
+          list.length,
+          ...list.filter((row) =>
+            Object.values(row).some((v) =>
+              String(v).toLowerCase().includes(kw),
+            ),
+          ),
         );
       }
 
-      // Equipment Type
-      if (f.equipmentType.length > 0) {
-        list = list.filter((r) => f.equipmentType.includes(r.equipmentType));
+      if (f.equipmentType?.length > 0) {
+        list.splice(
+          0,
+          list.length,
+          ...list.filter((r) => f.equipmentType.includes(r.equipmentType)),
+        );
       }
 
-      // Room
-      if (f.room.length > 0) {
-        list = list.filter((r) => f.room.includes(r.room));
+      if (f.room?.length > 0) {
+        list.splice(
+          0,
+          list.length,
+          ...list.filter((r) => f.room.includes(r.room)),
+        );
       }
 
-      // Floor
-      if (f.floor.length > 0) {
-        list = list.filter((r) => f.floor.includes(r.floor));
+      if (f.floor?.length > 0) {
+        list.splice(
+          0,
+          list.length,
+          ...list.filter((r) => f.floor.includes(r.floor)),
+        );
       }
 
-      // Status
-      if (f.status.length > 0) {
-        list = list.filter((r) => f.status.includes(r.status));
+      if (f.status?.length > 0) {
+        list.splice(
+          0,
+          list.length,
+          ...list.filter((r) => f.status.includes(r.status)),
+        );
       }
 
       return list;
     },
-    roomOptions() {
-      const allRooms = this.equipments.map((e) => e.room);
-      return [...new Set(allRooms)].filter((r) => !!r);
+    roomOptions(state) {
+      if (!Array.isArray(state.rooms) || state.rooms.length === 0) return [];
+      return state.rooms.map((item) => ({
+        id: item.id,
+        room_name: item.name,
+        floor: item.more_data,
+      }));
     },
-    floorOptions() {
-      const allFloors = this.equipments.map((e) => e.floor);
-      return [...new Set(allFloors)].filter((f) => !!f);
+    floorOptions(state) {
+      if (!Array.isArray(state.rooms) || state.rooms.length === 0) return [];
+      const floors = state.rooms.map((r) => r.more_data).filter((f) => !!f);
+      return [...new Set(floors)];
+    },
+    equipmentTypeOptions(state) {
+      if (
+        !Array.isArray(state.equipmentTypes) ||
+        state.equipmentTypes.length === 0
+      )
+        return [];
+      return state.equipmentTypes.map((item) => ({
+        id: item.id,
+        type_name: item.name,
+      }));
+    },
+    sensorTypeOptions(state) {
+      if (!Array.isArray(state.sensorTypes) || state.sensorTypes.length === 0)
+        return [];
+      return state.sensorTypes.map((item) => ({
+        id: item.id,
+        type_name: item.name,
+        data_unit: item.more_data,
+      }));
     },
   },
   actions: {
+    async fetchRooms(force = false) {
+      if (this.rooms.length > 0 && !force) return;
+      try {
+        const res = await api.get('/api/rooms');
+        this.rooms = res.data.data || [];
+      } catch (err) {
+        console.error('Failed to fetch rooms:', err);
+      }
+    },
+    async fetchEquipmentTypes(force = false) {
+      if (this.equipmentTypes.length > 0 && !force) return;
+      try {
+        const res = await api.get('/api/equipment-types');
+        this.equipmentTypes = res.data.data || [];
+      } catch (err) {
+        console.error('Failed to fetch equipment types:', err);
+      }
+    },
+    async fetchSensorTypes(force = false) {
+      if (this.sensorTypes.length > 0 && !force) return;
+      try {
+        const res = await api.get('/api/sensor-types');
+        this.sensorTypes = res.data.data || [];
+      } catch (err) {
+        console.error('Failed to fetch sensor types:', err);
+      }
+    },
     async fetchEquipments() {
       this.loadingEquipments = true;
       this.errorEquipments = null;
       try {
-        const res = await api.get('/api/Sensor/GetAllEquipments');
+        const res = await api.get('/api/equipments');
         if (res.data && res.data.data) {
           this.equipments = res.data.data;
         } else {
@@ -788,42 +907,71 @@ export const useSensorStore = defineStore('sensor', {
         }
       } catch (error) {
         console.error('Failed to fetch equipments:', error);
+        this.equipments = []; // fallback safety
         this.errorEquipments =
           error.response?.data?.message || error.message || 'Unknown error';
       } finally {
         this.loadingEquipments = false;
       }
     },
+    async addNewEquipment(equipmentData) {
+      try {
+        await api.post('/api/equipments', equipmentData);
+        ElMessage({
+          message: 'Add new equipment successfully.',
+          type: 'success',
+          duration: 2000,
+        });
+      } catch (error) {
+        console.error('Failed to add new equipment:', error);
+        ElMessage({
+          message: 'Failed to add new equipment.',
+          type: 'error',
+          duration: 3000,
+        });
+      } finally {
+        await this.fetchEquipments();
+      }
+    },
+    async preloadLookupData() {
+      await Promise.all([
+        this.fetchEquipments(),
+        this.fetchRooms(),
+        this.fetchEquipmentTypes(),
+        this.fetchSensorTypes(),
+      ]);
+    },
     applyFilters(payload, type) {
       if (type === 'event') {
-        this.eventFilter.searchKeyword = payload.searchKeyword?.trim() || '';
-        this.eventFilter.eventType = [...(payload.eventTypeFilter || [])];
-        this.eventFilter.equipmentType = [
-          ...(payload.equipmentTypeFilter || []),
-        ];
-        this.eventFilter.sensorType = [...(payload.sensorTypeFilter || [])];
-        this.eventFilter.dateTimeRange = payload.dateTimeRangeFilter
-          ? [...payload.dateTimeRangeFilter]
-          : null;
-
+        this.eventFilter = {
+          active: false,
+          searchKeyword: payload.searchKeywordTemp?.trim() || '',
+          eventType: payload.eventTypeTemp || [],
+          equipmentType: payload.equipmentTypeTemp || [],
+          sensorType: payload.sensorTypeTemp || [],
+          room: payload.roomTemp || [],
+          floor: payload.floorTemp || [],
+          dateTimeRange: payload.dateTimeRangeTemp || null,
+        };
         this.eventFilter.active =
           !!this.eventFilter.searchKeyword ||
           this.eventFilter.eventType.length > 0 ||
           this.eventFilter.equipmentType.length > 0 ||
           this.eventFilter.sensorType.length > 0 ||
+          this.eventFilter.room.length > 0 ||
+          this.eventFilter.floor.length > 0 ||
           !!this.eventFilter.dateTimeRange;
       }
 
       if (type === 'equipment') {
-        this.equipmentFilter.searchKeyword =
-          payload.searchKeyword?.trim() || '';
-        this.equipmentFilter.equipmentType = [
-          ...(payload.equipmentTypeFilter || []),
-        ];
-        this.equipmentFilter.room = [...(payload.roomFilter || [])];
-        this.equipmentFilter.floor = [...(payload.floorFilter || [])];
-        this.equipmentFilter.status = [...(payload.statusFilter || [])];
-
+        this.equipmentFilter = {
+          active: false,
+          searchKeyword: payload.searchKeywordTemp?.trim() || '',
+          equipmentType: payload.equipmentTypeTemp || [],
+          room: payload.roomTemp || [],
+          floor: payload.floorTemp || [],
+          status: payload.statusTemp || [],
+        };
         this.equipmentFilter.active =
           !!this.equipmentFilter.searchKeyword ||
           this.equipmentFilter.equipmentType.length > 0 ||
@@ -840,6 +988,8 @@ export const useSensorStore = defineStore('sensor', {
           eventType: [],
           equipmentType: [],
           sensorType: [],
+          room: [],
+          floor: [],
           dateTimeRange: null,
         };
       } else if (type === 'equipment') {

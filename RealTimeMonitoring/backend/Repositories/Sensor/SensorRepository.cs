@@ -64,11 +64,6 @@ namespace backend.Repositories.Sensor
                    .ToListAsync();
         }
 
-        public async Task<Rooms?> GetRoomByIdAsync(Guid id)
-        {
-            return await _context.Rooms.FindAsync(id);
-        }
-
         public async Task<SensorTypes?> GetSensorTypeByIdAsync(Guid id)
         {
             return await _context.SensorTypes.FindAsync(id);
@@ -83,7 +78,7 @@ namespace backend.Repositories.Sensor
                 {
                     id = x.id,
                     name = x.type_name,
-                    data_unit = x.data_unit
+                    more_data = x.data_unit
                 })
                 .OrderBy(x => x.name)
                 .ToListAsync();

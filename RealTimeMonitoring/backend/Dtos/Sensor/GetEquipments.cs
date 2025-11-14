@@ -8,8 +8,8 @@ namespace backend.Dtos.Sensor
     public class GetEquipments
     {
         public Guid id { get; set; }
-        public string equipmentName { get; set; } = string.Empty;
-        public string equipmentType { get; set; } = string.Empty;
+        public string equipment_name { get; set; } = string.Empty;
+        public string equipment_type { get; set; } = string.Empty;
         public string room { get; set; } = string.Empty;
         public string floor { get; set; } = string.Empty;
         public string status { get; set; } = "Active";

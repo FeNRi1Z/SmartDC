@@ -12,5 +12,6 @@ namespace backend.Dtos.Sensor
         public int? register { get; set; }
         public int? func_code { get; set; }
         public int? read_num { get; set; } = 1;
+        public Dictionary<string, object>? config { get; set; }
     }
 }

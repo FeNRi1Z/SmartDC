@@ -22,5 +22,6 @@ namespace backend.Models
       public EventStatus status { get; set; } = EventStatus.Pending;
 
       public DateTime timestamp { get; set; } = DateTime.Now;
+      public bool is_read { get; set; } = false;
    }
 }

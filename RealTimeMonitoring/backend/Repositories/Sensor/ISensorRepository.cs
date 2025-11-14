@@ -7,12 +7,14 @@ namespace backend.Repositories.Sensor
 {
     public interface ISensorRepository
     {
-        Task<IEnumerable<GetEquipments>> GetAllEquipmentsAsync();
-        Task AddSensorAsync(Sensors sensor);
-        Task AddEquipmentAsync(Equipments equipment);
-
         Task<IEnumerable<LookupDto>> GetEquipmentTypesAsync();
+        Task<IEnumerable<GetEquipments>> GetEquipmentsAsync();
+        Task<Equipments?> GetEquipmentByIdAsync(Guid id);
+        Task AddEquipmentAsync(Equipments equipment);
+        Task UpdateEquipmentAsync(Equipments equipment);
+        Task UpdateSensorAsync(Sensors sensor);
         Task<IEnumerable<LookupDto>> GetSensorTypesAsync();
+        Task<Sensors?> GetSensorByIdAsync(Guid id);
         Task<EquipmentTypes?> GetEquipmentTypeByIdAsync(Guid id);
         Task<SensorTypes?> GetSensorTypeByIdAsync(Guid id);
     }

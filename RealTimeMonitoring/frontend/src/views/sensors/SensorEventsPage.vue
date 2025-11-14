@@ -336,6 +336,10 @@ import BasePagination from '../../components/molecules/BasePagination.vue';
 
 import { ElTable, ElTableColumn, ElTag, ElButton } from 'element-plus';
 import { mapActions } from 'pinia';
+import { ElSelect } from 'element-plus';
+import { ElOption } from 'element-plus';
+import { ElInput } from 'element-plus';
+import { ElDatePicker } from 'element-plus';
 
 export default {
   name: 'SensorEventsPage',
@@ -344,6 +348,10 @@ export default {
     ElTableColumn,
     ElTag,
     ElButton,
+    ElSelect,
+    ElOption,
+    ElInput,
+    ElDatePicker,
     BaseModal,
     BasePagination,
     GridLayout,
@@ -456,9 +464,7 @@ export default {
       },
     },
   },
-  async mounted() {
-    await this.preloadLookupData();
-  },
+  async mounted() {},
   methods: {
     ...mapActions(useSensorStore, [
       'preloadLookupData',
@@ -539,20 +545,20 @@ export default {
 }
 
 .main-contain {
-  gap: 2rem;
+  display: flex;
+  flex-direction: column;
 }
 
 .reset-btn {
   color: #aaa;
   background: none;
   border: none;
-  text-decoration: underline;
   margin: 0 0.5rem;
   cursor: pointer;
 }
-
 .reset-btn:hover {
-  color: #f56c6c;
+  color: var(--danger-color);
+  text-decoration: underline;
 }
 
 .header-btn {

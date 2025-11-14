@@ -699,6 +699,10 @@ export const useSensorStore = defineStore('sensor', {
       status: [],
     },
 
+    equipmentById: {},
+    loadingEquipment: false,
+    errorEquipment: null,
+
     rooms: [],
     equipmentTypes: [],
     sensorTypes: [],
@@ -886,25 +890,12 @@ export const useSensorStore = defineStore('sensor', {
         console.error('Failed to fetch equipment types:', err);
       }
     },
-    async fetchSensorTypes(force = false) {
-      if (this.sensorTypes.length > 0 && !force) return;
-      try {
-        const res = await api.get('/api/sensor-types');
-        this.sensorTypes = res.data.data || [];
-      } catch (err) {
-        console.error('Failed to fetch sensor types:', err);
-      }
-    },
     async fetchEquipments() {
       this.loadingEquipments = true;
       this.errorEquipments = null;
       try {
         const res = await api.get('/api/equipments');
-        if (res.data && res.data.data) {
-          this.equipments = res.data.data;
-        } else {
-          this.equipments = res.data;
-        }
+        this.equipments = res.data?.data ?? res.data ?? [];
       } catch (error) {
         console.error('Failed to fetch equipments:', error);
         this.equipments = []; // fallback safety
@@ -912,6 +903,28 @@ export const useSensorStore = defineStore('sensor', {
           error.response?.data?.message || error.message || 'Unknown error';
       } finally {
         this.loadingEquipments = false;
+      }
+    },
+    async fetchEquipmentById(equipmentId) {
+      this.loadingEquipment = true;
+      this.errorEquipment = null;
+      try {
+        const res = await api.get(`/api/equipments/${equipmentId}`);
+        this.equipmentById = res.data?.data ?? res.data ?? {};
+      } catch (error) {
+        console.error('Failed to fetch equipment by ID:', error);
+        this.equipmentById = null; // fallback safety
+        this.errorEquipment =
+          error.response?.data?.message || error.message || 'Unknown error';
+      }
+    },
+    async fetchSensorTypes(force = false) {
+      if (this.sensorTypes.length > 0 && !force) return;
+      try {
+        const res = await api.get('/api/sensor-types');
+        this.sensorTypes = res.data.data || [];
+      } catch (err) {
+        console.error('Failed to fetch sensor types:', err);
       }
     },
     async addNewEquipment(equipmentData) {
@@ -933,12 +946,96 @@ export const useSensorStore = defineStore('sensor', {
         await this.fetchEquipments();
       }
     },
-    async preloadLookupData() {
+    async updateEquipment(equipmentId, equipmentData) {
+      try {
+        await api.patch(`/api/equipments/${equipmentId}`, equipmentData);
+        ElMessage({
+          message: 'Update equipment successfully.',
+          type: 'success',
+          duration: 2000,
+        });
+      } catch (error) {
+        console.error('Failed to update equipment:', error);
+        ElMessage({
+          message: 'Failed to update equipment.',
+          type: 'error',
+          duration: 3000,
+        });
+      } finally {
+        await this.fetchEquipmentById(equipmentId);
+      }
+    },
+    async deleteEquipment(equipmentId) {
+      try {
+        await api.delete(`/api/equipments/${equipmentId}`);
+        ElMessage({
+          message: 'Delete equipment successfully.',
+          type: 'success',
+          duration: 2000,
+        });
+        return true;
+      } catch (error) {
+        console.error('Failed to delete equipment:', error);
+        ElMessage({
+          message: 'Failed to delete equipment.',
+          type: 'error',
+          duration: 3000,
+        });
+        return false;
+      }
+    },
+    async updateSensor(equipmentId, sensorId, sensorData) {
+      try {
+        await api.patch(`/api/sensor/${sensorId}`, sensorData);
+        ElMessage({
+          message: 'Update sensor successfully.',
+          type: 'success',
+          duration: 2000,
+        });
+      } catch (error) {
+        console.error('Failed to update sensor:', error);
+        ElMessage({
+          message: 'Failed to update sensor.',
+          type: 'error',
+          duration: 3000,
+        });
+      } finally {
+        await this.fetchEquipmentById(equipmentId);
+      }
+    },
+    async deleteSensor(equipmentId, sensorId) {
+      try {
+        await api.delete(`/api/sensors/${sensorId}`);
+        ElMessage({
+          message: 'Delete sensor successfully.',
+          type: 'success',
+          duration: 2000,
+        });
+        return true;
+      } catch (error) {
+        console.error('Failed to delete sensor:', error);
+        ElMessage({
+          message: 'Failed to delete sensor.',
+          type: 'error',
+          duration: 3000,
+        });
+        return false;
+      } finally {
+        this.fetchEquipmentById(equipmentId);
+      }
+    },
+    async preloadSensorManageData() {
       await Promise.all([
         this.fetchEquipments(),
         this.fetchRooms(),
         this.fetchEquipmentTypes(),
         this.fetchSensorTypes(),
+      ]);
+    },
+    async preloadSensorMonitorData(equipment_id) {
+      await Promise.all([
+        this.fetchEquipmentById(equipment_id),
+        this.fetchRooms(),
       ]);
     },
     applyFilters(payload, type) {

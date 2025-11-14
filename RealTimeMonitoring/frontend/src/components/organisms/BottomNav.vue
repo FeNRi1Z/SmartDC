@@ -7,7 +7,7 @@
         :label="item.label"
         :icon="item.icon"
         :route="item.route"
-        :is-active="$route.path === item.route"
+        :is-active="isRouteActive(item.route)"
       />
     </div>
   </nav>
@@ -28,6 +28,11 @@ export default {
     currentSidebarMenus() {
       const uiStore = useUiStore();
       return uiStore.currentSidebarMenus(this.$route.path);
+    },
+  },
+  methods: {
+    isRouteActive(route) {
+      return this.$route.path.startsWith(route);
     },
   },
 };

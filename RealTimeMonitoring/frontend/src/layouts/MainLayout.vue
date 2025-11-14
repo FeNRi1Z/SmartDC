@@ -11,7 +11,7 @@
             <el-breadcrumb-item
               v-for="(item, index) in breadcrumbItems"
               :key="index"
-              :to="item.to"
+              v-bind="index < breadcrumbItems.length - 1 ? { to: item.to } : {}"
               :class="{ active: index === breadcrumbItems.length - 1 }"
             >
               {{ item.label }}
@@ -60,6 +60,11 @@ export default {
         path += '/' + parts[i];
         let label = parts[i].replace(/-/g, ' ');
         label = label.charAt(0).toUpperCase() + label.slice(1);
+
+        if (parts[i - 1] === 'monitor') {
+          break;
+        }
+
         breadcrumbs.push({
           label,
           to: i < parts.length - 1 ? path : null,
@@ -128,6 +133,19 @@ export default {
 .breadcrumb-wrapper :deep(.el-breadcrumb__inner:hover) {
   color: var(--primary-color);
   cursor: pointer;
+}
+
+.breadcrumb-wrapper :deep(.el-breadcrumb__item.active .el-breadcrumb__inner) {
+  color: var(--primary-color);
+  font-weight: 600;
+  cursor: default;
+  pointer-events: none; /* ✅ ปิดการคลิก */
+}
+
+.breadcrumb-wrapper
+  :deep(.el-breadcrumb__item:not(.active) .el-breadcrumb__inner:hover) {
+  color: var(--primary-color);
+  text-decoration: underline;
 }
 
 .bottom-nav::-webkit-scrollbar {

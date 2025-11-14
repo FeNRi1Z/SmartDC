@@ -12,6 +12,7 @@ import Dashboard3Page from '../views/dashboard/Dashboard3Page.vue';
 
 import SensorEventsPage from '../views/sensors/SensorEventsPage.vue';
 import SensorManagePage from '../views/sensors/SensorManagePage.vue';
+import SensorMonitorPage from '../views/sensors/SensorMonitorPage.vue';
 import SensorAlertPage from '../views/sensors/SensorAlertPage.vue';
 
 import ReportPage from '../views/report/ReportPage.vue';
@@ -58,6 +59,12 @@ const routes = [
       { path: '', redirect: '/sensors/events' },
       { path: 'events', name: 'sensors-events', component: SensorEventsPage },
       { path: 'manage', name: 'sensors-manage', component: SensorManagePage },
+      {
+        path: 'manage/monitor/:id',
+        name: 'sensors-manage-monitor',
+        props: true,
+        component: SensorMonitorPage,
+      },
       { path: 'alert', name: 'sensors-alert', component: SensorAlertPage },
     ],
   },

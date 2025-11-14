@@ -19,16 +19,29 @@ namespace backend.Controllers.Sensor
             _sensorService = sensorService;
         }
 
-        [HttpGet("equipments")]
-        public async Task<ActionResult<ServiceResponse<List<GetEquipments>>>> GetAllEquipments()
+        [HttpGet("equipment-types")]
+        public async Task<ActionResult<ServiceResponse<List<LookupDto>>>> GetEquipmentTypes()
         {
-            var response = await _sensorService.GetAllEquipments();
+            var response = await _sensorService.GetEquipmentTypesAsync();
+            return Ok(response);
+        }
+        [HttpGet("equipments")]
+        public async Task<ActionResult<ServiceResponse<List<GetEquipments>>>> GetEquipments()
+        {
+            var response = await _sensorService.GetEquipments();
             if (!response.Success)
                 return BadRequest(response);
 
             return Ok(response);
         }
-
+        [HttpGet("equipments/{id}")]
+        public async Task<ActionResult<ServiceResponse<GetEquipment>>> GetEquipment(Guid id)
+        {
+            var response = await _sensorService.GetEquipmentByIdAsync(id);
+            if (!response.Success)
+                return BadRequest(response);
+            return Ok(response);
+        }
         [HttpPost("equipments")]
         public async Task<ActionResult<ServiceResponse<string>>> AddEquipment([FromBody] AddEquipmentDto dto)
         {
@@ -37,14 +50,36 @@ namespace backend.Controllers.Sensor
                 return BadRequest(result);
             return Ok(result);
         }
-
-        [HttpGet("equipment-types")]
-        public async Task<ActionResult<ServiceResponse<List<LookupDto>>>> GetEquipmentTypes()
+        [HttpPatch("equipments/{id}")]
+        public async Task<ActionResult<ServiceResponse<string>>> UpdateEquipment(Guid id, [FromBody] UpdateEquipmentDto dto)
         {
-            var response = await _sensorService.GetEquipmentTypesAsync();
+            var result = await _sensorService.UpdateEquipmentAsync(id, dto);
+            if (!result.Success) return BadRequest(result.Message);
+            return Ok(result);
+        }
+        [HttpDelete("equipments/{id}")]
+        public async Task<ActionResult<ServiceResponse<string>>> SoftDeleteEquipment(Guid id)
+        {
+            var response = await _sensorService.SoftDeleteEquipmentAsync(id);
+            if (!response.Success)
+                return NotFound(response);
             return Ok(response);
         }
-
+        [HttpPatch("sensor/{id}")]
+        public async Task<ActionResult<ServiceResponse<string>>> UpdateSensor(Guid id, [FromBody] UpdateSensorDto dto)
+        {
+            var response = await _sensorService.UpdateSensorAsync(id, dto);
+            if (!response.Success) return BadRequest(response);
+            return Ok(response);
+        }
+        [HttpDelete("sensors/{id}")]
+        public async Task<ActionResult<ServiceResponse<string>>> SoftDeleteSensor(Guid id)
+        {
+            var response = await _sensorService.SoftDeleteSensorAsync(id);
+            if (!response.Success)
+                return NotFound(response);
+            return Ok(response);
+        }
         [HttpGet("sensor-types")]
         public async Task<ActionResult<ServiceResponse<List<LookupDto>>>> GetSensorTypes()
         {

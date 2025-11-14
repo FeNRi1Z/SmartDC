@@ -35,7 +35,7 @@
           :label="item.label"
           :icon="item.icon"
           :route="item.route"
-          :is-active="currentRoute === item.route"
+          :is-active="isRouteActive(item.route)"
         />
       </slot>
     </ul>
@@ -74,6 +74,9 @@ export default {
   },
   methods: {
     ...mapActions(useUiStore, ['toggleSidebar']),
+    isRouteActive(route) {
+      return this.$route.path.startsWith(route);
+    },
     goTo(route) {
       this.$router.push(route);
     },

@@ -67,25 +67,6 @@
             />
           </el-form-item>
 
-          <!-- IP Address + Unit ID -->
-          <div class="form-row">
-            <el-form-item label="IP Address" prop="ip_address" class="form-col">
-              <el-input
-                v-model="equipmentForm.ip_address"
-                placeholder="e.g. 192.168.1.10"
-                clearable
-              />
-            </el-form-item>
-
-            <el-form-item label="Unit ID" prop="unit_id" class="form-col">
-              <el-input
-                v-model="equipmentForm.unit_id"
-                placeholder="e.g. U01"
-                clearable
-              />
-            </el-form-item>
-          </div>
-
           <!-- Room + Equipment Type -->
           <div class="form-row">
             <el-form-item label="Room" prop="room_id" class="form-col">
@@ -122,14 +103,38 @@
               </el-select>
             </el-form-item>
           </div>
+
+          <!-- IP Address + Unit ID -->
+          <div class="form-row">
+            <el-form-item label="IP Address" prop="ip_address" class="form-col">
+              <el-input
+                v-model="equipmentForm.ip_address"
+                placeholder="e.g. 192.168.1.10"
+                clearable
+              />
+            </el-form-item>
+
+            <el-form-item label="Unit ID" prop="unit_id" class="form-col">
+              <el-input
+                v-model="equipmentForm.unit_id"
+                :disabled="hasUnitId"
+                placeholder="e.g. 11"
+                clearable
+              />
+            </el-form-item>
+          </div>
         </div>
 
         <!-- Sensors -->
         <template v-if="showSensorForm">
-          <div class="sensor-section">
-            <div class="sensor-header" :class="{ shadow: hasSensorShadow }">
+          <div
+            class="sensor-section"
+            :class="[{ 'has-bottom-shadow': hasSensorBottomShadow }]"
+          >
+            <div class="sensor-header" :class="{ shadow: hasSensorTopShadow }">
               <h3 style="color: var(--primary-color)">Add Sensor</h3>
               <el-button
+                v-if="showSensorForm.type_name.toLowerCase() !== 'cctv'"
                 class="icon-btn"
                 type="primary"
                 text
@@ -142,9 +147,10 @@
             <el-scrollbar
               ref="sensorScroll"
               class="sensor-scroll"
-              style="margin-top: 0.5rem"
-              max-height="300px"
+              style="margin-top: 0"
+              max-height="273px"
               @scroll="handleSensorScroll"
+              @end-reached="handleEndReached"
             >
               <div
                 v-for="(sensor, index) in equipmentForm.sensors"
@@ -173,6 +179,7 @@
                     :rules="addEquipmentRules.sensor_type_id"
                   >
                     <el-select
+                      v-if="showSensorForm.type_name.toLowerCase() !== 'cctv'"
                       v-model="sensor.sensor_type_id"
                       placeholder="Sensor Type"
                       clearable
@@ -186,11 +193,27 @@
                         :value="type.id"
                       />
                     </el-select>
+                    <el-select
+                      v-else
+                      v-model="sensor.sensor_type_id"
+                      placeholder="Sensor Type"
+                      disabled
+                    >
+                      <el-option
+                        v-for="type in sensorTypeOptions"
+                        :key="type.id"
+                        :label="type.type_name"
+                        :value="type.id"
+                      />
+                    </el-select>
                   </el-form-item>
                 </div>
 
                 <!-- Func Code, Register, Read Num -->
-                <div style="display: flex; gap: 0.5rem">
+                <div
+                  v-if="showSensorForm.type_name.toLowerCase() !== 'cctv'"
+                  class="form-row"
+                >
                   <el-form-item
                     label="Func. Code"
                     :prop="`sensors.${index}.func_code`"
@@ -249,6 +272,72 @@
                   </el-form-item>
                 </div>
 
+                <!-- Config -->
+                <div class="form-row">
+                  <!-- Username, Password -->
+                  <template
+                    v-if="showSensorForm.type_name.toLowerCase() === 'cctv'"
+                  >
+                    <el-form-item
+                      label="Username"
+                      :prop="`sensors.${index}.config.username`"
+                      :rules="addEquipmentRules.username"
+                      class="form-col"
+                    >
+                      <el-input
+                        v-model="sensor.config.username"
+                        placeholder="Username"
+                        clearable
+                      />
+                    </el-form-item>
+
+                    <el-form-item
+                      label="Password"
+                      :prop="`sensors.${index}.config.password`"
+                      :rules="addEquipmentRules.password"
+                      class="form-col"
+                    >
+                      <el-input
+                        v-model="sensor.config.password"
+                        type="password"
+                        show-password
+                        placeholder="Password"
+                        clearable
+                      />
+                    </el-form-item>
+                  </template>
+
+                  <!-- Threshold -->
+                  <template v-else>
+                    <el-form-item
+                      label="Lower Threshold"
+                      :prop="`sensors.${index}.config.lower_threshold`"
+                      :rules="addEquipmentRules.lower_threshold"
+                      class="form-col"
+                    >
+                      <el-input
+                        v-model.number="sensor.config.lower_threshold"
+                        placeholder="e.g. 10"
+                        clearable
+                      />
+                    </el-form-item>
+
+                    <el-form-item
+                      label="Upper Threshold"
+                      :prop="`sensors.${index}.config.upper_threshold`"
+                      :rules="addEquipmentRules.upper_threshold"
+                      class="form-col"
+                    >
+                      <el-input
+                        v-model.number="sensor.config.upper_threshold"
+                        placeholder="e.g. 20"
+                        clearable
+                      />
+                    </el-form-item>
+                  </template>
+                </div>
+
+                <!-- Divider line -->
                 <el-divider class="sensor-divider" content-position="center">
                   <el-button
                     v-if="equipmentForm.sensors.length > 1"
@@ -368,16 +457,24 @@
 
     <div class="main-contain">
       <!-- Desktop table -->
-      <el-table v-if="!isMobile" ref="tableRef" :data="paginatedData" stripe>
+      <el-table
+        v-if="!isMobile"
+        ref="tableRef"
+        :data="paginatedData"
+        stripe
+        highlight-current-row
+        :row-class-name="getRowClass"
+        @row-click="handleRowClick"
+      >
         <el-table-column
-          prop="equipmentName"
+          prop="equipment_name"
           label="Eqpt. Name"
           min-width="150"
           show-overflow-tooltip
           sortable
         />
         <el-table-column
-          prop="equipmentType"
+          prop="equipment_type"
           label="Eqpt. Type"
           width="150"
           show-overflow-tooltip
@@ -385,7 +482,7 @@
         >
           <template #default="scope">
             <el-tag style="width: 5rem">
-              {{ scope.row.equipmentType }}
+              {{ scope.row.equipment_type }}
             </el-tag>
           </template>
         </el-table-column>
@@ -453,10 +550,10 @@
         responsive
       >
         <template #item="{ item }">
-          <div class="manage-card">
+          <div class="manage-card" @click="handleRowClick(item.data)">
             <!-- Header -->
             <div class="card-header">
-              <el-tag size="small">{{ item.data.equipmentType }}</el-tag>
+              <el-tag size="small">{{ item.data.equipment_type }}</el-tag>
               <el-tag
                 :type="item.data.status === 'Active' ? 'success' : 'info'"
                 size="small"
@@ -468,7 +565,7 @@
             <!-- Info rows -->
             <div class="eqpt-info">
               <span class="label">Eqpt. Name:</span>
-              <span class="value">{{ item.data.equipmentName }}</span>
+              <span class="value">{{ item.data.equipment_name }}</span>
             </div>
 
             <div class="eqpt-info">
@@ -511,7 +608,18 @@ import { GridLayout } from 'grid-layout-plus';
 import BaseModal from '../../components/molecules/BaseModal.vue';
 import BasePagination from '../../components/molecules/BasePagination.vue';
 
-import { ElTable, ElTableColumn, ElTag, ElButton } from 'element-plus';
+import {
+  ElTable,
+  ElTableColumn,
+  ElTag,
+  ElButton,
+  ElForm,
+  ElSelect,
+  ElOption,
+  ElFormItem,
+  ElInput,
+  ElDivider,
+} from 'element-plus';
 import { mapActions } from 'pinia';
 
 export default {
@@ -521,6 +629,12 @@ export default {
     ElTableColumn,
     ElTag,
     ElButton,
+    ElForm,
+    ElFormItem,
+    ElInput,
+    ElSelect,
+    ElOption,
+    ElDivider,
     BaseModal,
     BasePagination,
     GridLayout,
@@ -543,7 +657,7 @@ export default {
         equipment_type_id: '',
         room_id: '',
         ip_address: '',
-        unit_id: '',
+        unit_id: null,
         sensors: [
           {
             sensor_name: '',
@@ -551,6 +665,7 @@ export default {
             register: null,
             func_code: null,
             read_num: null,
+            config: {},
           },
         ],
       },
@@ -560,14 +675,14 @@ export default {
           {
             required: true,
             message: 'Equipment name is required',
-            trigger: ['change'],
+            trigger: ['blur', 'change'],
           },
         ],
         ip_address: [
           {
             required: true,
             message: 'IP Address is required',
-            trigger: ['change'],
+            trigger: ['blur', 'change'],
           },
           {
             pattern:
@@ -578,46 +693,65 @@ export default {
         ],
         unit_id: [
           {
-            required: true,
-            message: 'Unit ID is required',
-            trigger: ['change'],
+            validator: (rule, value, callback) => {
+              const selectedType = this.equipmentTypeOptions.find(
+                (x) => x.id === this.equipmentForm.equipment_type_id,
+              );
+              const isCCTV = selectedType?.type_name?.toLowerCase() === 'cctv';
+
+              // Case 1: CCTV → skip validation
+              if (isCCTV) {
+                callback(); // always pass
+                return;
+              }
+
+              // Case 2: Non-CCTV → must be required and numeric
+              if (!value) {
+                callback(new Error('Unit ID is required'));
+              } else if (!/^[0-9]+$/.test(value)) {
+                callback(new Error('Must be numeric'));
+              } else {
+                callback(); // pass validation
+              }
+            },
+            trigger: ['blur', 'change'],
           },
         ],
         room_id: [
           {
             required: true,
             message: 'Select a room',
-            trigger: ['change'],
+            trigger: ['blur', 'change'],
           },
         ],
         equipment_type_id: [
           {
             required: true,
             message: 'Select equipment type',
-            trigger: ['change'],
+            trigger: ['blur', 'change'],
           },
         ],
 
-        // --- Sensor section (ใช้ inline reference) ---
+        // --- Sensor section ---
         sensor_name: [
           {
             required: true,
             message: 'Sensor name is required',
-            trigger: ['change'],
+            trigger: ['blur', 'change'],
           },
         ],
         sensor_type_id: [
           {
             required: true,
             message: 'Select sensor type',
-            trigger: ['change'],
+            trigger: ['blur', 'change'],
           },
         ],
         func_code: [
           {
             required: true,
             message: 'Function code is required',
-            trigger: ['change'],
+            trigger: ['blur', 'change'],
           },
           {
             pattern: /^[0-9]+$/,
@@ -629,7 +763,7 @@ export default {
           {
             required: true,
             message: 'Register is required',
-            trigger: ['change'],
+            trigger: ['blur', 'change'],
           },
           {
             pattern: /^[0-9]+$/,
@@ -641,7 +775,7 @@ export default {
           {
             required: true,
             message: 'Read number is required',
-            trigger: ['change'],
+            trigger: ['blur', 'change'],
           },
           {
             pattern: /^[0-9]+$/,
@@ -649,10 +783,50 @@ export default {
             trigger: ['blur', 'change'],
           },
         ],
+        lower_threshold: [
+          {
+            required: true,
+            message: 'Lower threshold is required',
+            trigger: ['blur', 'change'],
+          },
+          {
+            type: 'number',
+            message: 'Must be numeric',
+            trigger: ['blur', 'change'],
+          },
+        ],
+        upper_threshold: [
+          {
+            required: true,
+            message: 'Upper threshold is required',
+            trigger: ['blur', 'change'],
+          },
+          {
+            type: 'number',
+            message: 'Must be numeric',
+            trigger: ['blur', 'change'],
+          },
+        ],
+        username: [
+          {
+            required: true,
+            message: 'Username is required',
+            trigger: ['blur', 'change'],
+          },
+        ],
+        password: [
+          {
+            required: true,
+            message: 'Password is required',
+            trigger: ['blur', 'change'],
+          },
+        ],
       },
-      hasSensorShadow: false,
+      hasSensorTopShadow: false,
+      hasSensorBottomShadow: false,
       layout: [],
       statusOptions: ['Active', 'Inactive'],
+      currentRowId: null,
     };
   },
   computed: {
@@ -673,15 +847,44 @@ export default {
       const end = this.currentPage * this.pageSize;
       return this.filteredEquipmentData.slice(start, end);
     },
+    hasUnitId() {
+      const selectedType = this.equipmentTypeOptions.find(
+        (x) => x.id === this.equipmentForm.equipment_type_id,
+      );
+      return selectedType?.type_name?.toLowerCase() === 'cctv';
+    },
     showSensorForm() {
       const selectedType = this.equipmentTypeOptions.find(
         (x) => x.id === this.equipmentForm.equipment_type_id,
       );
-      return selectedType && selectedType.type_name.toLowerCase() !== 'cctv';
+      return selectedType;
     },
   },
   watch: {
+    showAddModal(newVal) {
+      if (!newVal) {
+        this.hasSensorTopShadow = false;
+        this.hasSensorBottomShadow = false;
+      }
+    },
+    'equipmentForm.equipment_type_id'(newVal) {
+      const selectedType = this.equipmentTypeOptions.find(
+        (x) => x.id === newVal,
+      );
+
+      if (selectedType?.type_name?.toLowerCase() === 'cctv') {
+        this.equipmentForm.unit_id = null;
+        this.$nextTick(() => {
+          if (this.$refs.addEquipmentForm) {
+            this.$refs.addEquipmentForm.clearValidate(['unit_id']);
+          }
+        });
+      }
+    },
     showSensorForm() {
+      this.hasSensorTopShadow = false;
+      this.hasSensorBottomShadow = false;
+
       if (!this.showSensorForm) {
         this.equipmentForm.sensors = [
           {
@@ -690,8 +893,37 @@ export default {
             register: null,
             func_code: null,
             read_num: null,
+            config: {},
           },
         ];
+        return;
+      }
+
+      const selectedType = this.showSensorForm.type_name.toLowerCase();
+      const defaultConfig =
+        selectedType === 'cctv'
+          ? { username: '', password: '' }
+          : { lower_threshold: null, upper_threshold: null };
+
+      this.equipmentForm.sensors = [
+        {
+          _uid: Date.now(),
+          sensor_name: '',
+          sensor_type_id: '',
+          register: null,
+          func_code: null,
+          read_num: null,
+          config: defaultConfig,
+        },
+      ];
+
+      if (selectedType === 'cctv') {
+        const camType = this.sensorTypeOptions.find(
+          (t) => t.type_name.toLowerCase() === 'cam.',
+        );
+        if (camType) {
+          this.equipmentForm.sensors[0].sensor_type_id = camType.id;
+        }
       }
     },
     filteredEquipmentData() {
@@ -741,15 +973,16 @@ export default {
     },
   },
   async mounted() {
-    await this.preloadLookupData();
+    await this.preloadSensorManageData();
   },
   methods: {
     ...mapActions(useSensorStore, [
-      'preloadLookupData',
+      'preloadSensorManageData',
       'applyFilters',
       'resetFilters',
       'addNewEquipment',
     ]),
+    // Filter
     openFilterModal() {
       this.equipmentFilterTemp.searchKeywordTemp =
         this.equipmentFilter.searchKeyword;
@@ -778,56 +1011,109 @@ export default {
 
       if (!this.isMobile) this.$refs.tableRef.clearFilter();
     },
+    // Add Equipment
     openAddModal() {
       this.$nextTick(() => {
         if (this.$refs.addEquipmentForm) {
           this.$refs.addEquipmentForm.resetFields();
         }
+        this.hasSensorTopShadow = false;
+        this.hasSensorBottomShadow = false;
       });
       this.showAddModal = true;
     },
-    handleSensorScroll(e) {
-      this.hasSensorShadow = e.scrollTop > 2;
+    handleSensorScroll({ scrollTop }) {
+      const wrap = this.$refs.sensorScroll?.$el.querySelector(
+        '.el-scrollbar__wrap',
+      );
+      if (!wrap) return;
+
+      const scrollHeight = wrap.scrollHeight;
+      const clientHeight = wrap.clientHeight;
+      const isScrollable = scrollHeight > clientHeight + 2;
+
+      this.hasSensorTopShadow = isScrollable && scrollTop > 2;
+
+      const nearBottom = scrollHeight - scrollTop - clientHeight <= 2;
+      this.hasSensorBottomShadow =
+        isScrollable && this.equipmentForm.sensors.length > 1 && !nearBottom;
+    },
+    handleEndReached(direction) {
+      if (direction === 'bottom') this.hasSensorBottomShadow = false;
+      if (direction === 'top') this.hasSensorTopShadow = false;
     },
     addSensor() {
-      this.equipmentForm.sensors.push({
-        _uid: Date.now() + Math.random(),
+      const wrap = this.$refs.sensorScroll?.$el.querySelector(
+        '.el-scrollbar__wrap',
+      );
+      const currentScroll = wrap ? wrap.scrollTop : 0;
+
+      const newSensor = {
+        _uid: Date.now(),
         sensor_name: '',
         sensor_type_id: null,
         func_code: null,
         register: null,
         read_num: null,
+        config: { lower_threshold: null, upper_threshold: null },
+      };
+
+      if (this.showSensorForm?.type_name?.toLowerCase() === 'cctv') {
+        const camType = this.sensorTypeOptions.find(
+          (t) => t.type_name.toLowerCase() === 'cam.',
+        );
+        if (camType) {
+          newSensor.sensor_type_id = camType.id;
+        }
+      }
+
+      this.equipmentForm.sensors.push(newSensor);
+
+      this.$nextTick(() => {
+        if (wrap) {
+          wrap.scrollTop = currentScroll;
+          this.handleSensorScroll({ scrollTop: currentScroll });
+        }
       });
     },
     removeSensor(index) {
       this.equipmentForm.sensors.splice(index, 1);
+      this.$nextTick(() => {
+        const wrap = this.$refs.sensorScroll?.$el.querySelector(
+          '.el-scrollbar__wrap',
+        );
+        if (wrap) this.handleSensorScroll({ scrollTop: wrap.scrollTop });
+      });
+    },
+    refreshScrollState() {
+      const wrap = this.$refs.sensorScroll?.$el.querySelector(
+        '.el-scrollbar__wrap',
+      );
+      if (!wrap) return;
+
+      const scrollHeight = wrap.scrollHeight;
+      const clientHeight = wrap.clientHeight;
+      const isScrollable = scrollHeight > clientHeight + 2;
+
+      this.hasSensorBottomShadow =
+        isScrollable && this.equipmentForm.sensors.length > 1;
+      this.hasSensorTopShadow = false;
     },
     handleAddEquipment() {
       this.$refs.addEquipmentForm.validate((valid) => {
         if (!valid) return;
 
-        if (
-          this.equipmentForm.equipment_type_id ===
-          this.equipmentTypeOptions.find(
-            (et) => et.type_name.toLowerCase() === 'cctv',
-          )?.id
-        ) {
-          this.equipmentForm.sensors = [
-            {
-              sensor_name: this.equipmentForm.equipment_name + ' Cam',
-              sensor_type_id: this.sensorTypeOptions.find(
-                (st) => st.type_name.toLowerCase() === 'cam.',
-              )?.id,
-              register: null,
-              func_code: null,
-              read_num: null,
-            },
-          ];
-        }
-
         this.addNewEquipment(this.equipmentForm);
         this.showAddModal = false;
       });
+    },
+    // Monitor
+    handleRowClick(row) {
+      this.currentRowId = row.id;
+      this.$router.push(`/sensors/manage/monitor/${row.id}`);
+    },
+    getRowClass({ row }) {
+      return row.id === this.currentRowId ? 'is-selected' : '';
     },
   },
 };
@@ -846,40 +1132,37 @@ export default {
   padding: 0.5rem;
   margin-bottom: clamp(0.1rem, 1vw, 1rem);
 }
-
 .header h2 {
   color: var(--primary-color);
   font-size: clamp(1.4rem, 2vw, 1.8rem);
 }
 
 .main-contain {
-  gap: 2rem;
+  display: flex;
+  flex-direction: column;
 }
 
 .reset-btn {
   color: #aaa;
   background: none;
   border: none;
-  text-decoration: underline;
   margin: 0 0.5rem;
   cursor: pointer;
 }
-
 .reset-btn:hover {
-  color: #f56c6c;
+  color: var(--danger-color);
+  text-decoration: underline;
 }
 
 .header-btn {
   border-radius: 5px !important;
   padding: clamp(1.2rem, 2vw, 1.4rem) clamp(0.8rem, 2vw, 1rem) !important;
 }
-
 .header-btn-content {
   display: flex;
   align-items: center;
   gap: 0.5rem;
 }
-
 .header-btn .material-symbols-rounded {
   font-variation-settings:
     'FILL' 0,
@@ -889,7 +1172,6 @@ export default {
   font-size: 1.5rem;
   color: var(--septenary-color);
 }
-
 .header-btn .material-symbols-rounded.isFilled {
   font-variation-settings:
     'FILL' 1,
@@ -897,7 +1179,6 @@ export default {
     'GRAD' 0,
     'opsz' 24;
 }
-
 .header-btn span {
   font-size: 1rem;
   font-weight: 600;
@@ -908,12 +1189,10 @@ export default {
   flex-direction: column;
   margin: 0.5rem;
 }
-
 .modal-content-wrapper .equipment-section {
   display: flex;
   flex-direction: column;
 }
-
 .modal-content-wrapper .group {
   display: flex;
   justify-content: space-between;
@@ -923,17 +1202,52 @@ export default {
 .sensor-section {
   display: flex;
   flex-direction: column;
+  position: relative;
+  overflow: hidden;
+}
+.sensor-section::after {
+  content: '';
+  position: absolute;
+  left: 0;
+  right: 0;
+  bottom: 0;
+  pointer-events: none;
+  box-shadow: 0 -1px 5px 1px rgba(0, 0, 0, 0.8);
+  backdrop-filter: blur(6px);
+  opacity: 0;
+  background: rgba(255, 255, 255, 1);
+  transition:
+    opacity 0.25s ease,
+    box-shadow 0.25s ease,
+    backdrop-filter 0.25s ease;
+}
+.sensor-section.has-bottom-shadow::after {
+  opacity: 1;
 }
 .sensor-section .group {
   display: flex;
   align-items: center;
   justify-content: center;
 }
-.sensor-form-wrapper {
+.sensor-header {
   display: flex;
-  flex-direction: column;
-  gap: 2rem;
-  margin-top: 0.5rem;
+  align-items: center;
+  justify-content: center;
+  gap: 0.5rem;
+  position: sticky;
+  top: 0;
+  z-index: 2;
+  background-color: white;
+  transition:
+    box-shadow 0.25s ease,
+    backdrop-filter 0.25s ease;
+}
+.sensor-header.shadow {
+  box-shadow: 0 1px 8px 1px rgba(0, 0, 0, 0.5);
+  backdrop-filter: blur(6px);
+}
+:deep(.sensor-scroll .el-scrollbar__wrap) {
+  scroll-behavior: smooth;
 }
 .sensor-form-content {
   display: flex;
@@ -942,6 +1256,15 @@ export default {
 .sensor-divider {
   margin-top: 1rem;
   margin-bottom: 1rem;
+}
+
+:deep(.el-table__body tr:hover > td) {
+  background-color: var(--septenary-color) !important;
+  cursor: pointer;
+}
+:deep(.el-table__body tr.is-selected > td) {
+  background-color: #e6f0ff !important;
+  transition: background-color 0.25s ease;
 }
 .form-row {
   display: flex;
@@ -961,41 +1284,11 @@ export default {
   transition: none !important;
   box-sizing: border-box !important;
 }
-
 :deep(.fixed-input .el-input__clear) {
   position: absolute;
   right: 0.5rem;
   top: 50%;
   transform: translateY(-50%);
-}
-
-@media (max-width: 768px) {
-  .form-col,
-  .fixed-input {
-    flex: 1 1 100%;
-  }
-}
-
-.sensor-header {
-  display: flex;
-  align-items: center;
-  justify-content: center;
-  gap: 0.5rem;
-  position: sticky;
-  top: 0;
-  z-index: 2;
-  background-color: white;
-  transition:
-    box-shadow 0.25s ease,
-    background-color 0.25s ease,
-    filter 0.25s ease;
-}
-.sensor-header.shadow {
-  box-shadow: 0 8px 8px -10px rgba(0, 0, 0, 0.5);
-  backdrop-filter: blur(6px);
-}
-:deep(.sensor-scroll .el-scrollbar__wrap) {
-  scroll-behavior: smooth;
 }
 
 .icon-btn {
@@ -1030,30 +1323,33 @@ export default {
   background-color: white;
   border-radius: 5px;
   box-shadow: 0 2px 10px rgba(0, 0, 0, 0.08);
-  transition: all 0.25s ease-in-out;
+  transition:
+    all 0.25s ease-in-out,
+    transform 0.15s ease,
+    box-shadow 0.2s ease;
+  cursor: pointer;
 }
-
+.manage-card:hover {
+  transform: translateY(-3px);
+  box-shadow: 0 4px 12px rgba(0, 0, 0, 0.12);
+}
 .manage-card .card-header {
   display: flex;
   justify-content: space-between;
 }
-
 .manage-card .eqpt-info {
   display: flex;
   justify-content: space-between;
   width: 100%;
 }
-
 .manage-card .label {
   font-weight: 700;
 }
-
 .manage-card .value {
   width: 65%;
   display: flex;
   justify-content: flex-start;
 }
-
 .manage-card .room {
   display: flex;
   justify-content: flex-end;
@@ -1066,12 +1362,16 @@ export default {
     align-items: flex-start;
     gap: 0.6rem;
   }
-
   .header > div {
     display: flex;
     flex-wrap: wrap;
     justify-content: flex-end;
     width: 100%;
+  }
+
+  .form-col,
+  .fixed-input {
+    flex: 1 1 100%;
   }
 }
 </style>

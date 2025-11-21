@@ -413,6 +413,57 @@ namespace backend.Migrations
                     b.ToTable("SelfServiceEvents");
                 });
 
+            modelBuilder.Entity("backend.Models.SensorAnomalyWindows", b =>
+                {
+                    b.Property<Guid>("id")
+                        .ValueGeneratedOnAdd()
+                        .HasColumnType("uuid")
+                        .HasDefaultValueSql("gen_random_uuid()");
+
+                    b.Property<Guid>("anomaly_event_id")
+                        .HasColumnType("uuid");
+
+                    b.Property<float>("baseline_mean")
+                        .HasColumnType("real");
+
+                    b.Property<float>("baseline_sigma")
+                        .HasColumnType("real");
+
+                    b.Property<float?>("bucket_value")
+                        .HasColumnType("real");
+
+                    b.Property<float>("k")
+                        .HasColumnType("real");
+
+                    b.Property<float>("lc_value")
+                        .HasColumnType("real");
+
+                    b.Property<float>("lcl")
+                        .HasColumnType("real");
+
+                    b.Property<DateTime>("timestamp")
+                        .ValueGeneratedOnAdd()
+                        .HasColumnType("timestamp without time zone")
+                        .HasDefaultValueSql("CURRENT_TIMESTAMP");
+
+                    b.Property<float>("uc_value")
+                        .HasColumnType("real");
+
+                    b.Property<float>("ucl")
+                        .HasColumnType("real");
+
+                    b.Property<float>("value")
+                        .HasColumnType("real");
+
+                    b.HasKey("id");
+
+                    b.HasIndex("anomaly_event_id");
+
+                    b.HasIndex("timestamp");
+
+                    b.ToTable("SensorAnomalyWindows");
+                });
+
             modelBuilder.Entity("backend.Models.SensorData", b =>
                 {
                     b.Property<Guid>("id")
@@ -420,20 +471,22 @@ namespace backend.Migrations
                         .HasColumnType("uuid")
                         .HasDefaultValueSql("gen_random_uuid()");
 
-                    b.Property<Guid?>("sensor_id")
-                        .HasColumnType("uuid");
-
                     b.Property<DateTime>("timestamp")
                         .ValueGeneratedOnAdd()
                         .HasColumnType("timestamp without time zone")
                         .HasDefaultValueSql("CURRENT_TIMESTAMP");
 
+                    b.Property<Guid>("sensor_id")
+                        .HasColumnType("uuid");
+
                     b.Property<float>("value")
                         .HasColumnType("real");
 
-                    b.HasKey("id");
+                    b.HasKey("id", "timestamp");
 
                     b.HasIndex("sensor_id");
+
+                    b.HasIndex("timestamp");
 
                     b.ToTable("SensorData");
                 });
@@ -445,15 +498,14 @@ namespace backend.Migrations
                         .HasColumnType("uuid")
                         .HasDefaultValueSql("gen_random_uuid()");
 
-                    b.Property<string>("event_details")
-                        .IsRequired()
+                    b.Property<Guid>("event_type_id")
+                        .HasColumnType("uuid");
+
+                    b.Property<Guid>("sensor_id")
+                        .HasColumnType("uuid");
+
+                    b.Property<string>("suggestion")
                         .HasColumnType("text");
-
-                    b.Property<Guid?>("event_type_id")
-                        .HasColumnType("uuid");
-
-                    b.Property<Guid?>("sensor_id")
-                        .HasColumnType("uuid");
 
                     b.Property<DateTime>("timestamp")
                         .ValueGeneratedOnAdd()
@@ -511,6 +563,10 @@ namespace backend.Migrations
 
                     b.Property<int?>("func_code")
                         .HasColumnType("integer");
+
+                    b.Property<string>("last_event_type")
+                        .IsRequired()
+                        .HasColumnType("text");
 
                     b.Property<int?>("read_num")
                         .HasColumnType("integer");
@@ -803,11 +859,24 @@ namespace backend.Migrations
                     b.Navigation("to_package_");
                 });
 
+            modelBuilder.Entity("backend.Models.SensorAnomalyWindows", b =>
+                {
+                    b.HasOne("backend.Models.SensorEvents", "anomaly_event_")
+                        .WithMany()
+                        .HasForeignKey("anomaly_event_id")
+                        .OnDelete(DeleteBehavior.Cascade)
+                        .IsRequired();
+
+                    b.Navigation("anomaly_event_");
+                });
+
             modelBuilder.Entity("backend.Models.SensorData", b =>
                 {
                     b.HasOne("backend.Models.Sensors", "sensor_")
                         .WithMany()
-                        .HasForeignKey("sensor_id");
+                        .HasForeignKey("sensor_id")
+                        .OnDelete(DeleteBehavior.Cascade)
+                        .IsRequired();
 
                     b.Navigation("sensor_");
                 });
@@ -816,11 +885,15 @@ namespace backend.Migrations
                 {
                     b.HasOne("backend.Models.EventTypes", "event_type_")
                         .WithMany()
-                        .HasForeignKey("event_type_id");
+                        .HasForeignKey("event_type_id")
+                        .OnDelete(DeleteBehavior.Cascade)
+                        .IsRequired();
 
                     b.HasOne("backend.Models.Sensors", "sensor_")
                         .WithMany()
-                        .HasForeignKey("sensor_id");
+                        .HasForeignKey("sensor_id")
+                        .OnDelete(DeleteBehavior.Cascade)
+                        .IsRequired();
 
                     b.Navigation("event_type_");
 

@@ -160,19 +160,6 @@
                 <!-- Sensor Name + Type -->
                 <div class="form-row">
                   <el-form-item
-                    label="Sensor Name"
-                    :prop="`sensors.${index}.sensor_name`"
-                    class="form-col"
-                    :rules="addEquipmentRules.sensor_name"
-                  >
-                    <el-input
-                      v-model="sensor.sensor_name"
-                      placeholder="Sensor Name"
-                      clearable
-                    />
-                  </el-form-item>
-
-                  <el-form-item
                     label="Sensor Type"
                     :prop="`sensors.${index}.sensor_type_id`"
                     class="form-col"
@@ -183,6 +170,7 @@
                       v-model="sensor.sensor_type_id"
                       placeholder="Sensor Type"
                       clearable
+                      @change="handleSensorTypeChanged(sensor)"
                     >
                       <el-option
                         v-for="type in sensorTypeOptions.filter(
@@ -207,6 +195,19 @@
                       />
                     </el-select>
                   </el-form-item>
+
+                  <el-form-item
+                    label="Sensor Name"
+                    :prop="`sensors.${index}.sensor_name`"
+                    class="form-col"
+                    :rules="addEquipmentRules.sensor_name"
+                  >
+                    <el-input
+                      v-model="sensor.sensor_name"
+                      placeholder="Sensor Name"
+                      clearable
+                    />
+                  </el-form-item>
                 </div>
 
                 <!-- Func Code, Register, Read Num -->
@@ -225,11 +226,7 @@
                       style="width: 100%"
                       placeholder="Func. Code"
                       clearable
-                      @blur="
-                        $refs.addEquipmentForm.validateField(
-                          `sensors.${index}.func_code`,
-                        )
-                      "
+                      @blur="validateSensorField(`sensors.${index}.func_code`)"
                     />
                   </el-form-item>
 
@@ -244,11 +241,7 @@
                       style="width: 100%"
                       placeholder="Register"
                       clearable
-                      @blur="
-                        $refs.addEquipmentForm.validateField(
-                          `sensors.${index}.register`,
-                        )
-                      "
+                      @blur="validateSensorField(`sensors.${index}.register`)"
                     />
                   </el-form-item>
 
@@ -263,11 +256,7 @@
                       style="width: 100%"
                       placeholder="Read Num."
                       clearable
-                      @blur="
-                        $refs.addEquipmentForm.validateField(
-                          `sensors.${index}.read_num`,
-                        )
-                      "
+                      @blur="validateSensorField(`sensors.${index}.read_num`)"
                     />
                   </el-form-item>
                 </div>
@@ -279,6 +268,7 @@
                     v-if="showSensorForm.type_name.toLowerCase() === 'cctv'"
                   >
                     <el-form-item
+                      ref="configForm"
                       label="Username"
                       :prop="`sensors.${index}.config.username`"
                       :rules="addEquipmentRules.username"
@@ -292,6 +282,7 @@
                     </el-form-item>
 
                     <el-form-item
+                      ref="configForm"
                       label="Password"
                       :prop="`sensors.${index}.config.password`"
                       :rules="addEquipmentRules.password"
@@ -308,8 +299,14 @@
                   </template>
 
                   <!-- Threshold -->
-                  <template v-else>
+                  <template
+                    v-else-if="
+                      sensor.sensor_type_id &&
+                      !isPowerType(sensor.sensor_type_id)
+                    "
+                  >
                     <el-form-item
+                      ref="configForm"
                       label="Lower Threshold"
                       :prop="`sensors.${index}.config.lower_threshold`"
                       :rules="addEquipmentRules.lower_threshold"
@@ -323,6 +320,7 @@
                     </el-form-item>
 
                     <el-form-item
+                      ref="configForm"
                       label="Upper Threshold"
                       :prop="`sensors.${index}.config.upper_threshold`"
                       :rules="addEquipmentRules.upper_threshold"
@@ -619,6 +617,7 @@ import {
   ElFormItem,
   ElInput,
   ElDivider,
+  ElScrollbar,
 } from 'element-plus';
 import { mapActions } from 'pinia';
 
@@ -635,6 +634,7 @@ export default {
     ElSelect,
     ElOption,
     ElDivider,
+    ElScrollbar,
     BaseModal,
     BasePagination,
     GridLayout,
@@ -669,6 +669,7 @@ export default {
           },
         ],
       },
+      isPowerSensor: false,
       addEquipmentRules: {
         // --- Equipment section ---
         equipment_name: [
@@ -974,6 +975,7 @@ export default {
   },
   async mounted() {
     await this.preloadSensorManageData();
+    this.resetFilters('equipment');
   },
   methods: {
     ...mapActions(useSensorStore, [
@@ -1042,6 +1044,20 @@ export default {
       if (direction === 'bottom') this.hasSensorBottomShadow = false;
       if (direction === 'top') this.hasSensorTopShadow = false;
     },
+    refreshScrollState() {
+      const wrap = this.$refs.sensorScroll?.$el.querySelector(
+        '.el-scrollbar__wrap',
+      );
+      if (!wrap) return;
+
+      const scrollHeight = wrap.scrollHeight;
+      const clientHeight = wrap.clientHeight;
+      const isScrollable = scrollHeight > clientHeight + 2;
+
+      this.hasSensorBottomShadow =
+        isScrollable && this.equipmentForm.sensors.length > 1;
+      this.hasSensorTopShadow = false;
+    },
     addSensor() {
       const wrap = this.$refs.sensorScroll?.$el.querySelector(
         '.el-scrollbar__wrap',
@@ -1085,19 +1101,36 @@ export default {
         if (wrap) this.handleSensorScroll({ scrollTop: wrap.scrollTop });
       });
     },
-    refreshScrollState() {
-      const wrap = this.$refs.sensorScroll?.$el.querySelector(
-        '.el-scrollbar__wrap',
+    handleSensorTypeChanged(sensor) {
+      const type = this.sensorTypeOptions.find(
+        (t) => t.id === sensor.sensor_type_id,
       );
-      if (!wrap) return;
+      if (!type) return;
 
-      const scrollHeight = wrap.scrollHeight;
-      const clientHeight = wrap.clientHeight;
-      const isScrollable = scrollHeight > clientHeight + 2;
+      const typeName = type.type_name.toLowerCase();
+      const isPower = typeName === 'power';
 
-      this.hasSensorBottomShadow =
-        isScrollable && this.equipmentForm.sensors.length > 1;
-      this.hasSensorTopShadow = false;
+      if (isPower) {
+        sensor._wasPower = true;
+        sensor.config = {};
+        return;
+      }
+
+      if (sensor._wasPower) {
+        sensor.config = {
+          lower_threshold: null,
+          upper_threshold: null,
+        };
+        sensor._wasPower = false;
+        return;
+      }
+    },
+    isPowerType(sensorTypeId) {
+      const type = this.sensorTypeOptions.find((t) => t.id === sensorTypeId);
+      return type?.type_name?.toLowerCase() === 'power';
+    },
+    validateSensorField(field) {
+      this.$refs.addEquipmentForm.validateField(field).catch(() => {});
     },
     handleAddEquipment() {
       this.$refs.addEquipmentForm.validate((valid) => {
@@ -1129,8 +1162,8 @@ export default {
   display: flex;
   align-items: center;
   justify-content: space-between;
-  padding: 0.5rem;
-  margin-bottom: clamp(0.1rem, 1vw, 1rem);
+  padding: 0.5rem 0.5rem 0 0.5rem;
+  margin-bottom: clamp(0.1rem, 1vw, 0.5rem);
 }
 .header h2 {
   color: var(--primary-color);
@@ -1233,6 +1266,7 @@ export default {
   display: flex;
   align-items: center;
   justify-content: center;
+  min-height: 35px;
   gap: 0.5rem;
   position: sticky;
   top: 0;

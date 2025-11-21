@@ -5,6 +5,7 @@
     </div>
 
     <div v-if="equipmentById" class="main-contain">
+      <!-- Equipment Info -->
       <div class="equipment-info">
         <!-- Header -->
         <div class="info-header">
@@ -262,7 +263,7 @@
           </div>
         </template>
       </div>
-
+      <!-- Sensor Info -->
       <div class="sensors-info">
         <div
           v-for="sensor in equipmentById.sensors"
@@ -420,7 +421,10 @@
 
                     <!-- Others Sensor -->
                     <template v-else>
-                      <div class="input-content">
+                      <div
+                        v-show="!(sensor.sensor_type === 'Power')"
+                        class="input-content"
+                      >
                         Lower Threshold:
                         <el-input
                           v-if="!isSensorEditingMap[sensor.id]"
@@ -451,7 +455,10 @@
                         />
                       </div>
 
-                      <div class="input-content">
+                      <div
+                        v-show="!(sensor.sensor_type === 'Power')"
+                        class="input-content"
+                      >
                         Upper Threshold:
                         <el-input
                           v-if="!isSensorEditingMap[sensor.id]"
@@ -500,7 +507,8 @@
               </template>
             </el-collapse-item>
           </el-collapse>
-          <div class="chart"></div>
+          <!-- Graph Monitoring -->
+          <monitoring-chart :target-sensor="sensor" />
         </div>
       </div>
     </div>
@@ -529,6 +537,8 @@ import {
   ElCollapseItem,
 } from 'element-plus';
 
+import MonitoringChart from '../../components/molecules/sensor/MonitoringChart.vue';
+
 export default {
   name: 'SensorMonitorPage',
   components: {
@@ -544,6 +554,7 @@ export default {
     ElPopconfirm,
     ElCollapse,
     ElCollapseItem,
+    MonitoringChart,
   },
   data() {
     return {
@@ -718,7 +729,8 @@ export default {
   display: flex;
   align-items: center;
   justify-content: space-between;
-  padding: 0.5rem;
+  padding: 0.5rem 0.5rem 0 0.5rem;
+  margin-bottom: clamp(0.1rem, 1vw, 0.5rem);
 }
 
 .header h2 {
@@ -1075,13 +1087,5 @@ export default {
     flex-wrap: wrap;
     width: 175px;
   }
-}
-
-.chart {
-  width: 100%;
-  height: 400px;
-  background-color: #fafbfc;
-  border-radius: 5px;
-  border: 1px solid #eef2f7;
 }
 </style>

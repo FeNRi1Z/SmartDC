@@ -2,6 +2,7 @@ using System;
 using System.Collections.Generic;
 using System.Linq;
 using System.Threading.Tasks;
+using Npgsql;
 
 namespace backend.Repositories.Sensor
 {
@@ -96,6 +97,52 @@ namespace backend.Repositories.Sensor
         {
             return await _context.SensorTypes.FindAsync(id);
 
+        }
+
+        // Monitoring
+        public async Task<List<SensorHistoryPointDto>> GetSensorHistoryAsync(Guid id, SensorHistoryQueryDto dto)
+        {
+            var sql = @"
+        SELECT 
+            time_bucket(@bucket::interval, timestamp) AS bucket_time,
+            AVG(value) AS avg_value
+        FROM ""SensorData""
+        WHERE sensor_id = @sensorId
+          AND timestamp BETWEEN @start AND @end
+        GROUP BY bucket_time
+        ORDER BY bucket_time ASC;
+    ";
+
+            var result = new List<SensorHistoryPointDto>();
+
+            using (var conn = _context.Database.GetDbConnection())
+            {
+                await conn.OpenAsync();
+
+                using (var cmd = conn.CreateCommand())
+                {
+                    cmd.CommandText = sql;
+
+                    cmd.Parameters.Add(new NpgsqlParameter("bucket", dto.bucket));
+                    cmd.Parameters.Add(new NpgsqlParameter("sensorId", id));
+                    cmd.Parameters.Add(new NpgsqlParameter("start", dto.start));
+                    cmd.Parameters.Add(new NpgsqlParameter("end", dto.end));
+
+                    using (var reader = await cmd.ExecuteReaderAsync())
+                    {
+                        while (await reader.ReadAsync())
+                        {
+                            result.Add(new SensorHistoryPointDto
+                            {
+                                timestamp = reader.GetDateTime(0),
+                                value = (float)Math.Round(reader.GetDouble(1), 2)
+                            });
+                        }
+                    }
+                }
+            }
+
+            return result;
         }
     }
 }

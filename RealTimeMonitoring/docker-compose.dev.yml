@@ -15,7 +15,7 @@ networks:
 
 services:
   db:
-    image: postgres
+    image: timescale/timescaledb:latest-pg18
     container_name: realtimemonitoring-database-dev
     restart: unless-stopped
     environment:
@@ -41,6 +41,7 @@ services:
       - ASPNETCORE_URLS=http://+:5181
       - DOTNET_USE_POLLING_FILE_WATCHER=true
       - DOTNET_WATCH_RESTART_ON_RUDE_EDIT=true
+      - OPENROUTER_API_KEY=${OPENROUTER_API_KEY}
     volumes:
       - ./backend:/app          # Source code
       - nuget_cache:/root/.nuget/packages

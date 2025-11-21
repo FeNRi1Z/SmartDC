@@ -65,7 +65,7 @@ namespace backend.Controllers.Sensor
                 return NotFound(response);
             return Ok(response);
         }
-        [HttpPatch("sensor/{id}")]
+        [HttpPatch("sensors/{id}")]
         public async Task<ActionResult<ServiceResponse<string>>> UpdateSensor(Guid id, [FromBody] UpdateSensorDto dto)
         {
             var response = await _sensorService.UpdateSensorAsync(id, dto);
@@ -85,6 +85,14 @@ namespace backend.Controllers.Sensor
         {
             var response = await _sensorService.GetSensorTypesAsync();
             return Ok(response);
+        }
+    
+        // Monitoring
+        [HttpPost("sensors/{id}/history")]
+        public async Task<IActionResult> GetSensorHistory(Guid id, [FromBody] SensorHistoryQueryDto dto)
+        {
+            var result = await _sensorService.GetSensorHistoryAsync(id, dto);
+            return Ok(result);
         }
     }
 }

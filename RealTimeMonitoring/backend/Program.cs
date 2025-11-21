@@ -3,6 +3,7 @@ global using backend.Utils;
 global using backend.Dtos.Lookup;
 global using backend.Dtos.Auth;
 global using backend.Dtos.Sensor;
+global using backend.Dtos.LLM;
 global using backend.Models;
 global using backend.Repositories.User;
 global using backend.Repositories.Sensor;
@@ -10,6 +11,7 @@ global using backend.Repositories.Room;
 global using backend.Services.Auth;
 global using backend.Services.Sensor;
 global using backend.Services.Room;
+global using backend.Services.LLM;
 
 global using Microsoft.EntityFrameworkCore;
 global using AutoMapper;
@@ -55,6 +57,9 @@ builder.Services.AddScoped<IAuthService, AuthService>();
 builder.Services.AddScoped<ISensorService, SensorService>();
 builder.Services.AddScoped<IRoomService, RoomService>();
 
+builder.Services.AddScoped<ISensorEventService, SensorEventService>();
+builder.Services.AddScoped<SensorEventService>();
+
 builder.Services.AddScoped<IUserRepository, UserRepository>();
 builder.Services.AddScoped<ISensorRepository, SensorRepository>();
 builder.Services.AddScoped<IRoomRepository, RoomRepository>();
@@ -74,6 +79,9 @@ builder.Services.AddAuthentication(JwtBearerDefaults.AuthenticationScheme).AddJw
     };
 });
 builder.Services.AddHttpContextAccessor();
+
+builder.Services.AddHttpClient<OpenRouterService>();
+
 builder.Services.AddCors(options =>
 {
     options.AddPolicy("AllowAll",

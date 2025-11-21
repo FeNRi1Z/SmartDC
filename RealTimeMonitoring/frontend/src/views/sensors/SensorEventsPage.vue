@@ -43,7 +43,6 @@
         <el-date-picker
           v-model="eventFilterTemp.dateTimeRangeTemp"
           type="datetimerange"
-          :unlink-panels="true"
           range-separator="To"
           start-placeholder="Start Date & Time"
           end-placeholder="End Date & Time"
@@ -359,7 +358,7 @@ export default {
   data() {
     return {
       currentPage: 1,
-      pageSize: 15,
+      pageSize: 17,
       showFilter: false,
       eventFilterTemp: {
         searchKeywordTemp: '',
@@ -464,7 +463,9 @@ export default {
       },
     },
   },
-  async mounted() {},
+  async mounted() {
+    this.resetFilters('event');
+  },
   methods: {
     ...mapActions(useSensorStore, [
       'preloadLookupData',
@@ -535,8 +536,8 @@ export default {
   display: flex;
   align-items: center;
   justify-content: space-between;
-  padding: 0.5rem;
-  margin-bottom: clamp(0.1rem, 1vw, 1rem);
+  padding: 0.5rem 0.5rem 0 0.5rem;
+  margin-bottom: clamp(0.1rem, 1vw, 0.5rem);
 }
 
 .header h2 {

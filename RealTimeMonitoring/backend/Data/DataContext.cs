@@ -36,7 +36,21 @@ namespace backend.Data
                   }
                }
             }
+
+            modelBuilder.Entity<SensorData>(entity =>
+            {
+               entity.HasKey(e => new { e.id, e.timestamp });
+               entity.HasIndex(e => e.timestamp);
+            });
          }
+
+         modelBuilder.Entity<SensorAnomalyWindows>(entity =>
+         {
+            entity.HasIndex(e => e.timestamp);
+            entity.HasOne(e => e.anomaly_event_)
+                  .WithMany()
+                  .OnDelete(DeleteBehavior.Cascade);
+         });
       }
 
       public DbSet<AlertUser> AlertUsers => Set<AlertUser>();
@@ -59,5 +73,6 @@ namespace backend.Data
       public DbSet<ServicePackages> ServicePackages => Set<ServicePackages>();
       public DbSet<ServiceTypes> ServiceTypes => Set<ServiceTypes>();
       public DbSet<Users> Users => Set<Users>();
+      public DbSet<SensorAnomalyWindows> SensorAnomalyWindows => Set<SensorAnomalyWindows>();
    }
 }

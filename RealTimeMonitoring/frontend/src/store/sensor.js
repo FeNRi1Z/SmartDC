@@ -807,7 +807,7 @@ export const useSensorStore = defineStore('sensor', {
         list.splice(
           0,
           list.length,
-          ...list.filter((r) => f.equipmentType.includes(r.equipmentType)),
+          ...list.filter((r) => f.equipmentType.includes(r.equipment_type)),
         );
       }
 
@@ -986,7 +986,7 @@ export const useSensorStore = defineStore('sensor', {
     },
     async updateSensor(equipmentId, sensorId, sensorData) {
       try {
-        await api.patch(`/api/sensor/${sensorId}`, sensorData);
+        await api.patch(`/api/sensors/${sensorId}`, sensorData);
         ElMessage({
           message: 'Update sensor successfully.',
           type: 'success',
@@ -1040,6 +1040,7 @@ export const useSensorStore = defineStore('sensor', {
     },
     applyFilters(payload, type) {
       if (type === 'event') {
+        console.log('Apply Filter Payload:', payload);
         this.eventFilter = {
           active: false,
           searchKeyword: payload.searchKeywordTemp?.trim() || '',
@@ -1050,6 +1051,7 @@ export const useSensorStore = defineStore('sensor', {
           floor: payload.floorTemp || [],
           dateTimeRange: payload.dateTimeRangeTemp || null,
         };
+        console.log('Apply Filter:', this.eventFilter);
         this.eventFilter.active =
           !!this.eventFilter.searchKeyword ||
           this.eventFilter.eventType.length > 0 ||
@@ -1061,6 +1063,7 @@ export const useSensorStore = defineStore('sensor', {
       }
 
       if (type === 'equipment') {
+        console.log('Apply Filter Payload:', payload);
         this.equipmentFilter = {
           active: false,
           searchKeyword: payload.searchKeywordTemp?.trim() || '',
@@ -1069,6 +1072,7 @@ export const useSensorStore = defineStore('sensor', {
           floor: payload.floorTemp || [],
           status: payload.statusTemp || [],
         };
+        console.log('Apply Filter:', this.equipmentFilter);
         this.equipmentFilter.active =
           !!this.equipmentFilter.searchKeyword ||
           this.equipmentFilter.equipmentType.length > 0 ||

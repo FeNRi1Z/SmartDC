@@ -76,6 +76,7 @@ namespace backend.Services.Sensor
                     id = s.id,
                     sensor_name = s.sensor_name,
                     sensor_type = s.sensor_type_?.type_name ?? string.Empty,
+                    data_unit = s.sensor_type_?.data_unit ?? string.Empty,
                     register = s.register,
                     func_code = s.func_code,
                     read_num = s.read_num,
@@ -265,6 +266,26 @@ namespace backend.Services.Sensor
         {
             var response = new ServiceResponse<List<LookupDto>>();
             response.Data = (await _sensorRepository.GetSensorTypesAsync()).ToList();
+            return response;
+        }
+    
+        // Monitoring
+        public async Task<ServiceResponse<List<SensorHistoryPointDto>>> GetSensorHistoryAsync(Guid id, SensorHistoryQueryDto dto)
+        {
+            var response = new ServiceResponse<List<SensorHistoryPointDto>>();
+
+            // validate
+            if (id == Guid.Empty)
+            {
+                response.Success = false;
+                response.Message = "Invalid sensorId";
+                return response;
+            }
+
+            // call repository
+            var result = await _sensorRepository.GetSensorHistoryAsync(id, dto);
+            
+            response.Data = result;
             return response;
         }
     }

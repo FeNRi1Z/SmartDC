@@ -19,6 +19,8 @@ namespace backend.Models
 
       [Column(TypeName = "jsonb")]
       public Dictionary<string, object>? config { get; set; }
+
+      public string last_event_type { get; set; } = "Normal";  
       
       public DateTime created_at { get; set; } = DateTime.Now;
       public DateTime updated_at { get; set; } = DateTime.Now;

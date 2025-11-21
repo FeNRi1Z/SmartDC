@@ -10,6 +10,7 @@ namespace backend.Dtos.Sensor
         public Guid id { get; set; }
         public string sensor_name { get; set; } = string.Empty;
         public string sensor_type { get; set; } = string.Empty;
+        public string data_unit { get; set; } = string.Empty;
         public int? register { get; set; }
         public int? func_code { get; set; }
         public int? read_num { get; set; }

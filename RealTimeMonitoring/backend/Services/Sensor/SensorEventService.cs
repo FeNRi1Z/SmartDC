@@ -137,6 +137,7 @@ namespace backend.Services.Sensor
         public async Task<BackfillAnomalyResponse> BackfillAnomalyEventsAsync(Guid? sensorId = null, DateTime? start = null, DateTime? end = null, bool clearExisting = false)
         {
             var sensors = await _context.Sensors
+                .AsNoTracking()
                 .Include(s => s.sensor_type_)
                 .Where(s => s.sensor_type_!.type_name != "Cam.")
                 .Where(s => !sensorId.HasValue || s.id == sensorId.Value)
@@ -176,6 +177,7 @@ namespace backend.Services.Sensor
 
                 // 2) Load raw sensor data for this sensor
                 var raw = await _context.SensorData
+                    .AsNoTracking()
                     .Where(d => d.sensor_id == sensor.id)
                     .Where(d => !start.HasValue || d.timestamp >= start.Value)
                     .Where(d => !end.HasValue || d.timestamp <= end.Value)
@@ -250,6 +252,10 @@ namespace backend.Services.Sensor
                 var pendingEvents = new List<SensorEvents>();
                 var pendingWindows = new List<SensorAnomalyWindows>();
 
+                var rawArray = raw.ToArray();
+                int rawStartIdx = 0;
+
+
                 foreach (var b in bucket)
                 {
                     float diff = b.Avg - p.Mean;
@@ -307,19 +313,24 @@ namespace backend.Services.Sensor
 
                     var windowStart = b.Ts.AddMinutes(-60);
 
-                    var windowRaw = raw
-                        .Where(x => x.timestamp >= windowStart && x.timestamp <= b.Ts)
-                        .OrderBy(x => x.timestamp)
-                        .ToList();
+                    while (rawStartIdx < rawArray.Length && rawArray[rawStartIdx].timestamp < windowStart)
+                    {
+                        rawStartIdx++;
+                    }
 
-                    // Prepare raw stream for CUSUM window re-calc
+                    var windowRaw = new List<SensorData>();
+                    for (int i = rawStartIdx; i < rawArray.Length; i++)
+                    {
+                        if (rawArray[i].timestamp > b.Ts) break;
+                        windowRaw.Add(rawArray[i]);
+                    }
+
                     var windowSeries = windowRaw
                         .Select(x => (x.timestamp, x.value))
                         .ToList();
 
                     var seq = CusumCalculator.ComputeCusumWindow(windowSeries, p);
 
-                    // ✅ FIX duplicate timestamp safely
                     var cusumMap = seq.points
                         .GroupBy(x => x.ts)
                         .ToDictionary(g => g.Key, g => g.Last());
@@ -356,17 +367,6 @@ namespace backend.Services.Sensor
 
                     }
 
-                    // ===============================
-                    // 9) LLM Suggestion
-                    // ===============================
-
-                    // var evFull = await _context.SensorEvents
-                    //     .Include(e => e.sensor_)
-                    //         .ThenInclude(s => s!.sensor_type_)
-                    //     .FirstAsync(e => e.id == ev.id);
-
-                    // await GenerateSuggestionAsync(evFull);
-
                     sensorAnomalies++;
                     totalEvents++;
                 }
@@ -398,34 +398,6 @@ namespace backend.Services.Sensor
                 summary = summary
             };
         }
-
-        private async Task GenerateSuggestionAsync(SensorEvents ev, List<SensorAnomalyWindows> windows)
-        {
-            if (windows == null || windows.Count == 0)
-                return;
-
-            var ctx = new AnomalyPromptContext
-            {
-                sensor_name = ev.sensor_?.sensor_name ?? "Unknown",
-                sensor_type = ev.sensor_?.sensor_type_?.type_name ?? "Unknown",
-                baseline_mean = windows[0].baseline_mean,
-                baseline_sigma = windows[0].baseline_sigma,
-                ucl = windows[0].ucl,
-                lcl = windows[0].lcl,
-                cusum_uc_peak = windows.Max(x => x.uc_value),
-                cusum_lc_peak = windows.Min(x => x.lc_value),
-                first_values = windows.Take(5).Select(x => x.value).ToList(),
-                last_values = windows.TakeLast(5).Select(x => x.value).ToList()
-            };
-
-            string prompt = windows.Count < 10
-                ? AnomalyPromptBuilder.BuildInsufficientData(ctx)
-                : AnomalyPromptBuilder.Build(ctx);
-
-            var text = await _llm.AskAsync(prompt);
-            ev.suggestion = text;
-        }
-
     }
 
     public class CusumParams

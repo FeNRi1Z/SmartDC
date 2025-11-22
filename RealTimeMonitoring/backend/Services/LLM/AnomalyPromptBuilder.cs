@@ -6,75 +6,153 @@ using System.Threading.Tasks;
 
 namespace backend.Services.LLM
 {
-    public class AnomalyPromptBuilder
+    public static class AnomalyPromptBuilder
     {
-        public static string Build(AnomalyPromptContext c)
+        // =========================
+        // PROMPT FOR NORMAL CASE
+        // (Enough Data)
+        // =========================
+        public static string Build(AnomalyPromptContext ctx)
         {
             var sb = new StringBuilder();
 
-            sb.AppendLine("An anomaly event was detected in a data center sensor.");
-            sb.AppendLine();
+            sb.AppendLine("You are an expert data center AI specialized in real-time sensor anomaly analysis.");
+            sb.AppendLine("Your task is to analyze anomaly data and generate a structured, professional incident report.");
+            sb.AppendLine("Use a clear, technical tone. Avoid speculation. Be factual.");
 
-            sb.AppendLine($"Sensor: {c.sensor_name}");
-            sb.AppendLine($"Type: {c.sensor_type}");
             sb.AppendLine();
+            sb.AppendLine("=== SENSOR CONTEXT ===");
+            sb.AppendLine($"Sensor Name: {ctx.sensor_name}");
+            sb.AppendLine($"Sensor Type: {ctx.sensor_type}");
+            sb.AppendLine($"Baseline Mean: {ctx.baseline_mean}");
+            sb.AppendLine($"Baseline Sigma: {ctx.baseline_sigma}");
+            sb.AppendLine($"UCL: {ctx.ucl}");
+            sb.AppendLine($"LCL: {ctx.lcl}");
+            sb.AppendLine($"CUSUM UC Peak: {ctx.cusum_uc_peak}");
+            sb.AppendLine($"CUSUM LC Peak: {ctx.cusum_lc_peak}");
 
-            sb.AppendLine("Statistical summary:");
-            sb.AppendLine($"- baseline mean: {c.baseline_mean}");
-            sb.AppendLine($"- baseline sigma: {c.baseline_sigma}");
-            sb.AppendLine($"- UCL: {c.ucl}");
-            sb.AppendLine($"- LCL: {c.lcl}");
-            sb.AppendLine($"- peak UC: {c.cusum_uc_peak}");
-            sb.AppendLine($"- peak LC: {c.cusum_lc_peak}");
             sb.AppendLine();
+            sb.AppendLine("Recent Values (First 5):");
+            sb.AppendLine(string.Join(", ", ctx.first_values));
 
-            sb.AppendLine("Raw trend (first → last):");
-            sb.AppendLine("First: " + string.Join(", ", c.first_values));
-            sb.AppendLine("Last: " + string.Join(", ", c.last_values));
+            sb.AppendLine("Recent Values (Last 5):");
+            sb.AppendLine(string.Join(", ", ctx.last_values));
+
             sb.AppendLine();
+            sb.AppendLine("=== RESPONSE FORMAT (STRICT) ===");
+            sb.AppendLine("Title:");
+            sb.AppendLine("<short, clear anomaly title>");
 
-            sb.AppendLine("Provide engineering root cause analysis and operational suggestion.");
+            sb.AppendLine();
+            sb.AppendLine("Summary:");
+            sb.AppendLine("<2–3 sentences summarizing what happened and why it matters>");
+
+            sb.AppendLine();
+            sb.AppendLine("Possible Causes:");
+            sb.AppendLine("- <cause 1 with short explanation>");
+            sb.AppendLine("- <cause 2 with short explanation>");
+            sb.AppendLine("- <cause 3 if applicable>");
+
+            sb.AppendLine();
+            sb.AppendLine("Impact Analysis:");
+            sb.AppendLine("<describe potential risks to system, hardware, safety, or service>");
+
+            sb.AppendLine();
+            sb.AppendLine("Severity Level:");
+            sb.AppendLine("<Low | Medium | High | Critical>");
+
+            sb.AppendLine();
+            sb.AppendLine("Recommended Actions (Immediate):");
+            sb.AppendLine("- <step 1>");
+            sb.AppendLine("- <step 2>");
+            sb.AppendLine("- <step 3>");
+
+            sb.AppendLine();
+            sb.AppendLine("Recommended Actions (Preventive):");
+            sb.AppendLine("- <long-term improvement 1>");
+            sb.AppendLine("- <monitoring or policy recommendation>");
+
+            sb.AppendLine();
+            sb.AppendLine("Confidence Level:");
+            sb.AppendLine("<High | Medium | Low>");
+
+            sb.AppendLine();
+            sb.AppendLine("Data Quality Assessment:");
+            sb.AppendLine("<brief comment on completeness and reliability of data>");
+
+            sb.AppendLine();
+            sb.AppendLine("=== END OF RESPONSE ===");
 
             return sb.ToString();
         }
 
-        public static string BuildInsufficientData(AnomalyPromptContext c)
+        // =========================
+        // PROMPT FOR LIMITED DATA
+        // (Insufficient Data)
+        // =========================
+        public static string BuildInsufficientData(AnomalyPromptContext ctx)
         {
             var sb = new StringBuilder();
 
-            sb.AppendLine("An anomaly was detected in a data center sensor.");
-            sb.AppendLine();
-
-            sb.AppendLine($"Sensor: {c.sensor_name}");
-            sb.AppendLine($"Type: {c.sensor_type}");
-            sb.AppendLine();
-
-            sb.AppendLine("⚠ Data Limitation Notice:");
-            sb.AppendLine("The time window data is incomplete or insufficient for full statistical trend analysis.");
-            sb.AppendLine("However, partial system metrics are available.");
-            sb.AppendLine();
-
-            sb.AppendLine("Partial statistical hints:");
-            sb.AppendLine($"- baseline mean (approx): {c.baseline_mean}");
-            sb.AppendLine($"- baseline sigma (approx): {c.baseline_sigma}");
-            sb.AppendLine($"- UCL (approx): {c.ucl}");
-            sb.AppendLine($"- LCL (approx): {c.lcl}");
-            sb.AppendLine();
-
-            if (c.first_values != null && c.first_values.Any())
-                sb.AppendLine("Partial raw signal (early window): " + string.Join(", ", c.first_values));
-
-            if (c.last_values != null && c.last_values.Any())
-                sb.AppendLine("Partial raw signal (late window): " + string.Join(", ", c.last_values));
+            sb.AppendLine("You are an expert data center AI analyzing sensor anomalies.");
+            sb.AppendLine("The data provided is LIMITED and INCOMPLETE.");
+            sb.AppendLine("You MUST be conservative and avoid speculation.");
+            sb.AppendLine("Use cautious language such as 'may indicate' or 'could be related'.");
 
             sb.AppendLine();
-            sb.AppendLine("Task for you:");
-            sb.AppendLine("- Infer probable root causes based on partial evidence");
-            sb.AppendLine("- Provide conservative operational actions");
-            sb.AppendLine("- Clearly mark any low-confidence assumptions");
+            sb.AppendLine("=== SENSOR CONTEXT ===");
+            sb.AppendLine($"Sensor Name: {ctx.sensor_name}");
+            sb.AppendLine($"Sensor Type: {ctx.sensor_type}");
+            sb.AppendLine($"Baseline Mean: {ctx.baseline_mean}");
+            sb.AppendLine($"Baseline Sigma: {ctx.baseline_sigma}");
+            sb.AppendLine($"UCL: {ctx.ucl}");
+            sb.AppendLine($"LCL: {ctx.lcl}");
+
+            sb.AppendLine();
+            sb.AppendLine("Recent Values (Limited):");
+            sb.AppendLine(string.Join(", ", ctx.first_values));
+
+            sb.AppendLine();
+            sb.AppendLine("=== RESPONSE FORMAT (STRICT) ===");
+            sb.AppendLine("Title:");
+            sb.AppendLine("<short anomaly title>");
+
+            sb.AppendLine();
+            sb.AppendLine("Summary:");
+            sb.AppendLine("<brief summary noting limited data availability>");
+
+            sb.AppendLine();
+            sb.AppendLine("Possible Causes:");
+            sb.AppendLine("- <most likely safe cause>");
+
+            sb.AppendLine();
+            sb.AppendLine("Impact Analysis:");
+            sb.AppendLine("<describe potential impact, marked as uncertain>");
+
+            sb.AppendLine();
+            sb.AppendLine("Severity Level:");
+            sb.AppendLine("<Low | Medium | High | Critical | Unknown>");
+
+            sb.AppendLine();
+            sb.AppendLine("Recommended Actions (Immediate):");
+            sb.AppendLine("- <safe conservative action>");
+
+            sb.AppendLine();
+            sb.AppendLine("Recommended Actions (Preventive):");
+            sb.AppendLine("- <improve data collection or monitoring>");
+
+            sb.AppendLine();
+            sb.AppendLine("Confidence Level:");
+            sb.AppendLine("Low");
+
+            sb.AppendLine();
+            sb.AppendLine("Data Quality Assessment:");
+            sb.AppendLine("<explicitly mention data is limited and suggestions may be incomplete>");
+
+            sb.AppendLine();
+            sb.AppendLine("=== END OF RESPONSE ===");
 
             return sb.ToString();
         }
-
     }
 }

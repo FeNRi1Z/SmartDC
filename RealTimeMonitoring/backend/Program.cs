@@ -58,7 +58,9 @@ builder.Services.AddScoped<ISensorService, SensorService>();
 builder.Services.AddScoped<IRoomService, RoomService>();
 
 builder.Services.AddScoped<ISensorEventService, SensorEventService>();
-builder.Services.AddScoped<SensorEventService>();
+
+builder.Services.AddScoped<OpenRouterService>();
+builder.Services.AddHostedService<AnomalySuggestionWorker>();
 
 builder.Services.AddScoped<IUserRepository, UserRepository>();
 builder.Services.AddScoped<ISensorRepository, SensorRepository>();
@@ -78,6 +80,7 @@ builder.Services.AddAuthentication(JwtBearerDefaults.AuthenticationScheme).AddJw
         ValidateAudience = false
     };
 });
+
 builder.Services.AddHttpContextAccessor();
 
 builder.Services.AddHttpClient<OpenRouterService>();

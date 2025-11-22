@@ -6,7 +6,6 @@ using System.Text.Json;
 using System.Threading.Tasks;
 using backend.Data;
 using backend.Models;
-using EFCore.BulkExtensions;
 using Microsoft.EntityFrameworkCore;
 
 namespace backend.Services.Sensor
@@ -248,6 +247,9 @@ namespace backend.Services.Sensor
                 DateTime? lastEventTime = null;
                 TimeSpan cooldown = TimeSpan.FromMinutes(15);
 
+                var pendingEvents = new List<SensorEvents>();
+                var pendingWindows = new List<SensorAnomalyWindows>();
+
                 foreach (var b in bucket)
                 {
                     float diff = b.Avg - p.Mean;
@@ -294,11 +296,10 @@ namespace backend.Services.Sensor
                         sensor_id = sensor.id,
                         event_type_id = anomalyType.id,
                         timestamp = b.Ts,
-                        suggestion = ""
+                        suggestion = "PENDING..."
                     };
 
-                    _context.SensorEvents.Add(ev);
-                    await _context.SaveChangesAsync();
+                    pendingEvents.Add(ev);
 
                     // ===============================
                     // 7) RAW WINDOW for FORENSICS
@@ -338,44 +339,46 @@ namespace backend.Services.Sensor
                             lc = cp.lc;
                         }
 
-                        _context.SensorAnomalyWindows.Add(new SensorAnomalyWindows
+                        pendingWindows.Add(new SensorAnomalyWindows
                         {
-                            anomaly_event_id = ev.id,
+                            anomaly_event_ = ev,
                             timestamp = r.timestamp,
                             value = r.value,
-
-                            // Detection stream summary
                             bucket_value = b.Avg,
-
-                            // CUSUM forensic signal
                             uc_value = uc,
                             lc_value = lc,
-
-                            // Baseline params
                             baseline_mean = p.Mean,
                             baseline_sigma = p.Sigma,
                             k = p.K,
                             ucl = p.Ucl,
                             lcl = p.Lcl
                         });
-                    }
 
-                    await _context.SaveChangesAsync();
+                    }
 
                     // ===============================
                     // 9) LLM Suggestion
                     // ===============================
 
-                    var evFull = await _context.SensorEvents
-                        .Include(e => e.sensor_)
-                            .ThenInclude(s => s!.sensor_type_)
-                        .FirstAsync(e => e.id == ev.id);
+                    // var evFull = await _context.SensorEvents
+                    //     .Include(e => e.sensor_)
+                    //         .ThenInclude(s => s!.sensor_type_)
+                    //     .FirstAsync(e => e.id == ev.id);
 
                     // await GenerateSuggestionAsync(evFull);
 
                     sensorAnomalies++;
                     totalEvents++;
                 }
+
+                if (pendingEvents.Any())
+                    await _context.SensorEvents.AddRangeAsync(pendingEvents);
+
+                if (pendingWindows.Any())
+                    await _context.SensorAnomalyWindows.AddRangeAsync(pendingWindows);
+
+                await _context.SaveChangesAsync();
+
 
                 // สรุปผลต่อ sensor
                 summary.Add(new BackfillAnomalySummaryItem
@@ -396,14 +399,10 @@ namespace backend.Services.Sensor
             };
         }
 
-        private async Task GenerateSuggestionAsync(SensorEvents ev)
+        private async Task GenerateSuggestionAsync(SensorEvents ev, List<SensorAnomalyWindows> windows)
         {
-            var windows = await _context.SensorAnomalyWindows
-                .Where(w => w.anomaly_event_id == ev.id)
-                .OrderBy(w => w.timestamp)
-                .ToListAsync();
-
-            if (!windows.Any()) return;
+            if (windows == null || windows.Count == 0)
+                return;
 
             var ctx = new AnomalyPromptContext
             {
@@ -424,10 +423,9 @@ namespace backend.Services.Sensor
                 : AnomalyPromptBuilder.Build(ctx);
 
             var text = await _llm.AskAsync(prompt);
-
             ev.suggestion = text;
-            await _context.SaveChangesAsync();
         }
+
     }
 
     public class CusumParams

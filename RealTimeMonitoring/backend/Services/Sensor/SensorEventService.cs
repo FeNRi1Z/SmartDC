@@ -251,30 +251,6 @@ namespace backend.Services.Sensor
                     _context.SensorEvents.Add(ev);
                     await _context.SaveChangesAsync();
 
-                    // var ws = b.Ts.AddMinutes(-60);
-
-                    // var windowRaw = raw
-                    //     .Where(x => x.timestamp >= ws && x.timestamp <= b.Ts)
-                    //     .ToList();
-
-                    // foreach (var r in windowRaw)
-                    // {
-                    //     _context.SensorAnomalyWindows.Add(new SensorAnomalyWindows
-                    //     {
-                    //         anomaly_event_id = ev.id,
-                    //         timestamp = r.timestamp,
-                    //         value = r.value,
-                    //         bucket_value = b.Avg,
-                    //         uc_value = UC,
-                    //         lc_value = LC,
-                    //         baseline_mean = p.Mean,
-                    //         baseline_sigma = p.Sigma,
-                    //         k = p.K,
-                    //         ucl = p.Ucl,
-                    //         lcl = p.Lcl
-                    //     });
-                    // }
-
                     // await _context.SaveChangesAsync();
                     var ws = b.Ts.AddMinutes(-60);
 

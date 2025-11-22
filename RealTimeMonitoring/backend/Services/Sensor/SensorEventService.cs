@@ -149,7 +149,6 @@ namespace backend.Services.Sensor
             if (anomalyType == null)
                 throw new Exception("EventTypes table missing 'Anomaly'");
 
-
             int totalEvents = 0;
             var summary = new List<BackfillAnomalySummaryItem>();
 
@@ -157,7 +156,7 @@ namespace backend.Services.Sensor
             {
                 int sensorAnomalies = 0;
 
-                // 1) Clear existing
+                // 1) Clear existing anomaly events + window (optional)
                 if (clearExisting)
                 {
                     var oldEvents = await _context.SensorEvents
@@ -176,7 +175,7 @@ namespace backend.Services.Sensor
                     await _context.SaveChangesAsync();
                 }
 
-                // 2) Load data
+                // 2) Load raw sensor data for this sensor
                 var raw = await _context.SensorData
                     .Where(d => d.sensor_id == sensor.id)
                     .Where(d => !start.HasValue || d.timestamp >= start.Value)
@@ -184,7 +183,7 @@ namespace backend.Services.Sensor
                     .OrderBy(d => d.timestamp)
                     .ToListAsync();
 
-                if (raw.Count < 20)
+                if (raw.Count < 10)
                 {
                     summary.Add(new BackfillAnomalySummaryItem
                     {
@@ -196,50 +195,100 @@ namespace backend.Services.Sensor
                     continue;
                 }
 
-                // 3) Bucket by minute
+                // ===============================
+                // 3) Bucket series for DETECTION
+                // ===============================
+
                 var bucket = raw
-                    .GroupBy(d => new DateTime(d.timestamp.Year, d.timestamp.Month, d.timestamp.Day,
-                                               d.timestamp.Hour, d.timestamp.Minute, 0))
-                    .Select(g => new { Ts = g.Key, Avg = (float)g.Average(x => x.value) })
+                    .GroupBy(d => new DateTime(
+                        d.timestamp.Year,
+                        d.timestamp.Month,
+                        d.timestamp.Day,
+                        d.timestamp.Hour,
+                        d.timestamp.Minute,
+                        0))
+                    .Select(g => new
+                    {
+                        Ts = g.Key,
+                        Avg = (float)g.Average(x => x.value)
+                    })
                     .OrderBy(x => x.Ts)
                     .ToList();
+
+                if (bucket.Count < 20)
+                {
+                    summary.Add(new BackfillAnomalySummaryItem
+                    {
+                        sensor_id = sensor.id,
+                        sensor_name = sensor.sensor_name,
+                        sensor_type = sensor.sensor_type_?.type_name ?? "Unknown",
+                        anomalies = 0
+                    });
+                    continue;
+                }
+
+                // ===============================
+                // 4) Training baseline (20% head)
+                // ===============================
 
                 var p = CusumCalculator.ComputeBaseline(
                     bucket.Select(x => x.Avg).ToList(),
                     sensor.sensor_type_?.type_name
                 );
 
+                // ===============================
+                // 5) RUN CUSUM on bucket series
+                // ===============================
+
                 float UC = 0;
                 float LC = 0;
+                bool inUpState = false;
+                bool inDownState = false;
 
-                bool inUpAnomaly = false;
-                bool inDownAnomaly = false;
+                DateTime? lastEventTime = null;
+                TimeSpan cooldown = TimeSpan.FromMinutes(15);
 
                 foreach (var b in bucket)
                 {
-                    UC = Math.Max(0, UC + (b.Avg - p.Mean - p.K));
-                    LC = Math.Min(0, LC + (b.Avg - p.Mean + p.K));
+                    float diff = b.Avg - p.Mean;
 
-                    bool upTriggered = UC > p.Ucl;
-                    bool downTriggered = LC < p.Lcl;
+                    UC = Math.Max(0, UC + diff - p.K);
+                    LC = Math.Min(0, LC + diff + p.K);
 
-                    // ✅ reset state เมื่อกลับเข้าปกติ
-                    if (!upTriggered && !downTriggered)
+                    bool up = UC > p.Ucl;
+                    bool down = LC < p.Lcl;
+
+                    // reset run-state when back to normal
+                    if (!up && !down)
                     {
-                        inUpAnomaly = false;
-                        inDownAnomaly = false;
+                        inUpState = false;
+                        inDownState = false;
                         continue;
                     }
 
-                    // ✅ block duplicate events
-                    if (upTriggered && inUpAnomaly) continue;
-                    if (downTriggered && inDownAnomaly) continue;
+                    // block duplicate events in same run
+                    if (up && inUpState) continue;
+                    if (down && inDownState) continue;
 
-                    // ✅ mark state
-                    inUpAnomaly = upTriggered;
-                    inDownAnomaly = downTriggered;
+                    inUpState = up;
+                    inDownState = down;
 
-                    // ✅ create event only once per anomaly transition
+                    // ===============================
+                    // COOLDOWN CHECK
+                    // ===============================
+                    if (lastEventTime.HasValue &&
+                        (b.Ts - lastEventTime.Value) < cooldown)
+                    {
+                        continue;
+                    }
+
+                    // update last event time
+                    lastEventTime = b.Ts;
+
+                    // ===============================
+                    // 6) CREATE EVENT
+                    // ===============================
+
                     var ev = new SensorEvents
                     {
                         sensor_id = sensor.id,
@@ -251,33 +300,42 @@ namespace backend.Services.Sensor
                     _context.SensorEvents.Add(ev);
                     await _context.SaveChangesAsync();
 
-                    // await _context.SaveChangesAsync();
-                    var ws = b.Ts.AddMinutes(-60);
+                    // ===============================
+                    // 7) RAW WINDOW for FORENSICS
+                    // ===============================
+
+                    var windowStart = b.Ts.AddMinutes(-60);
 
                     var windowRaw = raw
-                        .Where(x => x.timestamp >= ws && x.timestamp <= b.Ts)
-                        .ToList(); // โหลดข้อมูลดิบมา
+                        .Where(x => x.timestamp >= windowStart && x.timestamp <= b.Ts)
+                        .OrderBy(x => x.timestamp)
+                        .ToList();
 
-                    // [FIX] 1. แปลงข้อมูลให้เข้าฟอร์แมตที่ ComputeCusumWindow ต้องการ
-                    var windowForCalc = windowRaw.Select(x => (x.timestamp, x.value)).ToList();
+                    // Prepare raw stream for CUSUM window re-calc
+                    var windowSeries = windowRaw
+                        .Select(x => (x.timestamp, x.value))
+                        .ToList();
 
-                    // [FIX] 2. คำนวณ CUSUM sequence ใหม่สำหรับ Window นี้โดยเฉพาะ
-                    // โดยใช้ Parameter (Mean, Sigma, K) เดียวกับที่คำนวณตอน Trigger
-                    var cusumSequence = CusumCalculator.ComputeCusumWindow(windowForCalc, p);
+                    var seq = CusumCalculator.ComputeCusumWindow(windowSeries, p);
 
-                    // [FIX] 3. สร้าง Dictionary เพื่อ Map ค่าตาม Timestamp (หรือวนลูปตาม Sequence เลยก็ได้)
-                    var cusumMap = cusumSequence.points.ToDictionary(x => x.ts, x => x);
+                    // ✅ FIX duplicate timestamp safely
+                    var cusumMap = seq.points
+                        .GroupBy(x => x.ts)
+                        .ToDictionary(g => g.Key, g => g.Last());
+
+                    // ===============================
+                    // 8) SAVE WINDOW POINTS
+                    // ===============================
 
                     foreach (var r in windowRaw)
                     {
-                        // ดึงค่า UC/LC ที่ถูกต้อง ณ เวลานั้นๆ
-                        float correctUC = 0;
-                        float correctLC = 0;
+                        float uc = 0;
+                        float lc = 0;
 
-                        if (cusumMap.TryGetValue(r.timestamp, out var calculatedPoint))
+                        if (cusumMap.TryGetValue(r.timestamp, out var cp))
                         {
-                            correctUC = calculatedPoint.uc;
-                            correctLC = calculatedPoint.lc;
+                            uc = cp.uc;
+                            lc = cp.lc;
                         }
 
                         _context.SensorAnomalyWindows.Add(new SensorAnomalyWindows
@@ -285,9 +343,15 @@ namespace backend.Services.Sensor
                             anomaly_event_id = ev.id,
                             timestamp = r.timestamp,
                             value = r.value,
+
+                            // Detection stream summary
                             bucket_value = b.Avg,
-                            uc_value = correctUC, // <--- ใช้ค่าที่คำนวณใหม่ตามเวลาจริง
-                            lc_value = correctLC, // <--- ใช้ค่าที่คำนวณใหม่ตามเวลาจริง
+
+                            // CUSUM forensic signal
+                            uc_value = uc,
+                            lc_value = lc,
+
+                            // Baseline params
                             baseline_mean = p.Mean,
                             baseline_sigma = p.Sigma,
                             k = p.K,
@@ -298,19 +362,22 @@ namespace backend.Services.Sensor
 
                     await _context.SaveChangesAsync();
 
-                    // Suggestion
-                    var evWithSensor = await _context.SensorEvents
+                    // ===============================
+                    // 9) LLM Suggestion
+                    // ===============================
+
+                    var evFull = await _context.SensorEvents
                         .Include(e => e.sensor_)
                             .ThenInclude(s => s!.sensor_type_)
                         .FirstAsync(e => e.id == ev.id);
 
-                    await GenerateSuggestionAsync(evWithSensor);
+                    // await GenerateSuggestionAsync(evFull);
 
                     sensorAnomalies++;
                     totalEvents++;
                 }
 
-                // ✅ Add summary per sensor
+                // สรุปผลต่อ sensor
                 summary.Add(new BackfillAnomalySummaryItem
                 {
                     sensor_id = sensor.id,
@@ -384,42 +451,56 @@ namespace backend.Services.Sensor
 
     public static class CusumCalculator
     {
-        // คำนวณ baseline + auto-tune k / UCL ตาม sensor type
+        // คำนวณ baseline จาก "training segment" ให้ถูกหลัก CUSUM มากขึ้น
+        // values: time-ordered observations (เช่น ค่าเฉลี่ยรายนาที) ตลอดช่วงที่สนใจ
+        // เราจะใช้เพียงช่วงต้นของข้อมูล (training window) เป็น baseline สมมติว่าเป็นสภาวะปกติ
         public static CusumParams ComputeBaseline(List<float> values, string? sensorTypeName)
         {
-            if (values.Count < 5)
-                throw new Exception("Not enough data for baseline.");
+            if (values == null || values.Count < 10)
+                throw new Exception("Not enough data for CUSUM baseline (min 10 points required).");
 
-            float mean = values.Average();
-            float sigma = (float)Math.Sqrt(values
+            // 1) เลือก training segment: ใช้ ~20% แรกของข้อมูล แต่ไม่น้อยกว่า 10 จุด
+            int trainingCount = Math.Max(10, (int)Math.Round(values.Count * 0.2));
+            trainingCount = Math.Min(trainingCount, values.Count);
+            var training = values.Take(trainingCount).ToList();
+
+            // float mean = 21f;
+            float mean = training.Average();
+            float sigma = (float)Math.Sqrt(training
                 .Select(v => Math.Pow(v - mean, 2))
                 .Average());
 
-            if (sigma <= 0)
-                throw new Exception("Sigma is zero, cannot compute CUSUM.");
+            if (sigma <= 0f || float.IsNaN(sigma))
+                throw new Exception("Sigma is zero or NaN, cannot compute CUSUM baseline.");
 
             string type = sensorTypeName?.ToLowerInvariant() ?? string.Empty;
 
+            // 2) ตั้งค่า k และ decision interval (h) ตามหลัก CUSUM
             float kFactor;
-            float limitFactor;
+            float hFactor;
 
             if (type.Contains("power"))
             {
-                kFactor = 1.0f;   // k = 1σ
-                limitFactor = 6f; // UCL/LCL = ±6σ
+                kFactor = 1f;
+                hFactor = 6.0f;
+            }
+            else if (type.Contains("humid"))
+            {
+                kFactor = 0.7f;
+                hFactor = 4.5f;
             }
             else
             {
-                kFactor = 0.25f;  // k = 0.25σ
-                limitFactor = 3f; // UCL/LCL = ±3σ
+                kFactor = 0.5f;
+                hFactor = 4.0f;
             }
 
-            // กัน sigma เล็กเกินไป
+            // ป้องกัน sigma เล็กเกินไป
             if (sigma < 0.001f)
                 sigma = 0.001f;
 
             float k = kFactor * sigma;
-            float ucl = limitFactor * sigma;
+            float ucl = hFactor * sigma;
             float lcl = -ucl;
 
             return new CusumParams
@@ -442,8 +523,10 @@ namespace backend.Services.Sensor
 
             foreach (var point in window)
             {
-                UC = Math.Max(0, UC + (point.x - p.Mean - p.K));
-                LC = Math.Min(0, LC + (point.x - p.Mean + p.K));
+                float deviation = point.x - p.Mean;
+
+                UC = Math.Max(0, UC + deviation - p.K);
+                LC = Math.Min(0, LC + deviation + p.K);
 
                 list.Add((point.ts, point.x, UC, LC));
             }

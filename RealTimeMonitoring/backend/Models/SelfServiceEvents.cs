@@ -23,5 +23,6 @@ namespace backend.Models
 
       public DateTime timestamp { get; set; } = DateTime.Now;
       public bool is_read { get; set; } = false;
+      public bool is_Processed { get; set; } = false;
    }
 }

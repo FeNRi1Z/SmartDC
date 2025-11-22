@@ -18,7 +18,7 @@ namespace backend.Controllers.Sensor
         }
 
         [HttpPost("events/threshold/backfill")]
-        public async Task<IActionResult> BackfillThresholdEvents(Guid? sensorId = null, DateTime? start = null, DateTime? end = null, bool clearExisting = true)
+        public async Task<IActionResult> BackfillThresholdEvents(Guid? sensorId = null, DateTime? start = null, DateTime? end = null, bool clearExisting = false)
         {
             var created = await _sensorEventService.BackfillThresholdEventsAsync(sensorId, start, end, clearExisting);
 
@@ -30,7 +30,7 @@ namespace backend.Controllers.Sensor
         }
 
         [HttpPost("events/anomaly/backfill")]
-        public async Task<IActionResult> BackfillAnomalyEvents(Guid? sensorId = null, DateTime? start = null, DateTime? end = null, bool clearExisting = true)
+        public async Task<IActionResult> BackfillAnomalyEvents(Guid? sensorId = null, DateTime? start = null, DateTime? end = null, bool clearExisting = false)
         {
             var result = await _sensorEventService.BackfillAnomalyEventsAsync(
                 sensorId, start, end, clearExisting);

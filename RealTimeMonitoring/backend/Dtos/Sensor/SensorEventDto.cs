@@ -7,6 +7,7 @@ namespace backend.Dtos.Sensor
 {
     public class SensorEventDto
     {
+        public Guid id { get; set; }
         public string eventType { get; set; } = "";
         public string room { get; set; } = "";
         public string equipmentType { get; set; } = "";

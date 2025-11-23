@@ -98,7 +98,7 @@ namespace backend.Repositories.Sensor
             return await _context.SensorTypes.FindAsync(id);
 
         }
-        
+
         // Event
         public async Task<List<SensorEventDto>> GetSensorEventsAsync()
         {
@@ -116,6 +116,7 @@ namespace backend.Repositories.Sensor
                 .OrderByDescending(e => e.timestamp)
                 .Select(e => new SensorEventDto
                 {
+                    id = e.id,
                     eventType = e.event_type_!.type_name,
                     room = e.sensor_!.equipment_!.room_!.room_name,
                     floor = e.sensor_!.equipment_!.room_!.floor,
@@ -125,6 +126,26 @@ namespace backend.Repositories.Sensor
                     sensorName = e.sensor_!.sensor_name,
                     suggestion = e.suggestion ?? "",
                     timestamp = e.timestamp
+                })
+                .ToListAsync();
+        }
+
+        public async Task<List<CusumPlotDto>> GetCusumPlotAsync(Guid eventId)
+        {
+            return await _context.SensorAnomalyWindows
+                .AsNoTracking()
+                .Where(w => w.anomaly_event_id == eventId)
+                .OrderBy(w => w.timestamp)
+                .Select(w => new CusumPlotDto
+                {
+                    timestamp = w.timestamp,
+                    value = w.value,
+                    bucket_value = (float)w.bucket_value!,
+                    uc = w.uc_value,
+                    lc = w.lc_value,
+                    baseline_mean = w.baseline_mean,
+                    ucl = w.ucl,
+                    lcl = w.lcl
                 })
                 .ToListAsync();
         }

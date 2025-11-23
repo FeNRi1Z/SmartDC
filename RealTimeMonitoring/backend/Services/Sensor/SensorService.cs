@@ -283,6 +283,12 @@ namespace backend.Services.Sensor
             return response;
         }
 
+        public async Task<List<CusumPlotDto>> GetCusumPlotAsync(Guid eventId)
+        {
+            return await _sensorRepository.GetCusumPlotAsync(eventId);
+        }
+
+
         // Monitoring
         public async Task<ServiceResponse<List<SensorHistoryPointDto>>> GetSensorHistoryAsync(Guid id, SensorHistoryQueryDto dto)
         {

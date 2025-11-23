@@ -148,9 +148,57 @@
       </template>
     </BaseModal>
 
+    <!-- Anomaly Modal -->
+    <BaseModal
+      :visible="showAnomalyModal"
+      title="Anomaly Event"
+      :width="'60%'"
+      :fullscreen="isMobile"
+      :align-center="true"
+      :show-close="true"
+      :close-on-click-modal="true"
+      :close-on-press-e-s-c="true"
+      @close="() => (showAnomalyModal = false)"
+    >
+      <div class="anomaly-modal-wrapper">
+        <!-- Event details -->
+        <div class="event-detail">
+          <p><b>Event Type:</b> {{ selectedEvent?.eventType }}</p>
+          <p>
+            <b>Room:</b> {{ selectedEvent?.room }} (Floor
+            {{ selectedEvent?.floor }})
+          </p>
+          <p><b>Equipment:</b> {{ selectedEvent?.equipmentName }}</p>
+          <p><b>Sensor:</b> {{ selectedEvent?.sensorName }}</p>
+          <p>
+            <b>Timestamp:</b> {{ formatDateTime(selectedEvent?.timestamp) }}
+          </p>
+          <p v-if="selectedEvent?.suggestion">
+            <b>Suggestion:</b> {{ selectedEvent.suggestion }}
+          </p>
+        </div>
+
+        <!-- CUSUM chart -->
+        <v-chart
+          v-if="cusumOption"
+          class="cusum-chart"
+          :option="cusumOption"
+          autoresize
+        />
+      </div>
+    </BaseModal>
+
     <div class="main-contain">
       <!-- Desktop table -->
-      <el-table v-if="!isMobile" ref="tableRef" :data="paginatedData" stripe>
+      <el-table
+        v-if="!isMobile"
+        ref="tableRef"
+        :data="paginatedData"
+        stripe
+        highlight-current-row
+        :row-class-name="getRowClass"
+        @row-click="handleRowClick"
+      >
         <el-table-column
           prop="eventType"
           label="Event Type"
@@ -259,7 +307,7 @@
         responsive
       >
         <template #item="{ item }">
-          <div class="event-card">
+          <div class="event-card" @click="handleRowClick(item.data)">
             <div>
               <el-tag
                 :type="getEventType(item.data.eventType)"
@@ -310,10 +358,12 @@
 
 <script>
 import { formatDateTime } from '../../utils/dateFormat';
+import api from '../../api/axios';
 import { mapState } from 'pinia';
 import { useUiStore } from '../../store/ui';
 import { useSensorStore } from '../../store/sensor';
 
+import VChart from 'vue-echarts';
 import { GridLayout } from 'grid-layout-plus';
 
 import BaseModal from '../../components/molecules/BaseModal.vue';
@@ -340,6 +390,7 @@ export default {
     BaseModal,
     BasePagination,
     GridLayout,
+    VChart,
   },
   data() {
     return {
@@ -401,6 +452,11 @@ export default {
           },
         },
       ],
+      currentRowId: null,
+      showAnomalyModal: false,
+      selectedEvent: null,
+      cusumSeries: [],
+      cusumOption: null,
     };
   },
   computed: {
@@ -504,6 +560,87 @@ export default {
           return 'primary';
       }
     },
+    getRowClass({ row }) {
+      return row.id === this.currentRowId ? 'is-selected' : '';
+    },
+    async handleRowClick(row) {
+      this.currentRowId = row.id;
+
+      if (row.eventType === 'Anomaly') {
+        this.selectedEvent = row;
+        this.showAnomalyModal = true;
+
+        await this.loadCusumData(row.id);
+        this.buildCusumChart();
+      }
+    },
+    async loadCusumData(eventId) {
+      const res = await api.get(`/api/events/${eventId}/cusum`);
+
+      // รองรับหลายรูปแบบ response
+      const data = res.data?.data || res.data;
+
+      this.cusumSeries = Array.isArray(data) ? data : [];
+    },
+    buildCusumChart() {
+      if (!Array.isArray(this.cusumSeries) || this.cusumSeries.length === 0) {
+        this.cusumOption = null;
+        return;
+      }
+
+      const x = this.cusumSeries.map((d) => d.timestamp);
+
+      const mean = this.cusumSeries.map((d) => d.baseline_mean);
+
+      this.cusumOption = {
+        tooltip: { trigger: 'axis' },
+        legend: { data: ['Value', 'Baseline Mean', 'UC', 'LC', 'UCL', 'LCL'] },
+        grid: { left: '3%', right: '3%', bottom: '3%', containLabel: true },
+
+        xAxis: { type: 'category', data: x },
+        yAxis: { type: 'value', scale: true },
+
+        series: [
+          {
+            name: 'Value',
+            type: 'line',
+            data: this.cusumSeries.map((d) => d.value),
+            smooth: true,
+          },
+          {
+            name: 'Baseline Mean',
+            type: 'line',
+            data: mean,
+            smooth: true,
+            lineStyle: { type: 'dashed' },
+          },
+          {
+            name: 'UC',
+            type: 'line',
+            data: this.cusumSeries.map((d) => d.uc),
+            smooth: true,
+          },
+          {
+            name: 'LC',
+            type: 'line',
+            data: this.cusumSeries.map((d) => d.lc),
+            smooth: true,
+          },
+          {
+            name: 'UCL',
+            type: 'line',
+            data: this.cusumSeries.map((d) => d.ucl),
+            lineStyle: { type: 'dashed' },
+          },
+          {
+            name: 'LCL',
+            type: 'line',
+            data: this.cusumSeries.map((d) => d.lcl),
+            lineStyle: { type: 'dashed' },
+          },
+        ],
+      };
+    },
   },
 };
 </script>
@@ -582,6 +719,33 @@ export default {
   display: flex;
   flex-direction: column;
   margin: 0.5rem;
+}
+
+:deep(.el-table__body tr:hover > td) {
+  background-color: var(--septenary-color) !important;
+  cursor: pointer;
+}
+:deep(.el-table__body tr.is-selected > td) {
+  background-color: #e6f0ff !important;
+  transition: background-color 0.25s ease;
+}
+
+.anomaly-modal-wrapper {
+  display: flex;
+  flex-direction: column;
+  gap: 1rem;
+}
+
+.event-detail {
+  background: #f5f8ff;
+  padding: 0.8rem;
+  border-radius: 8px;
+  font-size: 0.95rem;
+}
+
+.cusum-chart {
+  width: 100%;
+  height: 400px;
 }
 
 @media (max-width: 768px) {

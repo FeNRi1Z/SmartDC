@@ -94,6 +94,12 @@ namespace backend.Controllers.Sensor
             var result = await _sensorService.GetSensorEventsAsync();
             return Ok(result);
         }
+        [HttpGet("events/{eventId}/cusum")]
+        public async Task<ActionResult<IEnumerable<CusumPlotDto>>> GetCusumPlot(Guid eventId)
+        {
+            var data = await _sensorService.GetCusumPlotAsync(eventId);
+            return Ok(data);
+        }
 
         // Monitoring
         [HttpPost("sensors/{id}/history")]

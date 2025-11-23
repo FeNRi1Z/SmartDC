@@ -20,6 +20,7 @@ namespace backend.Repositories.Sensor
         
         // Event
         Task<List<SensorEventDto>> GetSensorEventsAsync();
+        Task<List<CusumPlotDto>> GetCusumPlotAsync(Guid eventId);
 
         // Monitoring
         Task<List<SensorHistoryPointDto>> GetSensorHistoryAsync(Guid id, SensorHistoryQueryDto dto);

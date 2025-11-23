@@ -1141,12 +1141,12 @@ export default {
       });
     },
     // Monitor
+    getRowClass({ row }) {
+      return row.id === this.currentRowId ? 'is-selected' : '';
+    },
     handleRowClick(row) {
       this.currentRowId = row.id;
       this.$router.push(`/sensors/manage/monitor/${row.id}`);
-    },
-    getRowClass({ row }) {
-      return row.id === this.currentRowId ? 'is-selected' : '';
     },
   },
 };

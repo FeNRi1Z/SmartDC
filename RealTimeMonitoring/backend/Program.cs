@@ -61,7 +61,7 @@ builder.Services.AddScoped<IRoomService, RoomService>();
 builder.Services.AddScoped<ISensorEventService, SensorEventService>();
 
 builder.Services.AddScoped<OpenRouterService>();
-builder.Services.AddHostedService<AnomalySuggestionWorker>();
+// builder.Services.AddHostedService<AnomalySuggestionWorker>();
 
 builder.Services.AddScoped<IUserRepository, UserRepository>();
 builder.Services.AddScoped<ISensorRepository, SensorRepository>();

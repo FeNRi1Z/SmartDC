@@ -366,7 +366,6 @@ namespace backend.Services.Sensor
                             ucl = p.Ucl,
                             lcl = p.Lcl
                         });
-
                     }
 
                     sensorAnomalies++;

@@ -45,8 +45,8 @@ namespace backend.Services.LLM
             using var scope = _scopeFactory.CreateScope();
             var db = scope.ServiceProvider.GetRequiredService<DataContext>();
             var llm = scope.ServiceProvider.GetRequiredService<OpenRouterService>();
-
-            // ✅ ดึง event ที่ยัง pending
+            
+            Console.WriteLine("⬇️ Fetching Pending... Events");
             var pendingEvents = await db.SensorEvents
                 .AsNoTracking()
                 .Include(e => e.sensor_)
@@ -56,12 +56,13 @@ namespace backend.Services.LLM
                 .Take(5)
                 .ToListAsync(ct);
 
+            Console.WriteLine("✅ " + "Found " + pendingEvents.Count() + " Pending... Events");
             if (!pendingEvents.Any())
                 return;
 
             var eventIds = pendingEvents.Select(e => e.id).ToList();
 
-            // ✅ โหลด windows ทีเดียว
+            Console.WriteLine("⬇️ Fetching CUSUM Windows");
             var windows = await db.SensorAnomalyWindows
                 .AsNoTracking()
                 .Where(w => eventIds.Contains(w.anomaly_event_id))
@@ -121,7 +122,6 @@ namespace backend.Services.LLM
 
         private async Task UpdateSuggestion(DataContext db, Guid id, string text, CancellationToken ct)
         {
-            // ✅ ไม่โหลด entity ใหม่
             await db.SensorEvents
                 .Where(e => e.id == id)
                 .ExecuteUpdateAsync(x => x.SetProperty(p => p.suggestion, text), ct);

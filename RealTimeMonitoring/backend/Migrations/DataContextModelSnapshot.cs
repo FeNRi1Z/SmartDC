@@ -385,9 +385,6 @@ namespace backend.Migrations
                     b.Property<Guid?>("from_package_id")
                         .HasColumnType("uuid");
 
-                    b.Property<bool>("is_Processed")
-                        .HasColumnType("boolean");
-
                     b.Property<bool>("is_read")
                         .HasColumnType("boolean");
 

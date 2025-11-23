@@ -98,6 +98,36 @@ namespace backend.Repositories.Sensor
             return await _context.SensorTypes.FindAsync(id);
 
         }
+        
+        // Event
+        public async Task<List<SensorEventDto>> GetSensorEventsAsync()
+        {
+            return await _context.SensorEvents
+                .AsNoTracking()
+                .Include(e => e.event_type_)
+                .Include(e => e.sensor_)
+                    .ThenInclude(s => s!.sensor_type_)
+                .Include(e => e.sensor_)
+                    .ThenInclude(s => s!.equipment_)
+                        .ThenInclude(eq => eq!.room_)
+                .Include(e => e.sensor_)
+                    .ThenInclude(s => s!.equipment_)
+                        .ThenInclude(eq => eq!.equipment_type_)
+                .OrderByDescending(e => e.timestamp)
+                .Select(e => new SensorEventDto
+                {
+                    eventType = e.event_type_!.type_name,
+                    room = e.sensor_!.equipment_!.room_!.room_name,
+                    floor = e.sensor_!.equipment_!.room_!.floor,
+                    equipmentType = e.sensor_!.equipment_!.equipment_type_!.type_name,
+                    equipmentName = e.sensor_!.equipment_!.equipment_name,
+                    sensorType = e.sensor_!.sensor_type_!.type_name,
+                    sensorName = e.sensor_!.sensor_name,
+                    suggestion = e.suggestion ?? "",
+                    timestamp = e.timestamp
+                })
+                .ToListAsync();
+        }
 
         // Monitoring
         public async Task<List<SensorHistoryPointDto>> GetSensorHistoryAsync(Guid id, SensorHistoryQueryDto dto)

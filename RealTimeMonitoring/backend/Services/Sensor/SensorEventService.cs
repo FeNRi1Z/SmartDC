@@ -5,7 +5,9 @@ using System.Linq;
 using System.Text.Json;
 using System.Threading.Tasks;
 using backend.Data;
+using backend.Hubs;
 using backend.Models;
+using Microsoft.AspNetCore.SignalR;
 using Microsoft.EntityFrameworkCore;
 
 namespace backend.Services.Sensor
@@ -13,12 +15,12 @@ namespace backend.Services.Sensor
     public class SensorEventService : ISensorEventService
     {
         private readonly DataContext _context;
-        private readonly OpenRouterService _llm;
+        private readonly IHubContext<SensorEventHub> _hub;
 
-        public SensorEventService(DataContext context, OpenRouterService llm)
+        public SensorEventService(DataContext context, IHubContext<SensorEventHub> hub)
         {
             _context = context;
-            _llm = llm;
+            _hub = hub;
         }
 
         public async Task<int> BackfillThresholdEventsAsync(Guid? sensorId = null, DateTime? start = null, DateTime? end = null, bool clearExisting = false)
@@ -379,7 +381,6 @@ namespace backend.Services.Sensor
 
                 await _context.SaveChangesAsync();
 
-
                 // สรุปผลต่อ sensor
                 summary.Add(new BackfillAnomalySummaryItem
                 {
@@ -456,8 +457,8 @@ namespace backend.Services.Sensor
             }
             else if (type.Contains("humid"))
             {
-                kFactor = 0.7f;
-                hFactor = 4.5f;
+                kFactor = 0.85f;
+                hFactor = 5.5f;
             }
             else
             {

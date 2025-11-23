@@ -268,7 +268,21 @@ namespace backend.Services.Sensor
             response.Data = (await _sensorRepository.GetSensorTypesAsync()).ToList();
             return response;
         }
-    
+
+        // Event
+        public async Task<ServiceResponse<List<SensorEventDto>>> GetSensorEventsAsync()
+        {
+            var response = new ServiceResponse<List<SensorEventDto>>();
+
+            var data = await _sensorRepository.GetSensorEventsAsync();
+
+            response.Data = data;
+            response.Success = true;
+            response.Message = "Events loaded";
+
+            return response;
+        }
+
         // Monitoring
         public async Task<ServiceResponse<List<SensorHistoryPointDto>>> GetSensorHistoryAsync(Guid id, SensorHistoryQueryDto dto)
         {
@@ -284,7 +298,7 @@ namespace backend.Services.Sensor
 
             // call repository
             var result = await _sensorRepository.GetSensorHistoryAsync(id, dto);
-            
+
             response.Data = result;
             return response;
         }

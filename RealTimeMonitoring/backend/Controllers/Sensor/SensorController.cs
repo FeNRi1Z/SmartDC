@@ -86,7 +86,15 @@ namespace backend.Controllers.Sensor
             var response = await _sensorService.GetSensorTypesAsync();
             return Ok(response);
         }
-    
+
+        // Event
+        [HttpGet("sensors/events")]
+        public async Task<ActionResult<ServiceResponse<List<SensorEventDto>>>> GetEvents()
+        {
+            var result = await _sensorService.GetSensorEventsAsync();
+            return Ok(result);
+        }
+
         // Monitoring
         [HttpPost("sensors/{id}/history")]
         public async Task<IActionResult> GetSensorHistory(Guid id, [FromBody] SensorHistoryQueryDto dto)

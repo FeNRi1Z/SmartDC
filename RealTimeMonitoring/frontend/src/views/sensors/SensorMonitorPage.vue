@@ -516,7 +516,7 @@
 </template>
 
 <script>
-import { formatDateTime } from '../../ utils/dateFormat';
+import { formatDateTime } from '../../utils/dateFormat';
 
 import { mapState, mapActions } from 'pinia';
 import { useUiStore } from '../../store/ui';

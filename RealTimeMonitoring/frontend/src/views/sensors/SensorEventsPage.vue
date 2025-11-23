@@ -240,7 +240,11 @@
           width="200"
           show-overflow-tooltip
           sortable
-        />
+        >
+          <template #default="scope">
+            {{ formatDateTime(scope.row.timestamp) }}
+          </template>
+        </el-table-column>
       </el-table>
 
       <!-- Mobile Card -->
@@ -280,11 +284,7 @@
               <span>{{ item.data.sensorName }}</span>
             </div>
 
-            <div
-              v-if="item.data.suggestion"
-              class="suggestion-box"
-              @click="openSuggestionModal(item.data.suggestion)"
-            >
+            <div v-if="item.data.suggestion" class="suggestion-box">
               <p>💡 {{ item.data.suggestion }}</p>
               <span> more... </span>
             </div>
@@ -299,21 +299,6 @@
         </template>
       </GridLayout>
 
-      <!-- Mobile Suggestion Modal -->
-      <BaseModal
-        :visible="showSuggestionModal"
-        title="Suggestion Detail"
-        :close-on-click-modal="true"
-        :close-on-press-e-s-c="true"
-        @update:visible="showSuggestionModal = $event"
-      >
-        {{ selectedSuggestion }}
-
-        <template #footer>
-          <el-button @click="showSuggestionModal = false">Close</el-button>
-        </template>
-      </BaseModal>
-
       <BasePagination
         v-model="currentPage"
         :page-size="pageSize"
@@ -324,6 +309,7 @@
 </template>
 
 <script>
+import { formatDateTime } from '../../utils/dateFormat';
 import { mapState } from 'pinia';
 import { useUiStore } from '../../store/ui';
 import { useSensorStore } from '../../store/sensor';
@@ -369,15 +355,13 @@ export default {
         floorTemp: [],
         dateTimeRangeTemp: null,
       },
-      showSuggestionModal: false,
-      selectedSuggestion: '',
       layout: [],
       eventTypeOptions: [
+        'Anomaly',
         'Critical High',
         'Critical Low',
-        'Anomaly',
-        'Normal',
         'Lost',
+        'Normal',
       ],
       dateTimeShortcuts: [
         {
@@ -464,14 +448,16 @@ export default {
     },
   },
   async mounted() {
+    this.preloadSensorEventData();
     this.resetFilters('event');
   },
   methods: {
     ...mapActions(useSensorStore, [
-      'preloadLookupData',
+      'preloadSensorEventData',
       'applyFilters',
       'resetFilters',
     ]),
+    formatDateTime,
     openFilterModal() {
       this.eventFilterTemp.searchKeywordTemp = this.eventFilter.searchKeyword;
       this.eventFilterTemp.eventTypeTemp = [...this.eventFilter.eventType];
@@ -517,10 +503,6 @@ export default {
         default:
           return 'primary';
       }
-    },
-    openSuggestionModal(content) {
-      this.selectedSuggestion = content;
-      this.showSuggestionModal = true;
     },
   },
 };
@@ -668,7 +650,7 @@ export default {
   .suggestion-box {
     font-size: 0.8rem;
     color: black;
-    background-color: #fff4cd;
+    background-color: #fff5d2;
     border-radius: 5px;
     padding: 0.2rem 0.5rem;
   }

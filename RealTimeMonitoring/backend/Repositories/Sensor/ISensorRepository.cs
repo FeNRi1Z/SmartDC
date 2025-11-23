@@ -17,6 +17,9 @@ namespace backend.Repositories.Sensor
         Task<Sensors?> GetSensorByIdAsync(Guid id);
         Task<EquipmentTypes?> GetEquipmentTypeByIdAsync(Guid id);
         Task<SensorTypes?> GetSensorTypeByIdAsync(Guid id);
+        
+        // Event
+        Task<List<SensorEventDto>> GetSensorEventsAsync();
 
         // Monitoring
         Task<List<SensorHistoryPointDto>> GetSensorHistoryAsync(Guid id, SensorHistoryQueryDto dto);

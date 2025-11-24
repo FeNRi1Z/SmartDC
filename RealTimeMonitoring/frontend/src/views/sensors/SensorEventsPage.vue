@@ -161,30 +161,56 @@
       @close="() => (showAnomalyModal = false)"
     >
       <div class="anomaly-modal-wrapper">
-        <!-- Event details -->
+        <!-- Event summary card -->
         <div class="event-detail">
-          <p><b>Event Type:</b> {{ selectedEvent?.eventType }}</p>
-          <p>
-            <b>Room:</b> {{ selectedEvent?.room }} (Floor
-            {{ selectedEvent?.floor }})
-          </p>
-          <p><b>Equipment:</b> {{ selectedEvent?.equipmentName }}</p>
-          <p><b>Sensor:</b> {{ selectedEvent?.sensorName }}</p>
-          <p>
-            <b>Timestamp:</b> {{ formatDateTime(selectedEvent?.timestamp) }}
-          </p>
-          <p v-if="selectedEvent?.suggestion">
-            <b>Suggestion:</b> {{ selectedEvent.suggestion }}
-          </p>
+          <!-- Header tags -->
+          <div class="event-tags-row">
+            <el-tag
+              :type="getEventTagType(selectedEvent?.eventType)"
+              class="event-tag"
+            >
+              {{ selectedEvent?.eventType }}
+            </el-tag>
+
+            <el-tag color="#65737e" class="non-event-tag">
+              {{ selectedEvent?.equipmentType }}
+            </el-tag>
+
+            <el-tag
+              :color="getSensorTagColor(selectedEvent?.sensorType)"
+              class="non-event-tag"
+            >
+              {{ selectedEvent?.sensorType }}
+            </el-tag>
+          </div>
+
+          <!-- Meta info grid -->
+          <div class="event-meta-grid">
+            <div><b>Room:</b> {{ selectedEvent?.room }}</div>
+            <div><b>Floor:</b> {{ selectedEvent?.floor }}</div>
+            <div><b>Equipment:</b> {{ selectedEvent?.equipmentName }}</div>
+            <div><b>Sensor:</b> {{ selectedEvent?.sensorName }}</div>
+            <div>
+              <b>Timestamp:</b> {{ formatDateTime(selectedEvent?.timestamp) }}
+            </div>
+          </div>
+
+          <!-- Suggestion -->
+          <div v-if="selectedEvent?.suggestion" class="suggestion-box-modal">
+            <h4>AI Suggestion</h4>
+            <div v-text="selectedEvent.suggestion" />
+          </div>
         </div>
 
-        <!-- CUSUM chart -->
-        <v-chart
-          v-if="cusumOption"
-          class="cusum-chart"
-          :option="cusumOption"
-          autoresize
-        />
+        <!-- Chart -->
+        <div class="cusum-chart-wrapper">
+          <v-chart
+            v-if="cusumOption"
+            class="cusum-chart"
+            :option="cusumOption"
+            autoresize
+          />
+        </div>
       </div>
     </BaseModal>
 
@@ -208,7 +234,7 @@
         >
           <template #default="scope">
             <el-tag
-              :type="getEventType(scope.row.eventType)"
+              :type="getEventTagType(scope.row.eventType)"
               style="width: 5rem"
             >
               {{ scope.row.eventType }}
@@ -250,7 +276,10 @@
           sortable
         >
           <template #default="scope">
-            <el-tag style="width: 5rem">
+            <el-tag
+              color="#65737e"
+              style="width: 5rem; border-color: transparent; color: white"
+            >
               {{ scope.row.equipmentType }}
             </el-tag>
           </template>
@@ -270,7 +299,10 @@
           sortable
         >
           <template #default="scope">
-            <el-tag style="width: 5rem">
+            <el-tag
+              :color="getSensorTagColor(scope.row.sensorType)"
+              style="width: 5rem; color: white"
+            >
               {{ scope.row.sensorType }}
             </el-tag>
           </template>
@@ -307,10 +339,14 @@
         responsive
       >
         <template #item="{ item }">
-          <div class="event-card" @click="handleRowClick(item.data)">
+          <div
+            class="event-card"
+            :class="{ flash: realtimeQueue.includes(item.data.id) }"
+            @click="handleRowClick(item.data)"
+          >
             <div>
               <el-tag
-                :type="getEventType(item.data.eventType)"
+                :type="getEventTagType(item.data.eventType)"
                 style="width: 25%"
               >
                 {{ item.data.eventType }}
@@ -319,14 +355,17 @@
             </div>
 
             <div>
-              <el-tag style="width: 25%">
+              <el-tag color="#65737e" style="width: 25%; color: white">
                 {{ item.data.equipmentType }}
               </el-tag>
               <span>{{ item.data.equipmentName }}</span>
             </div>
 
             <div>
-              <el-tag style="width: 25%">
+              <el-tag
+                :color="getSensorTagColor(item.data.sensorType)"
+                style="width: 25%; color: white"
+              >
                 {{ item.data.sensorType }}
               </el-tag>
               <span>{{ item.data.sensorName }}</span>
@@ -359,6 +398,7 @@
 <script>
 import { formatDateTime } from '../../utils/dateFormat';
 import api from '../../api/axios';
+import { startConnection, getConnection } from '../../services/signalr';
 import { mapState } from 'pinia';
 import { useUiStore } from '../../store/ui';
 import { useSensorStore } from '../../store/sensor';
@@ -375,6 +415,7 @@ import { ElSelect } from 'element-plus';
 import { ElOption } from 'element-plus';
 import { ElInput } from 'element-plus';
 import { ElDatePicker } from 'element-plus';
+import { mapWritableState } from 'pinia';
 
 export default {
   name: 'SensorEventsPage',
@@ -469,6 +510,7 @@ export default {
       'equipmentTypeOptions',
       'sensorTypeOptions',
     ]),
+    ...mapWritableState(useSensorStore, ['realtimeQueue']),
     totalItems() {
       return this.filteredEventData.length;
     },
@@ -506,12 +548,39 @@ export default {
   async mounted() {
     this.preloadSensorEventData();
     this.resetFilters('event');
+
+    const conn = getConnection();
+
+    // New event
+    conn.on('event-created', (dto) => {
+      this.addRealtimeEvent(dto);
+    });
+
+    // suggestion update
+    conn.on('event-updated', (payload) => {
+      this.updateSuggestionRealtime(payload);
+
+      if (!this.realtimeQueue.includes(payload.id)) {
+        this.realtimeQueue.push(payload.id);
+      }
+
+      setTimeout(() => {
+        const idx = this.realtimeQueue.indexOf(payload.id);
+        if (idx !== -1) this.realtimeQueue.splice(idx, 1);
+      }, 2000);
+    });
+
+    await startConnection();
+    this.markRealtimeConnected();
   },
   methods: {
     ...mapActions(useSensorStore, [
       'preloadSensorEventData',
       'applyFilters',
       'resetFilters',
+      'markRealtimeConnected',
+      'addRealtimeEvent',
+      'updateSuggestionRealtime',
     ]),
     formatDateTime,
     openFilterModal() {
@@ -547,7 +616,7 @@ export default {
 
       if (!this.isMobile) this.$refs.tableRef.clearFilter();
     },
-    getEventType(eventType) {
+    getEventTagType(eventType) {
       switch (eventType) {
         case 'Critical High':
         case 'Critical Low':
@@ -560,8 +629,40 @@ export default {
           return 'primary';
       }
     },
+    getEquipmentTagColor(equipmentType) {
+      switch (equipmentType) {
+        case 'Air Cond.':
+          return '';
+        case 'Electricity':
+          return '';
+        default:
+          return '';
+      }
+    },
+    getSensorTagColor(sensorType) {
+      switch (sensorType) {
+        case 'Temp.':
+          return '#d62d20';
+        case 'Humid.':
+          return '#0057e7';
+        case 'Power':
+          return '#ffa700';
+        default:
+          return '#008744';
+      }
+    },
     getRowClass({ row }) {
-      return row.id === this.currentRowId ? 'is-selected' : '';
+      let cls = '';
+
+      if (row.id === this.currentRowId) {
+        cls += ' is-selected';
+      }
+
+      if (this.realtimeQueue.includes(row.id)) {
+        cls += ' row-flash';
+      }
+
+      return cls;
     },
     async handleRowClick(row) {
       this.currentRowId = row.id;
@@ -577,7 +678,6 @@ export default {
     async loadCusumData(eventId) {
       const res = await api.get(`/api/events/${eventId}/cusum`);
 
-      // รองรับหลายรูปแบบ response
       const data = res.data?.data || res.data;
 
       this.cusumSeries = Array.isArray(data) ? data : [];
@@ -588,17 +688,85 @@ export default {
         return;
       }
 
-      const x = this.cusumSeries.map((d) => d.timestamp);
+      const x = this.cusumSeries.map((d) => {
+        const dt = new Date(d.timestamp);
+        return dt.toLocaleTimeString('en-GB', {
+          hour: '2-digit',
+          minute: '2-digit',
+          second: '2-digit',
+          hour12: false,
+        });
+      });
 
-      const mean = this.cusumSeries.map((d) => d.baseline_mean);
+      const colors = {
+        Value: '#5470C6',
+        Mean: '#91CC75',
+        UC: '#2f2f2f',
+        LC: '#FF9800',
+        UCL: '#00BCD4',
+        LCL: '#FFC107',
+      };
+
+      const f = (v) => Number(v).toFixed(3);
 
       this.cusumOption = {
-        tooltip: { trigger: 'axis' },
-        legend: { data: ['Value', 'Baseline Mean', 'UC', 'LC', 'UCL', 'LCL'] },
-        grid: { left: '3%', right: '3%', bottom: '3%', containLabel: true },
+        tooltip: {
+          trigger: 'axis',
+          backgroundColor: '#fff',
+          borderColor: '#ddd',
+          borderWidth: 1,
+          textStyle: { color: '#333', fontSize: 12 },
+          formatter: (params) => {
+            const i = params[0].dataIndex;
+            const row = this.cusumSeries[i];
+            const fullTime = new Date(row.timestamp).toLocaleString();
 
-        xAxis: { type: 'category', data: x },
-        yAxis: { type: 'value', scale: true },
+            const rowHtml = (name, value) => `
+          <div style="color:${colors[name]}; font-weight:500;">
+            ${name}: ${f(value)}
+          </div>
+        `;
+
+            return `
+          <div style="font-size:12px">
+            <div style="font-weight:600; margin-bottom:4px;">${fullTime}</div>
+            ${rowHtml('Value', row.value)}
+            ${rowHtml('Mean', row.baseline_mean)}
+            ${rowHtml('UC', row.uc)}
+            ${rowHtml('LC', row.lc)}
+            ${rowHtml('UCL', row.ucl)}
+            ${rowHtml('LCL', row.lcl)}
+          </div>
+        `;
+          },
+        },
+
+        grid: { left: 50, right: 20, top: 30, bottom: 40 },
+
+        legend: {
+          data: ['Value', 'Mean', 'UC', 'LC', 'UCL', 'LCL'],
+          top: 0,
+        },
+
+        xAxis: {
+          type: 'category',
+          data: x,
+          axisLabel: {
+            interval: 'auto',
+          },
+          splitLine: {
+            show: true,
+            lineStyle: { color: '#eee', type: 'dashed' },
+          },
+        },
+
+        yAxis: {
+          type: 'value',
+          scale: true,
+          splitLine: {
+            lineStyle: { color: '#eee' },
+          },
+        },
 
         series: [
           {
@@ -606,37 +774,46 @@ export default {
             type: 'line',
             data: this.cusumSeries.map((d) => d.value),
             smooth: true,
+            symbolSize: 4,
+            lineStyle: { color: colors.Value },
           },
           {
-            name: 'Baseline Mean',
+            name: 'Mean',
             type: 'line',
-            data: mean,
+            data: this.cusumSeries.map((d) => d.baseline_mean),
             smooth: true,
-            lineStyle: { type: 'dashed' },
+            symbolSize: 0,
+            lineStyle: { type: 'dashed', color: colors.Mean },
           },
           {
             name: 'UC',
             type: 'line',
             data: this.cusumSeries.map((d) => d.uc),
             smooth: true,
+            symbolSize: 4,
+            lineStyle: { color: colors.UC },
           },
           {
             name: 'LC',
             type: 'line',
             data: this.cusumSeries.map((d) => d.lc),
             smooth: true,
+            symbolSize: 4,
+            lineStyle: { color: colors.LC },
           },
           {
             name: 'UCL',
             type: 'line',
             data: this.cusumSeries.map((d) => d.ucl),
-            lineStyle: { type: 'dashed' },
+            symbol: 'none',
+            lineStyle: { type: 'dashed', color: colors.UCL },
           },
           {
             name: 'LCL',
             type: 'line',
             data: this.cusumSeries.map((d) => d.lcl),
-            lineStyle: { type: 'dashed' },
+            symbol: 'none',
+            lineStyle: { type: 'dashed', color: colors.LCL },
           },
         ],
       };
@@ -730,22 +907,130 @@ export default {
   transition: background-color 0.25s ease;
 }
 
+/* ทำให้เนียน + ช้าลง */
+:deep(.row-flash > td) {
+  animation: flashRow 1.5s ease-in-out;
+}
+
+@keyframes flashRow {
+  0% {
+    background-color: #d6f2ff;
+    transform: translateX(10px);
+    opacity: 0;
+  }
+  30% {
+    opacity: 1;
+  }
+  100% {
+    background-color: transparent;
+    transform: translateX(0);
+  }
+}
+
+/* Mobile */
+.flash {
+  animation: flashCard 2.5s ease-out;
+}
+
+@keyframes flashCard {
+  0% {
+    background-color: #d6f2ff;
+    transform: translateX(10px) scale(1.02);
+    opacity: 0;
+  }
+  30% {
+    opacity: 1;
+  }
+  100% {
+    background-color: white;
+    transform: translateX(0) scale(1);
+  }
+}
+
 .anomaly-modal-wrapper {
   display: flex;
   flex-direction: column;
   gap: 1rem;
 }
 
-.event-detail {
-  background: #f5f8ff;
-  padding: 0.8rem;
-  border-radius: 8px;
-  font-size: 0.95rem;
+/* tag row */
+.event-tags-row {
+  display: flex;
+  justify-content: flex-end;
+  flex-wrap: wrap;
+  gap: 0.5rem;
+  margin-bottom: 0.6rem;
+}
+
+/* tag style */
+.event-tag {
+  font-size: 0.75rem;
+  font-weight: 600;
+}
+
+.non-event-tag {
+  border-color: transparent;
+  color: white;
+  font-size: 0.75rem;
+  font-weight: 600;
+}
+
+/* meta layout */
+.event-meta-grid {
+  display: grid;
+  grid-template-columns: repeat(auto-fit, minmax(180px, 1fr));
+  gap: 0.4rem 1rem;
+  font-size: 0.88rem;
+  color: #444;
+}
+
+/* suggestion */
+.suggestion-box-modal {
+  margin-top: 0.7rem;
+  padding: 0.8rem 1rem;
+  background: #fffaf0;
+  border-radius: 12px;
+  font-size: 0.85rem;
+  line-height: 1.55;
+  color: #444;
+}
+
+.suggestion-box-modal h4 {
+  margin: 0 0 0.2rem 0;
+  font-size: 0.8rem;
+  color: #888;
+  text-transform: uppercase;
+  letter-spacing: 0.04em;
+}
+
+.suggestion-box-modal {
+  margin-top: 0.5rem;
+  padding: 0.8rem 1rem;
+  background: #fffaf0;
+  border-radius: 10px;
+  font-size: 0.85rem;
+  line-height: 1.5;
+  color: #444;
+}
+
+.suggestion-box-modal h4 {
+  margin: 0 0 0.3rem 0;
+  font-size: 0.85rem;
+  color: #888;
+  text-transform: uppercase;
+  letter-spacing: 0.04em;
+}
+
+.cusum-chart-wrapper {
+  padding: 0.5rem;
+  background: #ffffff;
+  border-radius: 12px;
+  border: 1px solid #f0f0f0;
 }
 
 .cusum-chart {
   width: 100%;
-  height: 400px;
+  height: 320px; /* ทำให้เล็กลง */
 }
 
 @media (max-width: 768px) {
@@ -829,6 +1114,11 @@ export default {
     display: flex;
     justify-self: end;
     font-weight: 500;
+  }
+
+  .suggestion-box-modal {
+    height: 300px;
+    overflow-y: scroll;
   }
 }
 </style>

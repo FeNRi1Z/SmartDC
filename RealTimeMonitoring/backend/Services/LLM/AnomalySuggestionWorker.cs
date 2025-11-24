@@ -8,6 +8,7 @@ using Microsoft.Extensions.Hosting;
 using Microsoft.EntityFrameworkCore;
 using backend.Data;
 using backend.Models;
+using Microsoft.AspNetCore.SignalR;
 
 namespace backend.Services.LLM
 {
@@ -24,7 +25,6 @@ namespace backend.Services.LLM
         protected override async Task ExecuteAsync(CancellationToken stoppingToken)
         {
             Console.WriteLine("✅ AnomalySuggestionWorker STARTED");
-
             while (!stoppingToken.IsCancellationRequested)
             {
                 try
@@ -45,7 +45,8 @@ namespace backend.Services.LLM
             using var scope = _scopeFactory.CreateScope();
             var db = scope.ServiceProvider.GetRequiredService<DataContext>();
             var llm = scope.ServiceProvider.GetRequiredService<OpenRouterService>();
-            
+            var hub = scope.ServiceProvider.GetRequiredService<IHubContext<SensorEventHub>>();
+
             Console.WriteLine("⬇️ Fetching Pending... Events");
             var pendingEvents = await db.SensorEvents
                 .AsNoTracking()
@@ -104,6 +105,12 @@ namespace backend.Services.LLM
                 string result = await AskWithTimeout(llm, prompt, 20, ct);
 
                 await UpdateSuggestion(db, ev.id, result, ct);
+
+                await hub.Clients.All.SendAsync("event-updated", new
+                {
+                    id = ev.id,
+                    suggestion = result
+                });
             }
         }
 

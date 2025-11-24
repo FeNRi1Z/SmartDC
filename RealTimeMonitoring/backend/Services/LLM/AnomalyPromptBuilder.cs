@@ -115,39 +115,44 @@ namespace backend.Services.LLM
             sb.AppendLine();
             sb.AppendLine("=== RESPONSE FORMAT (STRICT) ===");
             sb.AppendLine("Title:");
-            sb.AppendLine("<short anomaly title>");
+            sb.AppendLine("<short, clear anomaly title>");
 
             sb.AppendLine();
             sb.AppendLine("Summary:");
-            sb.AppendLine("<brief summary noting limited data availability>");
+            sb.AppendLine("<2–3 sentences summarizing what happened and why it matters>");
 
             sb.AppendLine();
             sb.AppendLine("Possible Causes:");
-            sb.AppendLine("- <most likely safe cause>");
+            sb.AppendLine("- <cause 1 with short explanation>");
+            sb.AppendLine("- <cause 2 with short explanation>");
+            sb.AppendLine("- <cause 3 if applicable>");
 
             sb.AppendLine();
             sb.AppendLine("Impact Analysis:");
-            sb.AppendLine("<describe potential impact, marked as uncertain>");
+            sb.AppendLine("<describe potential risks to system, hardware, safety, or service>");
 
             sb.AppendLine();
             sb.AppendLine("Severity Level:");
-            sb.AppendLine("<Low | Medium | High | Critical | Unknown>");
+            sb.AppendLine("<Low | Medium | High | Critical>");
 
             sb.AppendLine();
             sb.AppendLine("Recommended Actions (Immediate):");
-            sb.AppendLine("- <safe conservative action>");
+            sb.AppendLine("- <step 1>");
+            sb.AppendLine("- <step 2>");
+            sb.AppendLine("- <step 3>");
 
             sb.AppendLine();
             sb.AppendLine("Recommended Actions (Preventive):");
-            sb.AppendLine("- <improve data collection or monitoring>");
+            sb.AppendLine("- <long-term improvement 1>");
+            sb.AppendLine("- <monitoring or policy recommendation>");
 
             sb.AppendLine();
             sb.AppendLine("Confidence Level:");
-            sb.AppendLine("Low");
+            sb.AppendLine("<High | Medium | Low>");
 
             sb.AppendLine();
             sb.AppendLine("Data Quality Assessment:");
-            sb.AppendLine("<explicitly mention data is limited and suggestions may be incomplete>");
+            sb.AppendLine("<brief comment on completeness and reliability of data>");
 
             sb.AppendLine();
             sb.AppendLine("=== END OF RESPONSE ===");

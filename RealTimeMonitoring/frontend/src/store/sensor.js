@@ -18,6 +18,8 @@ export const useSensorStore = defineStore('sensor', {
       floor: [],
       dateTimeRange: null,
     },
+    realtimeQueue: [],
+    realtimeConnected: false,
 
     equipments: [],
     loadingEquipments: false,
@@ -233,6 +235,30 @@ export const useSensorStore = defineStore('sensor', {
           error.response?.data?.message || error.message || 'Unknown error';
       } finally {
         this.loadingEvents = false;
+      }
+    },
+    markRealtimeConnected() {
+      this.realtimeConnected = true;
+    },
+    addRealtimeEvent(event) {
+      // ใส่บนสุด
+      setTimeout(() => {
+        this.events.unshift(event);
+      }, 2000);
+
+      // ใส่เข้า queue เพื่อใช้ animate หน้า UI
+      this.realtimeQueue.unshift(event.id);
+
+      // ล้าง highlight หลัง 3 วิ
+      setTimeout(() => {
+        const idx = this.realtimeQueue.indexOf(event.id);
+        if (idx !== -1) this.realtimeQueue.splice(idx, 1);
+      }, 8000);
+    },
+    updateSuggestionRealtime(payload) {
+      const idx = this.events.findIndex((e) => e.id === payload.id);
+      if (idx !== -1) {
+        this.events[idx].suggestion = payload.suggestion;
       }
     },
     async fetchEquipments() {

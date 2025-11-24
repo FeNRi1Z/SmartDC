@@ -501,6 +501,9 @@ namespace backend.Migrations
                     b.Property<Guid>("event_type_id")
                         .HasColumnType("uuid");
 
+                    b.Property<bool>("notification_sent")
+                        .HasColumnType("boolean");
+
                     b.Property<Guid>("sensor_id")
                         .HasColumnType("uuid");
 

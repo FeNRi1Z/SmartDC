@@ -17,5 +17,6 @@ namespace backend.Models
       public EventTypes? event_type_ { get; set; }
       public string? suggestion { get; set; } = string.Empty;
       public DateTime timestamp { get; set; } = DateTime.Now;
+      public bool notification_sent { get; set; } = false;
    }
 }

@@ -5,7 +5,6 @@ using System.Linq;
 using System.Text.Json;
 using System.Threading.Tasks;
 using backend.Data;
-using backend.Hubs;
 using backend.Models;
 using Microsoft.AspNetCore.SignalR;
 using Microsoft.EntityFrameworkCore;
@@ -16,11 +15,13 @@ namespace backend.Services.Sensor
     {
         private readonly DataContext _context;
         private readonly IHubContext<SensorEventHub> _hub;
+        private readonly EmailService _emailService;
 
-        public SensorEventService(DataContext context, IHubContext<SensorEventHub> hub)
+        public SensorEventService(DataContext context, IHubContext<SensorEventHub> hub, EmailService emailService)
         {
             _context = context;
             _hub = hub;
+            _emailService = emailService;
         }
 
         public async Task<int> BackfillThresholdEventsAsync(Guid? sensorId = null, DateTime? start = null, DateTime? end = null, bool clearExisting = false)
@@ -36,7 +37,12 @@ namespace backend.Services.Sensor
                     throw new Exception($"EventTypes table missing type_name = '{t}'");
             }
 
-            // 2) Load sensors, exclude Cam. and Power
+            // ===== NEW: snapshot timestamp BEFORE create events
+            var lastTimestampBefore = await _context.SensorEvents
+                .Where(e => e.event_type_!.type_name != "Anomaly")
+                .MaxAsync(e => (DateTime?)e.timestamp) ?? DateTime.MinValue;
+            // ================================================
+
             var sensorQuery = _context.Sensors
                 .Include(s => s.sensor_type_)
                 .Where(s =>
@@ -50,12 +56,11 @@ namespace backend.Services.Sensor
 
             int eventsCreated = 0;
 
-            // 3) Process each sensor
             foreach (var sensor in sensors)
             {
                 Console.WriteLine($"Processing sensor: {sensor.sensor_name} ({sensor.id})");
 
-                // 3.1 Clear previous threshold events (Optional)
+                // Clear old events (optional)
                 if (clearExisting)
                 {
                     var oldEvents = _context.SensorEvents
@@ -67,19 +72,17 @@ namespace backend.Services.Sensor
                     await _context.SaveChangesAsync();
                 }
 
-                // 3.2 Extract threshold from JSON config
                 if (sensor.config == null ||
                     !sensor.config.ContainsKey("upper_threshold") ||
                     !sensor.config.ContainsKey("lower_threshold"))
                 {
-                    Console.WriteLine($"⚠ Sensor '{sensor.sensor_name}' skipped: thresholds missing in config.");
+                    Console.WriteLine($"⚠ Sensor '{sensor.sensor_name}' skipped: thresholds missing.");
                     continue;
                 }
 
                 float upper = float.Parse(((JsonElement)sensor.config["upper_threshold"]).ToString());
                 float lower = float.Parse(((JsonElement)sensor.config["lower_threshold"]).ToString());
 
-                // 3.3 Load SensorData timeline
                 var dataQuery = _context.SensorData
                     .Where(d => d.sensor_!.id == sensor.id);
 
@@ -96,21 +99,15 @@ namespace backend.Services.Sensor
                 if (!history.Any())
                     continue;
 
-                // 3.4 State machine start
                 string lastState = "Normal";
 
                 foreach (var point in history)
                 {
-                    string currentState;
+                    string currentState =
+                        point.value > upper ? "Critical High" :
+                        point.value < lower ? "Critical Low" :
+                        "Normal";
 
-                    if (point.value > upper)
-                        currentState = "Critical High";
-                    else if (point.value < lower)
-                        currentState = "Critical Low";
-                    else
-                        currentState = "Normal";
-
-                    // 3.5 Detect transition
                     if (currentState != lastState)
                     {
                         var newEvent = new SensorEvents
@@ -118,7 +115,8 @@ namespace backend.Services.Sensor
                             sensor_ = sensor,
                             event_type_ = eventTypeMap[currentState],
                             timestamp = point.timestamp,
-                            suggestion = string.Empty
+                            suggestion = string.Empty,
+                            notification_sent = false
                         };
 
                         _context.SensorEvents.Add(newEvent);
@@ -127,7 +125,6 @@ namespace backend.Services.Sensor
                     }
                 }
 
-                // 3.6 Update last_event_type
                 sensor.last_event_type = lastState;
 
                 await _context.SaveChangesAsync();
@@ -139,11 +136,15 @@ namespace backend.Services.Sensor
         public async Task<BackfillAnomalyResponse> BackfillAnomalyEventsAsync(Guid? sensorId = null, DateTime? start = null, DateTime? end = null, bool clearExisting = false)
         {
             var sensors = await _context.Sensors
-                .AsNoTracking()
-                .Include(s => s.sensor_type_)
-                .Where(s => s.sensor_type_!.type_name != "Cam.")
-                .Where(s => !sensorId.HasValue || s.id == sensorId.Value)
-                .ToListAsync();
+                        .AsNoTracking()
+                        .Include(s => s.sensor_type_)
+                        .Include(s => s!.equipment_)
+                            .ThenInclude(eq => eq!.room_)
+                        .Include(s => s!.equipment_)
+                            .ThenInclude(eq => eq!.equipment_type_)
+                        .Where(s => s.sensor_type_!.type_name != "Cam.")
+                        .Where(s => !sensorId.HasValue || s.id == sensorId.Value)
+                        .ToListAsync();
 
             var anomalyType = await _context.EventTypes
                 .FirstOrDefaultAsync(e => e.type_name == "Anomaly");
@@ -304,7 +305,8 @@ namespace backend.Services.Sensor
                         sensor_id = sensor.id,
                         event_type_id = anomalyType.id,
                         timestamp = b.Ts,
-                        suggestion = "PENDING..."
+                        suggestion = "PENDING...",
+                        notification_sent = false
                     };
 
                     pendingEvents.Add(ev);
@@ -421,9 +423,7 @@ namespace backend.Services.Sensor
 
     public static class CusumCalculator
     {
-        // คำนวณ baseline จาก "training segment" ให้ถูกหลัก CUSUM มากขึ้น
-        // values: time-ordered observations (เช่น ค่าเฉลี่ยรายนาที) ตลอดช่วงที่สนใจ
-        // เราจะใช้เพียงช่วงต้นของข้อมูล (training window) เป็น baseline สมมติว่าเป็นสภาวะปกติ
+        // ใช้ช่วงต้นของข้อมูล 20% (training window) เป็น baseline สมมติว่าเป็นสภาวะปกติ
         public static CusumParams ComputeBaseline(List<float> values, string? sensorTypeName)
         {
             if (values == null || values.Count < 10)

@@ -12,6 +12,8 @@ global using backend.Services.Auth;
 global using backend.Services.Sensor;
 global using backend.Services.Room;
 global using backend.Services.LLM;
+global using backend.Services.Notification;
+global using backend.Hubs;
 
 global using Microsoft.EntityFrameworkCore;
 global using AutoMapper;
@@ -61,7 +63,10 @@ builder.Services.AddScoped<IRoomService, RoomService>();
 builder.Services.AddScoped<ISensorEventService, SensorEventService>();
 
 builder.Services.AddScoped<OpenRouterService>();
-// builder.Services.AddHostedService<AnomalySuggestionWorker>();
+builder.Services.AddHostedService<AnomalySuggestionWorker>();
+builder.Services.AddHostedService<NotificationWorker>();
+
+builder.Services.AddSingleton<EmailService>();
 
 builder.Services.AddScoped<IUserRepository, UserRepository>();
 builder.Services.AddScoped<ISensorRepository, SensorRepository>();
@@ -88,13 +93,14 @@ builder.Services.AddHttpClient<OpenRouterService>();
 
 builder.Services.AddCors(options =>
 {
-    options.AddPolicy("AllowAll",
-        policy =>
-        {
-            policy.AllowAnyHeader()
-                  .AllowAnyMethod()
-                  .AllowAnyOrigin();
-        });
+    options.AddPolicy("AllowFrontend", policy =>
+    {
+        policy
+            .WithOrigins("http://localhost:5173") // frontend
+            .AllowAnyHeader()
+            .AllowAnyMethod()
+            .AllowCredentials();
+    });
 });
 
 var app = builder.Build();
@@ -105,14 +111,14 @@ if (app.Environment.IsDevelopment())
     app.UseSwagger();
     app.UseSwaggerUI();
 }
-app.UseCors("AllowAll");
+app.UseCors("AllowFrontend");
 
 app.UseHttpsRedirection();
 
 app.UseAuthentication();
 app.UseAuthorization();
 
-// app.MapHub<SensorEventHub>("/hubs/sensor-events");
+app.MapHub<SensorEventHub>("/hubs/sensor-events");
 
 app.MapControllers();
 

@@ -37,6 +37,7 @@ namespace backend.Services.Notification
             using var scope = _scopeFactory.CreateScope();
             var db = scope.ServiceProvider.GetRequiredService<DataContext>();
             var mail = scope.ServiceProvider.GetRequiredService<EmailService>();
+            var line = scope.ServiceProvider.GetRequiredService<LineService>();
 
             Console.WriteLine("⬇️ Fetching Not sent Notification Events");
             var events = await db.SensorEvents
@@ -87,10 +88,20 @@ namespace backend.Services.Notification
 
                 foreach (var u in users)
                 {
-                    if (string.IsNullOrWhiteSpace(u.user_?.email))
-                        continue;
+                    var user = u.user_;
+                    if (user == null) continue;
 
-                    await mail.SendAnomalyAlert(u.user_!.email, dto);
+                    // EMAIL
+                    if (!string.IsNullOrWhiteSpace(user.email))
+                    {
+                        await mail.SendAnomalyAlert(user.email, dto);
+                    }
+
+                    // LINE OA
+                    if (!string.IsNullOrWhiteSpace(user.line_oa_id))
+                    {
+                        await line.SendAnomalyAlert(user.line_oa_id, dto);
+                    }
                 }
 
                 // mark as sent
@@ -99,6 +110,5 @@ namespace backend.Services.Notification
 
             await db.SaveChangesAsync(ct);
         }
-
     }
 }

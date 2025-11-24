@@ -382,7 +382,6 @@ namespace backend.Services.Sensor
 
                 await _context.SaveChangesAsync();
 
-                // สรุปผลต่อ sensor
                 summary.Add(new BackfillAnomalySummaryItem
                 {
                     sensor_id = sensor.id,

@@ -56,5 +56,15 @@ namespace backend.Utils
 
             return null;
         }
+
+        public static string FormatAnomalyMessage(SensorEventDto dto)
+        {
+            return
+$@"‼️[ANOMALY DETECTED]‼️
+Eqpt: {dto.equipmentName} ({dto.equipmentType})
+Sensor: {dto.sensorName} ({dto.sensorType})
+Room: {dto.room} (Floor {dto.floor})
+Time: {dto.timestamp:yyyy-MM-dd HH:mm:ss}";
+        }
     }
 }

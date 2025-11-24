@@ -16,22 +16,13 @@ namespace backend.Services.Notification
 
         public async Task SendAnomalyAlert(string toEmail, SensorEventDto dto)
         {
-            string text =
-            $@"[ANOMALY DETECTED]
-            Eqpt: {dto.equipmentName} ({dto.equipmentType})
-            Sensor: {dto.sensorName} ({dto.sensorType})
-            Room: {dto.room} (Floor {dto.floor})
-            Time: {dto.timestamp:yyyy-MM-dd HH:mm:ss}";
+            string text = Utilities.FormatAnomalyMessage(dto);
 
             var message = new MimeMessage();
             message.From.Add(new MailboxAddress("SmartDC Alert", _smtpUser));
             message.To.Add(new MailboxAddress("", toEmail));
             message.Subject = "🚨 SmartDC - Anomaly Alert";
-
-            message.Body = new TextPart("plain")
-            {
-                Text = text
-            };
+            message.Body = new TextPart("plain") { Text = text };
 
             try
             {
@@ -40,14 +31,12 @@ namespace backend.Services.Notification
                 await client.AuthenticateAsync(_smtpUser, _smtpPass);
                 await client.SendAsync(message);
                 await client.DisconnectAsync(true);
-
-                Console.WriteLine("✅ Email sent to " + toEmail);
             }
             catch (Exception ex)
             {
                 Console.WriteLine("❌ Email error: " + ex.Message);
             }
-
         }
+
     }
 }

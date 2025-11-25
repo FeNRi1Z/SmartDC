@@ -282,7 +282,6 @@ namespace backend.Services.Sensor
 
             return response;
         }
-
         public async Task<List<CusumPlotDto>> GetCusumPlotAsync(Guid eventId)
         {
             return await _sensorRepository.GetCusumPlotAsync(eventId);

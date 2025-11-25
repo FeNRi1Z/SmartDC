@@ -129,7 +129,6 @@ namespace backend.Repositories.Sensor
                 })
                 .ToListAsync();
         }
-
         public async Task<List<CusumPlotDto>> GetCusumPlotAsync(Guid eventId)
         {
             return await _context.SensorAnomalyWindows

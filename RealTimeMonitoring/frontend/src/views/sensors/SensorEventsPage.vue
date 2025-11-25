@@ -178,6 +178,7 @@
 
             <el-tag
               :color="getSensorTagColor(selectedEvent?.sensorType)"
+              style="color: white; border-color: transparent"
               class="non-event-tag"
             >
               {{ selectedEvent?.sensorType }}
@@ -301,7 +302,7 @@
           <template #default="scope">
             <el-tag
               :color="getSensorTagColor(scope.row.sensorType)"
-              style="width: 5rem; color: white"
+              style="width: 5rem; color: white; border-color: transparent"
             >
               {{ scope.row.sensorType }}
             </el-tag>
@@ -364,7 +365,7 @@
             <div>
               <el-tag
                 :color="getSensorTagColor(item.data.sensorType)"
-                style="width: 25%; color: white"
+                style="width: 25%; color: white; border-color: transparent"
               >
                 {{ item.data.sensorType }}
               </el-tag>

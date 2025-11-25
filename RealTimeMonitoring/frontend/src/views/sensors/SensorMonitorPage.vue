@@ -105,7 +105,10 @@
           </el-descriptions-item>
 
           <el-descriptions-item label="Type">
-            <el-tag>
+            <el-tag
+              color="#65737e"
+              style="border-color: transparent; color: white"
+            >
               {{ equipmentById.equipment_type }}
             </el-tag>
           </el-descriptions-item>
@@ -492,7 +495,12 @@
                   </div>
                   <!-- Sensor Tags -->
                   <div class="tag-content">
-                    <el-tag size="small">{{ sensor.sensor_type }}</el-tag>
+                    <el-tag
+                      size="small"
+                      :color="getSensorTagColor(sensor.sensor_type)"
+                      style="color: white; border-color: transparent"
+                      >{{ sensor.sensor_type }}</el-tag
+                    >
                     <el-tag v-if="sensor.sensor_type !== 'Cam.'" size="small">{{
                       `Register: ${sensor.register}`
                     }}</el-tag>
@@ -628,6 +636,18 @@ export default {
       }
     },
     // Sensor
+    getSensorTagColor(sensorType) {
+      switch (sensorType) {
+        case 'Temp.':
+          return '#d62d20';
+        case 'Humid.':
+          return '#0057e7';
+        case 'Power':
+          return '#ffa700';
+        default:
+          return '#008744';
+      }
+    },
     toggleSensorEdit(sensorId, sensor) {
       const isEditing = this.isSensorEditingMap[sensorId];
 

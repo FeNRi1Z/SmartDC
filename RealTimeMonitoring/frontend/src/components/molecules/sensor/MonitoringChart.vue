@@ -86,13 +86,17 @@
       autoresize
     />
 
-    <div v-else class="cam-wrapper"></div>
+    <div v-else class="cam-wrapper">
+      <video ref="Camera" class="cam-video" autoplay muted controls></video>
+    </div>
   </div>
 </template>
 
 <script>
 import api from '../../../api/axios';
 import { useUiStore } from '../../../store/ui';
+
+import Hls from 'hls.js';
 
 import {
   ElSelect,
@@ -250,6 +254,7 @@ export default {
         'Humid.': '#0057e7',
         Power: '#ffa700',
       },
+      camHls: null,
     };
   },
   computed: {
@@ -264,12 +269,24 @@ export default {
     },
   },
   mounted() {
+    if (this.targetSensor.sensor_type === 'Cam.') {
+      this.$nextTick(() => {
+        this.initCameraStream();
+      });
+    }
+
     if (!this.chartFilterTemp.dateTimeRange) {
       this.chartFilterTemp.dateTimeRange = null;
     }
+
     this.updateChartOption();
   },
-
+  beforeUnmount() {
+    if (this.hls) {
+      this.hls.destroy();
+      this.hls = null;
+    }
+  },
   methods: {
     formatTimeOnly(ts) {
       const d = new Date(ts);
@@ -473,6 +490,32 @@ export default {
 
       await this.handleSensorHistory(start, end, this.chartFilterTemp.bucket);
     },
+    initCameraStream() {
+      if (this.targetSensor.sensor_type !== 'Cam.') return;
+
+      const video = this.$refs.Camera;
+      const streamUrl = 'http://localhost:8899/cam01.m3u8';
+
+      if (!video) return;
+
+      if (Hls.isSupported()) {
+        this.camHls = new Hls({
+          lowLatencyMode: true,
+          backBufferLength: 30,
+        });
+
+        this.camHls.loadSource(streamUrl);
+        this.camHls.attachMedia(video);
+
+        this.camHls.on(Hls.Events.MANIFEST_PARSED, () => {
+          video.play().catch(() => {});
+        });
+      } else if (video.canPlayType('application/vnd.apple.mpegurl')) {
+        // Safari รองรับ native
+        video.src = streamUrl;
+        video.play().catch(() => {});
+      }
+    },
   },
 };
 </script>
@@ -523,6 +566,11 @@ export default {
 
 .cam-wrapper {
   width: 100%;
-  height: 450px;
+  height: 490px;
+}
+
+.cam-video {
+  width: 100%;
+  height: 100%;
 }
 </style>

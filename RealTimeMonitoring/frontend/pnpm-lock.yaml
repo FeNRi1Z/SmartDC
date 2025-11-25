@@ -20,6 +20,9 @@ dependencies:
   grid-layout-plus:
     specifier: ^1.1.1
     version: 1.1.1(vue@3.5.22)
+  hls.js:
+    specifier: ^1.6.15
+    version: 1.6.15
   pinia:
     specifier: ^3.0.3
     version: 3.0.3(vue@3.5.22)
@@ -2802,6 +2805,10 @@ packages:
     engines: {node: '>= 0.4'}
     dependencies:
       function-bind: 1.1.2
+
+  /hls.js@1.6.15:
+    resolution: {integrity: sha512-E3a5VwgXimGHwpRGV+WxRTKeSp2DW5DI5MWv34ulL3t5UNmyJWCQ1KmLEHbYzcfThfXG8amBL+fCYPneGHC4VA==}
+    dev: false
 
   /hookable@5.5.3:
     resolution: {integrity: sha512-Yc+BQe8SvoXH1643Qez1zqLRmbA5rCL+sSmk6TVos0LWVfNIB7PGncdlId77WzLGSIB5KaWgTaNTs2lNVEI6VQ==}

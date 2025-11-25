@@ -479,7 +479,10 @@
           sortable
         >
           <template #default="scope">
-            <el-tag style="width: 5rem">
+            <el-tag
+              color="#65737e"
+              style="width: 5rem; border-color: transparent; color: white"
+            >
               {{ scope.row.equipment_type }}
             </el-tag>
           </template>
@@ -551,7 +554,12 @@
           <div class="manage-card" @click="handleRowClick(item.data)">
             <!-- Header -->
             <div class="card-header">
-              <el-tag size="small">{{ item.data.equipment_type }}</el-tag>
+              <el-tag
+                size="small"
+                color="#65737e"
+                style="width: 5rem; border-color: transparent; color: white"
+                >{{ item.data.equipment_type }}</el-tag
+              >
               <el-tag
                 :type="item.data.status === 'Active' ? 'success' : 'info'"
                 size="small"
@@ -686,9 +694,23 @@ export default {
             trigger: ['blur', 'change'],
           },
           {
-            pattern:
-              /^(25[0-5]|2[0-4]\d|[01]?\d\d?)\.(25[0-5]|2[0-4]\d|[01]?\d\d?)\.(25[0-5]|2[0-4]\d|[01]?\d\d?)\.(25[0-5]|2[0-4]\d|[01]?\d\d?)$/,
-            message: 'Invalid IP address format',
+            validator: (rule, value, callback) => {
+              if (!value) {
+                return callback(new Error('Address is required'));
+              }
+
+              const ipWithPort =
+                /^((25[0-5]|2[0-4]\d|[01]?\d\d?)\.){3}(25[0-5]|2[0-4]\d|[01]?\d\d?)(:\d{1,5})?$/;
+
+              const hostWithPort =
+                /^(localhost|(([a-zA-Z0-9-]+\.)*[a-zA-Z0-9-]+))(:(\d{1,5}))?$/;
+
+              if (ipWithPort.test(value) || hostWithPort.test(value)) {
+                callback();
+              } else {
+                callback(new Error('Invalid host / IP format'));
+              }
+            },
             trigger: ['blur', 'change'],
           },
         ],

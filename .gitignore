@@ -2,6 +2,14 @@
 # 🧠 SmartDC - Global .gitignore
 # ============================================
 
+# ignore only generated stream files
+mockup_cam/*.m3u8
+mockup_cam/*.ts
+
+# (optional) ignore temp files
+mockup_cam/*.tmp
+mockup_cam/*.log
+
 # --- OS / Editor ---
 .DS_Store
 Thumbs.db

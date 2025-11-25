@@ -6,9 +6,7 @@ namespace backend.Services.Notification
 {
     public class LineService
     {
-        private readonly string _token = Environment.GetEnvironmentVariable("CHANNEL_ACCESS_TOKEN") ?? "";
-
-        // =================== ของเดิม (ห้ามลบ) ===================
+        private readonly string _token = Environment.GetEnvironmentVariable("LINE_ACCESS_TOKEN") ?? "";
 
         public async Task ReplyAsync(string replyToken, string message)
         {

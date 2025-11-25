@@ -38,6 +38,7 @@ namespace backend.Services.Notification
             var db = scope.ServiceProvider.GetRequiredService<DataContext>();
             var mail = scope.ServiceProvider.GetRequiredService<EmailService>();
             var line = scope.ServiceProvider.GetRequiredService<LineService>();
+            var telegram = scope.ServiceProvider.GetRequiredService<TelegramService>();
 
             Console.WriteLine("⬇️ Fetching Not sent Notification Events");
             var events = await db.SensorEvents
@@ -79,7 +80,6 @@ namespace backend.Services.Notification
                 var ev = item.Event;
                 var dto = item.Dto;
 
-                // หา user ที่ต้องแจ้งเตือน
                 var users = await db.AlertUsers
                     .Include(a => a.user_)
                     .Include(a => a.sensor_type_)
@@ -101,6 +101,12 @@ namespace backend.Services.Notification
                     if (!string.IsNullOrWhiteSpace(user.line_oa_id))
                     {
                         await line.SendAnomalyAlert(user.line_oa_id, dto);
+                    }
+
+                    // Telgram
+                    if (!string.IsNullOrWhiteSpace(u.user_?.telegram_id))
+                    {
+                        await telegram.PushAnomalyAsync(u.user_.telegram_id, dto);
                     }
                 }
 

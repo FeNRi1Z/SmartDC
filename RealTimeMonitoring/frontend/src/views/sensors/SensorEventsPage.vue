@@ -719,7 +719,9 @@ export default {
           formatter: (params) => {
             const i = params[0].dataIndex;
             const row = this.cusumSeries[i];
-            const fullTime = new Date(row.timestamp).toLocaleString();
+            const fullTime = new Date(row.timestamp).toLocaleString('en-GB', {
+              hour12: false,
+            });
 
             const rowHtml = (name, value) => `
           <div style="color:${colors[name]}; font-weight:500;">

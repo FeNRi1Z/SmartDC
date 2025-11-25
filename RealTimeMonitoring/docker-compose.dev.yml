@@ -42,7 +42,8 @@ services:
       - DOTNET_USE_POLLING_FILE_WATCHER=true
       - DOTNET_WATCH_RESTART_ON_RUDE_EDIT=true
       - OPENROUTER_API_KEY=${OPENROUTER_API_KEY}
-      - CHANNEL_ACCESS_TOKEN=${CHANNEL_ACCESS_TOKEN}
+      - LINE_ACCESS_TOKEN=${LINE_ACCESS_TOKEN}
+      - TELEGRAM_ACCESS_TOKEN=${TELEGRAM_ACCESS_TOKEN}
     volumes:
       - ./backend:/app          # Source code
       - nuget_cache:/root/.nuget/packages

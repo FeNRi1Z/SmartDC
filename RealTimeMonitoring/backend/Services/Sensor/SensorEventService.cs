@@ -14,14 +14,10 @@ namespace backend.Services.Sensor
     public class SensorEventService : ISensorEventService
     {
         private readonly DataContext _context;
-        private readonly IHubContext<SensorEventHub> _hub;
-        private readonly EmailService _emailService;
 
         public SensorEventService(DataContext context, IHubContext<SensorEventHub> hub, EmailService emailService)
         {
             _context = context;
-            _hub = hub;
-            _emailService = emailService;
         }
 
         public async Task<int> BackfillThresholdEventsAsync(Guid? sensorId = null, DateTime? start = null, DateTime? end = null, bool clearExisting = false)

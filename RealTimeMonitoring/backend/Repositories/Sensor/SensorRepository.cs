@@ -96,7 +96,6 @@ namespace backend.Repositories.Sensor
         public async Task<SensorTypes?> GetSensorTypeByIdAsync(Guid id)
         {
             return await _context.SensorTypes.FindAsync(id);
-
         }
 
         // Event
@@ -194,5 +193,70 @@ namespace backend.Repositories.Sensor
 
             return result;
         }
+
+        // Alert
+        public async Task<List<UsersAlertDto>> GetUsersAlertAsync()
+        {
+            var result = await _context.Users
+                .Where(u => u.role == UserRole.admin)
+                .Select(u => new UsersAlertDto
+                {
+                    id = u.id,
+                    username = u.username,
+                    name = u.first_name + " " + u.last_name,
+                    email = u.email,
+                    line_oa_id = u.line_oa_id,
+                    telegram_id = u.telegram_id,
+                    sensorTypes = _context.AlertUsers
+                        .Where(a => a.user_!.id == u.id)
+                        .Select(a => a.sensor_type_!.id)
+                        .ToList()
+                })
+                .ToListAsync();
+
+            return result;
+        }
+        public async Task UpdateUsersAlertAsync(List<UpdateUserAlertDto> dtoList)
+        {
+            foreach (var dto in dtoList)
+            {
+                var newTypes = dto.sensorTypes ?? new List<Guid>();
+
+                var existing = await _context.AlertUsers
+                    .Where(a => a.user_id == dto.userId)
+                    .ToListAsync();
+
+                var existingIds = existing
+                    .Select(x => x.sensor_type_id)
+                    .ToList();
+
+                // delete removed ones
+                var toDelete = existing
+                    .Where(x => !newTypes.Contains(x.sensor_type_id))
+                    .ToList();
+
+                if (toDelete.Any())
+                    _context.AlertUsers.RemoveRange(toDelete);
+
+                // insert new ones
+                var toAdd = newTypes
+                    .Where(id => !existingIds.Contains(id))
+                    .ToList();
+
+                foreach (var sensorTypeId in toAdd)
+                {
+                    _context.AlertUsers.Add(new AlertUser
+                    {
+                        id = Guid.NewGuid(),
+                        user_id = dto.userId,
+                        sensor_type_id = sensorTypeId,
+                        created_at = DateTime.Now
+                    });
+                }
+            }
+
+            await _context.SaveChangesAsync();
+        }
+
     }
 }

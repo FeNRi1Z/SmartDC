@@ -17,12 +17,16 @@ namespace backend.Repositories.Sensor
         Task<Sensors?> GetSensorByIdAsync(Guid id);
         Task<EquipmentTypes?> GetEquipmentTypeByIdAsync(Guid id);
         Task<SensorTypes?> GetSensorTypeByIdAsync(Guid id);
-        
+
         // Event
         Task<List<SensorEventDto>> GetSensorEventsAsync();
         Task<List<CusumPlotDto>> GetCusumPlotAsync(Guid eventId);
 
         // Monitoring
         Task<List<SensorHistoryPointDto>> GetSensorHistoryAsync(Guid id, SensorHistoryQueryDto dto);
+
+        // Alert
+        Task<List<UsersAlertDto>> GetUsersAlertAsync();
+        Task UpdateUsersAlertAsync(List<UpdateUserAlertDto> dtoList);
     }
 }

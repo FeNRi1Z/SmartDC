@@ -566,11 +566,12 @@ export default {
 
 .cam-wrapper {
   width: 100%;
-  height: 490px;
+  height: 494px;
+  display: flex;
+  justify-content: center;
 }
 
 .cam-video {
-  width: 100%;
   height: 100%;
 }
 </style>

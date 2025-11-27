@@ -417,6 +417,9 @@ export const useSensorStore = defineStore('sensor', {
         this.fetchRooms(),
       ]);
     },
+    async preloadSensorAlertData() {
+      await Promise.all([this.fetchSensorTypes()]);
+    },
     applyFilters(payload, type) {
       if (type === 'event') {
         console.log('Apply Filter Payload:', payload);

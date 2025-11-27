@@ -35,15 +35,10 @@ namespace backend.Migrations
                         .HasColumnType("timestamp without time zone")
                         .HasDefaultValueSql("CURRENT_TIMESTAMP");
 
-                    b.Property<Guid?>("sensor_type_id")
+                    b.Property<Guid>("sensor_type_id")
                         .HasColumnType("uuid");
 
-                    b.Property<DateTime>("updated_at")
-                        .ValueGeneratedOnAdd()
-                        .HasColumnType("timestamp without time zone")
-                        .HasDefaultValueSql("CURRENT_TIMESTAMP");
-
-                    b.Property<Guid?>("user_id")
+                    b.Property<Guid>("user_id")
                         .HasColumnType("uuid");
 
                     b.HasKey("id");
@@ -735,11 +730,15 @@ namespace backend.Migrations
                 {
                     b.HasOne("backend.Models.SensorTypes", "sensor_type_")
                         .WithMany()
-                        .HasForeignKey("sensor_type_id");
+                        .HasForeignKey("sensor_type_id")
+                        .OnDelete(DeleteBehavior.Cascade)
+                        .IsRequired();
 
                     b.HasOne("backend.Models.Users", "user_")
                         .WithMany()
-                        .HasForeignKey("user_id");
+                        .HasForeignKey("user_id")
+                        .OnDelete(DeleteBehavior.Cascade)
+                        .IsRequired();
 
                     b.Navigation("sensor_type_");
 

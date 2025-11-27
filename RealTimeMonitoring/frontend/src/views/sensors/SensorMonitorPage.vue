@@ -545,7 +545,7 @@ import {
   ElCollapseItem,
 } from 'element-plus';
 
-import MonitoringChart from '../../components/molecules/sensor/MonitoringChart.vue';
+import MonitoringChart from '../../components/organisms/sensor/MonitoringChart.vue';
 
 export default {
   name: 'SensorMonitorPage',

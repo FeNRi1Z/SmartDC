@@ -16,12 +16,16 @@ namespace backend.Services.Sensor
         Task<ServiceResponse<string>> UpdateSensorAsync(Guid id, UpdateSensorDto dto);
         Task<ServiceResponse<string>> SoftDeleteSensorAsync(Guid id);
         Task<ServiceResponse<List<LookupDto>>> GetSensorTypesAsync();
-        
+
         // Event
         Task<ServiceResponse<List<SensorEventDto>>> GetSensorEventsAsync();
         Task<List<CusumPlotDto>> GetCusumPlotAsync(Guid eventId);
 
         // Monitoring
         Task<ServiceResponse<List<SensorHistoryPointDto>>> GetSensorHistoryAsync(Guid id, SensorHistoryQueryDto dto);
+
+        // Alert
+        Task<ServiceResponse<List<UsersAlertDto>>> GetUsersAlertAsync();
+        Task<ServiceResponse<string>> UpdateUsersAlertAsync(List<UpdateUserAlertDto> dtoList);
     }
 }

@@ -307,5 +307,22 @@ namespace backend.Services.Sensor
             response.Data = result;
             return response;
         }
+
+        // Alert
+        public async Task<ServiceResponse<List<UsersAlertDto>>> GetUsersAlertAsync()
+        {
+            var response = new ServiceResponse<List<UsersAlertDto>>();
+            response.Data = (await _sensorRepository.GetUsersAlertAsync()).ToList();
+            return response;
+        }
+        public async Task<ServiceResponse<string>> UpdateUsersAlertAsync(List<UpdateUserAlertDto> dtoList)
+        {
+            var response = new ServiceResponse<string>();
+            await _sensorRepository.UpdateUsersAlertAsync(dtoList);
+            response.Data = "Updated successfully";
+            response.Success = true;
+            response.Message = "Alert user updated succesfully";
+            return response;
+        }
     }
 }

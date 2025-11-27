@@ -108,5 +108,19 @@ namespace backend.Controllers.Sensor
             var result = await _sensorService.GetSensorHistoryAsync(id, dto);
             return Ok(result);
         }
+
+        // Alert
+        [HttpGet("sensors/alerts")]
+        public async Task<IActionResult> GetUsersAlert()
+        {
+            var res = await _sensorService.GetUsersAlertAsync();
+            return Ok(res);
+        }
+        [HttpPost("sensors/alerts")]
+        public async Task<IActionResult> UpdateUsersAlert([FromBody] List<UpdateUserAlertDto> dto)
+        {
+            var res = await _sensorService.UpdateUsersAlertAsync(dto);
+            return Ok(res);
+        }
     }
 }

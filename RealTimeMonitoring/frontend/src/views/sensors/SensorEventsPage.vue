@@ -701,14 +701,18 @@ export default {
 
       const colors = {
         Value: '#5470C6',
-        Mean: '#91CC75',
+        TargetValue: '#91CC75',
         UC: '#2f2f2f',
         LC: '#FF9800',
-        UCL: '#00BCD4',
-        LCL: '#FFC107',
+        UCL: '#DC0000',
+        LCL: '#DC0000',
       };
 
       const f = (v) => Number(v).toFixed(3);
+      const cusumMerged = this.cusumSeries.map((d) => {
+        // เลือกค่าที่แรงกว่า
+        return Math.abs(d.uc) >= Math.abs(d.lc) ? d.uc : -Math.abs(d.lc);
+      });
 
       this.cusumOption = {
         tooltip: {
@@ -734,9 +738,8 @@ export default {
           <div style="font-size:12px">
             <div style="font-weight:600; margin-bottom:4px;">${fullTime}</div>
             ${rowHtml('Value', row.value)}
-            ${rowHtml('Mean', row.baseline_mean)}
-            ${rowHtml('UC', row.uc)}
-            ${rowHtml('LC', row.lc)}
+            ${rowHtml('TargetValue', row.baseline_mean)}
+            ${rowHtml('CUSUM', Math.abs(row.uc) >= Math.abs(row.lc) ? row.uc : -Math.abs(row.lc))}
             ${rowHtml('UCL', row.ucl)}
             ${rowHtml('LCL', row.lcl)}
           </div>
@@ -747,7 +750,7 @@ export default {
         grid: { left: 50, right: 20, top: 30, bottom: 40 },
 
         legend: {
-          data: ['Value', 'Mean', 'UC', 'LC', 'UCL', 'LCL'],
+          data: ['Value', 'TargetValue', 'CUSUM', 'UCL', 'LCL'],
           top: 0,
         },
 
@@ -781,28 +784,20 @@ export default {
             lineStyle: { color: colors.Value },
           },
           {
-            name: 'Mean',
+            name: 'TargetValue',
             type: 'line',
             data: this.cusumSeries.map((d) => d.baseline_mean),
             smooth: true,
             symbolSize: 0,
-            lineStyle: { type: 'dashed', color: colors.Mean },
+            lineStyle: { type: 'dashed', color: colors.TargetValue },
           },
           {
-            name: 'UC',
+            name: 'CUSUM',
             type: 'line',
-            data: this.cusumSeries.map((d) => d.uc),
+            data: cusumMerged,
             smooth: true,
             symbolSize: 4,
-            lineStyle: { color: colors.UC },
-          },
-          {
-            name: 'LC',
-            type: 'line',
-            data: this.cusumSeries.map((d) => d.lc),
-            smooth: true,
-            symbolSize: 4,
-            lineStyle: { color: colors.LC },
+            lineStyle: { color: '#2f2f2f' },
           },
           {
             name: 'UCL',

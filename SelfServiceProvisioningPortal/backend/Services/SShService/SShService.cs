@@ -12,7 +12,7 @@ namespace backend.Services.SShService
 
         // (ในคลาส SShService.cs)
 
-        public async Task<ServiceResponse<string>> ExecuteSShCommand(string host, string username, string password, string description, string interfaceName)
+        public async Task<ServiceResponse<string>> ExecuteSShCommand(SshCommandRequest request)
         {
             var res = new ServiceResponse<string>();
 
@@ -24,9 +24,9 @@ namespace backend.Services.SShService
                 {
                     // 2. ย้าย client เข้ามาใน using() เพื่อการันตีว่า Disconnect เสมอ
                     //    แม้ว่าจะเกิด Error (ทำให้เราลบ finally บล็อกได้)
-                    using (var client = new SshClient(host, username, password))
+                    using (var client = new SshClient(request.Host, request.Username, request.Password))
                     {
-                        Console.WriteLine($"Connecting to {host}");
+                        Console.WriteLine($"Connecting to {request.Host}");
                         client.Connect();
                         Console.WriteLine("Connected");
 
@@ -43,12 +43,12 @@ namespace backend.Services.SShService
                             stream.WriteLine("conf t");
                             WaitForPrompt(stream, promptRegex);
 
-                            Console.WriteLine($"Configuration interface {interfaceName}");
-                            stream.WriteLine($"int {interfaceName}");
+                            Console.WriteLine($"Configuration interface {request.InterfaceName}");
+                            stream.WriteLine($"interface {request.InterfaceName}");
                             WaitForPrompt(stream, promptRegex);
 
-                            Console.WriteLine($"Setting description to : {description}");
-                            stream.WriteLine($"description {description}");
+                            Console.WriteLine($"Setting description to : {request.Description}");
+                            stream.WriteLine($"description {request.Description}");
                             WaitForPrompt(stream, promptRegex);
 
                             Console.WriteLine("Exiting configuration mode");
@@ -87,14 +87,55 @@ namespace backend.Services.SShService
         {
             timeout ??= TimeSpan.FromSeconds(10); // Default 10-second timeout
 
-            string output = stream.Expect(promptRegex, timeout.Value);
+            // ใช้ StringBuilder เพื่อเก็บข้อความที่ Router ส่งมาเรื่อยๆ
+            var outputBuffer = new System.Text.StringBuilder();
+            var sw = System.Diagnostics.Stopwatch.StartNew();
 
-            if (output == null)
+            while (sw.Elapsed < timeout.Value)
             {
-                throw new Exception($"Timeout waiting for prompt. Last output: {stream.Read()}");
+                // ตรวจสอบว่ามีข้อมูลใหม่ใน stream หรือไม่
+                if (stream.DataAvailable)
+                {
+                    string data = stream.Read(); // อ่านข้อมูลใหม่
+                    outputBuffer.Append(data);   // ต่อเข้า buffer
+
+                    // --- นี่คือ DEBUG Line ที่สำคัญ ---
+                    // พิมพ์ทุกอย่างที่ Router ส่งมาให้เราเห็นใน Console แบบ Real-time
+                    // (ใช้ Console.Write เพื่อไม่ให้ขึ้นบรรทัดใหม่)
+                    Console.Write(data);
+                    // ---------------------------------
+
+                    string currentOutput = outputBuffer.ToString();
+
+                    // เช็กว่าเจอ Prompt (Regex) ที่เรารออยู่หรือยัง
+                    if (promptRegex.IsMatch(currentOutput))
+                    {
+                        // ถ้าเจอ... ให้เช็ก Error ก่อนเป็นอันดับแรก
+                        if (currentOutput.Contains("% Invalid input") ||
+                            currentOutput.Contains("% Incomplete command") ||
+                            currentOutput.Contains("% Ambiguous command"))
+                        {
+                            sw.Stop();
+                            // ขึ้นบรรทัดใหม่เพื่อให้ log อ่านง่าย
+                            Console.WriteLine($"\n--- DEBUG (Command Error) ---\n{currentOutput}\n--------------------------");
+                            throw new Exception($"Cisco command failed. Router responded with: {currentOutput}");
+                        }
+
+                        // ถ้าไม่เจอ Error และเจอ Prompt ที่รอ... ถือว่าสำเร็จ
+                        sw.Stop();
+                        return currentOutput;
+                    }
+                }
+
+                // หน่วงเวลาเล็กน้อยเพื่อไม่ให้ CPU ทำงานหนัก
+                Task.Delay(100).Wait();
             }
 
-            return output;
+            // ถ้าหลุดจาก Loop มาได้ แปลว่า Timeout
+            sw.Stop();
+            string finalOutput = outputBuffer.ToString();
+            Console.WriteLine($"\n--- DEBUG (Timeout) ---\nLast output: {finalOutput}\n-----------------------");
+            throw new Exception($"Timeout waiting for prompt ({promptRegex}). Last output: {finalOutput}");
         }
 
     }

@@ -60,3 +60,8 @@
   --foundationsecondarynormal: rgba(96, 142, 201, 1);
   --foundationseptenarynormal: rgba(237, 242, 248, 1);
 }
+body{
+  margin: 0;
+  font-family: "Inter", Helvetica;
+  background-color: var(--foundationseptenarynormal);
+}

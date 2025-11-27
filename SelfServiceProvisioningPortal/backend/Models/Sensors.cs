@@ -1,5 +1,6 @@
 using System;
 using System.Collections.Generic;
+using System.ComponentModel.DataAnnotations.Schema;
 using System.Linq;
 using System.Threading.Tasks;
 
@@ -14,6 +15,9 @@ namespace backend.Models
         public int? register { get; set; }
         public int? func_code { get; set; }
         public int? read_num { get; set; } = 1;
+        
+        [Column(TypeName = "jsonb")]
+      public Dictionary<string, object>? config { get; set; }
 
         public DateTime created_at { get; set; } = DateTime.Now;
         public DateTime updated_at { get; set; } = DateTime.Now;

@@ -7,6 +7,6 @@ namespace backend.Services.SShService
 {
     public interface ISShService
     {
-        Task<ServiceResponse<string>> ExecuteSShCommand(string host, string username, string password, string description, string interfaceName);
+        Task<ServiceResponse<string>> ExecuteSShCommand(SshCommandRequest request);
     }
 }

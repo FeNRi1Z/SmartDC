@@ -29,7 +29,7 @@ namespace backend.Data
                 // 2) บังคับ DateTime => timestamp without time zone
                 foreach (var prop in entityType.GetProperties())
                 {
-                    if (prop.ClrType == typeof(DateTime))
+                    if (prop.ClrType == typeof(DateTime)  || prop.ClrType == typeof(DateTime?))
                     {
                         prop.SetColumnType("timestamp without time zone");
 

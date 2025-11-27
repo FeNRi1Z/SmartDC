@@ -24,7 +24,7 @@
       <el-button
         class="confirm-button"
         type="primary"
-        @click="dialogVisible = true"
+        @click="handleCheck"
         >Confirm</el-button
       >
     </div>
@@ -45,6 +45,19 @@
         </div>
       </template>
     </el-dialog>
+    <el-dialog v-model="dialogWarning" title="Warning" width="600" draggable>
+    <span>You cannot change package while your request is still Pending or In Progress.</span>
+    <p>Please wait until your current request is processed</p>
+    <p>Or click "Select other rack" to return to Colocation Management page</p>
+    <template #footer>
+      <div class="dialog-footer">
+        <el-button  @click="dialogWarning = false">
+          Close
+        </el-button>
+        <el-button type="primary" @click="$router.back()">Select other rack</el-button>
+      </div>
+    </template>
+  </el-dialog>
   </div>
 </template>
 
@@ -58,11 +71,16 @@ export default {
       currentPackages: [],
       selectPackage: null,
       dialogVisible: false,
+      dialogWarning: false,
       package:{}
     };
   },
   props: {
     id: {
+      type: String,
+      required: true,
+    },
+    status: {
       type: String,
       required: true,
     },
@@ -78,6 +96,13 @@ export default {
     }
   },
   methods: {
+    handleCheck() {
+      if (this.status === "Pending" || this.status === "In Progress") {
+        this.dialogWarning = true;
+      } else {
+        this.dialogVisible = true;
+      }
+    },
     handleCardClick(item) {
       this.selectPackage = item;
     },
@@ -94,7 +119,7 @@ export default {
         }
       }
        ).then((response)=>{
-        console.log(response.data);
+        console.log("this is response from success request ",response.data);
         this.$router.push('/Management/Colocation')
         ElNotification({
         title: "Success",
@@ -115,7 +140,7 @@ export default {
     },
   },
   beforeCreate(){
-    axios.get("http://localhost:5181/api/Rack/GetAllServicePackages")
+    axios.get("http://localhost:5181/api/Package/GetAllServicePackages")
     .then((response)=>{
       this.currentPackages = response.data.data.filter(pkg => pkg.service_type_.type_name === "Colocation")
     })

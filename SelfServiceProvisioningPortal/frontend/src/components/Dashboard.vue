@@ -4,7 +4,7 @@
     <GridLayout
       :layout="currentLayout"
       :col-num="colNum"
-      :row-height="150"
+      :row-height="130"
       :is-draggable="false"
       :is-resizable="false"
       :responsive="true"
@@ -22,78 +22,140 @@
         :i="item.i"
       >
         <div v-if="item.i === 'service-overview'" class="service-desktop">
-          <p>Service Overview</p>
-          <el-scrollbar height="220px">
+          <p class="header-each">Rack Information</p>
+          <el-scrollbar height="250px">
             <el-table
               :data="tableRack"
-              border
               :header-cell-style="{
                 backgroundColor: 'var(--foundationprimarynormal)',
                 color: 'var(--foundation-septenarylight-hover)',
                 fontWeight: 'bold',
                 textAlign: 'left',
-                fontSize: 'clamp(16px,20px,24px)',
-                height: '80px',
+                fontSize: '16px',
+                height: '60px',
               }"
+              :cell-style="cellStyle"
               :row-style="{ height: '40px' }"
               highlight-current-row
-              @current-change="handleCurrentChange"
+              @current-change="handleCurrentChangeRack"
               :row-class-name="tableRowClassName"
             >
-              <el-table-column prop="rack" label="Rack" />
-              <el-table-column prop="location" label="Location" />
-              <el-table-column prop="bandwidth" label="Bandwidth" />
-              <el-table-column prop="current" label="Current Draw Cap" />
+              <el-table-column label="Rack" min-width="40px">
+                <template #default="scope">
+                  <strong>{{
+                    scope.row.package_bandwidth_.rack_.rack_name
+                  }}</strong>
+                </template>
+              </el-table-column>
+              <el-table-column label="Location">
+                <template #default="scope">
+                  Room
+                  {{ scope.row.package_bandwidth_?.rack_?.room_?.room_name }}
+                </template>
+              </el-table-column>
+              <el-table-column label="Bandwidth">
+                <template #default="scope">
+                  {{ scope.row.package_bandwidth_?.packages_?.value }}
+                  {{
+                    scope.row.package_bandwidth_?.packages_?.service_type_?.unit
+                  }}
+                </template>
+              </el-table-column>
+              <el-table-column label="Current Draw Cap">
+                <template #default="scope">
+                  {{ scope.row.package_colocation_?.packages_?.value }}
+                  {{
+                    scope.row.package_colocation_?.packages_?.service_type_
+                      ?.unit
+                  }}
+                </template>
+              </el-table-column>
             </el-table>
           </el-scrollbar>
         </div>
 
         <div v-if="item.i === 'service-overview'" class="service-mobile">
           <p class="service-overview-mobile">Service Overview</p>
-          <el-card v-for="(item, index) in tableRack" :key="index">
-            <div class="top-content">
-              <h3 class="name-rack">Rack {{ item.rack }}</h3>
-              <p class="location-rack">{{ item.location }}</p>
-            </div>
-            <p class="bandwidth-rack">Bandwidth: {{ item.bandwidth }}</p>
-            <p class="current-rack">Current Draw Cap: {{ item.current }}</p>
-          </el-card>
+          <el-scrollbar height="480px" width="400px">
+            <el-card v-for="(item, index) in tableRack" :key="index">
+              <div class="top-content">
+                <h1 class="name-rack">
+                  Rack {{ item.package_bandwidth_.rack_.rack_name }}
+                </h1>
+                <p class="location-rack">
+                  {{ item.package_bandwidth_.rack_.room_.room_name }}
+                </p>
+              </div>
+              <p class="bandwidth-rack">
+                Bandwidth: {{ item.package_bandwidth_?.packages_?.value }}
+                {{ item.package_bandwidth_?.packages_?.service_type_?.unit }}
+              </p>
+              <p class="current-rack">
+                Current Draw Cap:
+                {{ item.package_colocation_?.packages_?.value }}
+                {{ item.package_colocation_?.packages_?.service_type_?.unit }}
+              </p>
+            </el-card>
+          </el-scrollbar>
         </div>
-
-        <div v-if="item.i === 'billing'">
-          <p>Billing</p>
-          <el-card class="card-current-package">
-            <p>Current Bill</p>
-            <p>XX.XX</p>
-            <p>due: 15/12/2025</p>
+        <div v-if="item.i === 'summary'" class="summary-content">
+          <el-card class="card-current-bill">
+            <p class="header-summary">Current Monthly Bill</p>
+            <p class="body-summary">{{currentBill}} Baht</p>
+            <p class="others-summary">due: 15/12/2025</p>
+          </el-card>
+          <el-card class="card-total-rack">
+            <p class="header-summary">Total Racks</p>
+            <p class="body-summary">{{ tableRack.length }}</p>
+          </el-card>
+          <el-card class="avg-bandwidth">
+            <p class="header-summary">Average Bandwidth</p>
+            <span class="body-summary">{{averageBandwidth}}</span> <span>{{bandwidthUnit}}</span>
+          </el-card>
+          <el-card class="avg-current-draw-cap">
+            <p class="header-summary">Average Current Draw Cap</p>
+            <span class="body-summary">{{ averageCurrentDrawCap }}</span> <span>{{currentDrawCapUnit}}</span>
           </el-card>
         </div>
 
         <div v-if="item.i === 'table-events'" class="event-desktop">
-          <p>All Events</p>
-          <el-scrollbar height="310px">
+          <p class="header-each">Recent Events</p>
+          <el-scrollbar height="780px">
             <el-table
-              :data="tableEvents"
-              border
+              :data="taskStore.tableEvent.slice(0, 5)"
               :header-cell-style="{
                 backgroundColor: 'var(--foundationprimarynormal)',
                 color: 'var(--foundation-septenarylight-hover)',
                 fontWeight: 'bold',
                 textAlign: 'left',
-                fontSize: 'clamp(16px,20px,24px)',
-                height: '80px',
+                fontSize: '16px',
+                height: '60px',
               }"
+              :cell-style="cellStyle"
               :row-style="{ height: '40px' }"
               highlight-current-row
-              @current-change="handleCurrentChange"
+              @current-change="handleCurrentChangeEvent"
               :row-class-name="tableRowClassName"
             >
-              <el-table-column prop="recent" label="Recent Events" />
+              <el-table-column label="Rack" min-width="80px">
+                <template #default="scope">
+                  <strong>{{ scope.row.rack_.rack_name }}</strong>
+                </template>
+              </el-table-column>
+              <el-table-column label="Details" min-width="200px">
+                <template #default="scope">
+                  Change
+                  {{ scope.row.from_package_.service_type_.type_name }} package
+                  to {{ scope.row.to_package_?.value }}
+                  {{ scope.row.to_package_?.service_type_?.unit }}
+                </template>
+              </el-table-column>
               <el-table-column
                 prop="status"
                 label="Status"
                 align="center"
                 class-name="status-column-center"
+                min-width="120px"
               >
                 <template #default="scope">
                   <el-tag
@@ -110,14 +172,19 @@
 
         <div v-if="item.i === 'table-events'" class="events-mobile">
           <p class="all-event">All Events</p>
-          <el-card v-for="(item, index) in tableEvents" :key="index">
-            <div class="top-detail">
-              <p class="recent">{{ item.recent }}</p>
-            </div>
+          <el-card
+            v-for="(item, index) in taskStore.tableEvent.slice(0, 5)"
+            :key="index"
+          >
             <div class="bottom-detail">
-              <el-tag :type="getStatusType(item.status)" disable-transitions>
-                {{ item.status }}
-              </el-tag>
+              <span class="icon-event">{{ findIcon(item.status) }}</span>
+              <p class="recent">
+                Change {{ item.from_package_.service_type_.type_name }} package
+                to {{ item.to_package_?.value }}
+                {{ item.to_package_?.service_type_?.unit }} #{{
+                  item.rack_.rack_name
+                }}
+              </p>
             </div>
           </el-card>
         </div>
@@ -125,12 +192,31 @@
           <p class="usage-header">Usage Monitoring</p>
           <div class="graph-all">
             <div class="graph-current">
-              <p>Current Usage</p>
-              <v-chart class="chart" :option="option" autoresize />
+              <div class="header-graph">
+                <p class="title-usage">Current Usage</p>
+                <el-date-picker
+                  v-model="datepickCurrentDrawCap"
+                  type="daterange"
+                  range-separator="to"
+                  start-placeholder="Start date"
+                  end-placeholder="End date"
+                />
+              </div>
+              <v-chart class="chart" :option="currentDrawCapUsage" autoresize />
             </div>
             <div class="graph-bandwidth">
-              <p>Bandwidth Usage</p>
-              <v-chart class="chart" :option="optionbandwidth" autoresize />
+              <div class="header-graph">
+                <p class="title-usage">Bandwidth Usage</p>
+                <el-date-picker
+                  v-model="datepickBandwidth"
+                  type="daterange"
+                  range-separator="to"
+                  start-placeholder="Start date"
+                  end-placeholder="End date"
+
+                />
+              </div>
+              <v-chart class="chart" :option="bandwidthUsage" autoresize />
             </div>
           </div>
         </div>
@@ -140,13 +226,18 @@
 </template>
 
 <script>
+import axios from "axios";
+import { useTaskStore } from "../Stores/TaskStore";
 import { GridLayout, GridItem } from "grid-layout-plus";
 import { use } from "echarts/core";
 import { CanvasRenderer } from "echarts/renderers";
 import { LineChart } from "echarts/charts";
-import { GridComponent, TitleComponent,
+import {
+  GridComponent,
+  TitleComponent,
   TooltipComponent,
-  LegendComponent } from "echarts/components";
+  LegendComponent,
+} from "echarts/components";
 import VChart, { THEME_KEY } from "vue-echarts";
 use([
   CanvasRenderer,
@@ -154,7 +245,7 @@ use([
   GridComponent,
   TitleComponent,
   TooltipComponent,
-  LegendComponent
+  LegendComponent,
 ]);
 export default {
   name: "Dashboard",
@@ -164,130 +255,92 @@ export default {
       currentBreakpoint: "lg",
       layout: {
         lg: [
-          { x: 0, y: 0, w: 5, h: 2, i: "service-overview" },
-          { x: 5, y: 0, w: 3, h: 2, i: "billing" },
-          { x: 0, y: 2, w: 3, h: 3, i: "table-events" },
-          { x: 3, y: 2, w: 5, h: 5, i: "usage-monitoring" },
+          { x: 0, y: 0, w: 8, h: 1, i: "summary" },
+          { x: 0, y: 1, w: 4, h: 2, i: "service-overview" },
+          { x: 4, y: 1, w: 4, h: 3, i: "table-events" },
+          { x: 0, y: 4, w: 8, h: 3, i: "usage-monitoring" },
         ],
         md: [
-          { x: 0, y: 0, w: 5, h: 2, i: "service-overview" },
-          { x: 5, y: 0, w: 3, h: 2, i: "billing" },
-          { x: 0, y: 2, w: 3, h: 3, i: "table-events" },
-          { x: 3, y: 2, w: 5, h: 5, i: "usage-monitoring" },
+          { x: 0, y: 0, w: 8, h: 1, i: "summary" },
+          { x: 0, y: 1, w: 4, h: 2, i: "service-overview" },
+          { x: 4, y: 1, w: 4, h: 3, i: "table-events" },
+          { x: 0, y: 4, w: 8, h: 5, i: "usage-monitoring" },
         ],
         sm: [
-          { x: 0, y: 0, w: 2, h: 2, i: "service-overview" },
-          { x: 2, y: 0, w: 2, h: 2, i: "billing" },
-          { x: 0, y: 2, w: 2, h: 3, i: "table-events" },
-          { x: 2, y: 2, w: 2, h: 5, i: "usage-monitoring" },
+          { x: 0, y: 0, w: 4, h: 1, i: "summary" },
+          { x: 0, y: 1, w: 2, h: 2, i: "service-overview" },
+          { x: 2, y: 1, w: 2, h: 3, i: "table-events" },
+          { x: 0, y: 4, w: 4, h: 5, i: "usage-monitoring" },
         ],
         xs: [
-          { x: 0, y: 0, w: 2, h: 3, i: "service-overview" },
-          { x: 0, y: 3, w: 2, h: 2, i: "billing" },
-          { x: 0, y: 5, w: 2, h: 3, i: "table-events" },
-          { x: 0, y: 8, w: 2, h: 5, i: "usage-monitoring" },
+          { x: 0, y: 0, w: 2, h: 1, i: "summary" },
+          { x: 0, y: 1, w: 2, h: 2, i: "service-overview" },
+          { x: 0, y: 3, w: 2, h: 3, i: "table-events" },
+          { x: 0, y: 6, w: 2, h: 5, i: "usage-monitoring" },
         ],
         xxs: [
-          { x: 0, y: 0, w: 2, h: 3, i: "service-overview" },
-          { x: 0, y: 3, w: 2, h: 2, i: "billing" },
-          { x: 0, y: 5, w: 1, h: 3, i: "table-events" },
-          { x: 0, y: 8, w: 1, h: 5, i: "usage-monitoring" },
+          { x: 0, y: 0, w: 1, h: 2, i: "summary" },
+          { x: 0, y: 2, w: 1, h: 3, i: "service-overview" },
+          { x: 0, y: 5, w: 1, h: 7, i: "table-events" },
+          { x: 0, y: 12, w: 1, h: 5, i: "usage-monitoring" },
         ],
       },
       currentRow: null,
-      tableRack: [
-        {
-          rack: "A01",
-          location: "Room XX",
-          bandwidth: "xx.xx Mbps",
-          current: "xx.xx KVA",
-        },
-        {
-          rack: "B12",
-          location: "Room XX",
-          bandwidth: "xx.xx Mbps",
-          current: "xx.xx KVA",
-        },
-        {
-          rack: "C43",
-          location: "Room XX",
-          bandwidth: "xx.xx Mbps",
-          current: "xx.xx KVA",
-        },
-        {
-          rack: "D27",
-          location: "Room XX",
-          bandwidth: "xx.xx Gbps",
-          current: "xx.xx KVA",
-        },
-        {
-          rack: "D28",
-          location: "Room XX",
-          bandwidth: "xx.xx Gbps",
-          current: "xx.xx KVA",
-        },
-      ],
-      tableEvents: [
-        {
-          recent: "Change Bandwidth to xx Mbps",
-          status: "Pending",
-        },
-        {
-          recent: "Change Current Draw Cap to xx KVA",
-          status: "In Progress",
-        },
-        {
-          recent: "Change Current Draw Cap to xx KVA",
-          status: "Not Approved",
-        },
-        {
-          recent: "Change Bandwidth to xx Gbps",
-          status: "Success",
-        },
-        {
-          recent: "Change Bandwidth to xx Gbps",
-          status: "Unsuccess",
-        },
-      ],
-      option: {
-        title:{
+      tableRack: [],
+      tableEvents: [],
+      currentBill: 0,
+      datepickBandwidth: null,
+      datepickCurrentDrawCap: null,
+      averageCurrentDrawCap: 0,
+      averageBandwidth: 0,
+      currentDrawCapUnit: "",
+      bandwidthUnit: "",
+      currentDrawCapUsage: {
+        title: {
           text: "Current Draw Cap Usage Over 7 days",
-          textStyle:this.chartTitle
+          textStyle: this.chartTitle,
+        },
+         tooltip:{
+          trigger: 'axis'
         },
         xAxis: {
           type: "category",
-          data: ['M', 'Tu', 'W', 'Th', 'F', 'Sa', 'Su']
+          data: [],
         },
         yAxis: {
-          type: "value"
+          type: "value",
+          scale: true,
+          splitNumber: 3,
         },
-        series: [
-          {
-            data: [120, 200, 150, 80, 70, 110, 130],
-            type: "line"
-          }
-        ]
+        series: [],
       },
-      optionbandwidth: {
-        title:{
+      bandwidthUsage: {
+        title: {
           text: "Bandwidth Usage Over 7 days",
-          textStyle:this.chartTitle
+          textStyle: this.chartTitle,
+        },
+        tooltip:{
+          trigger: 'axis'
         },
         xAxis: {
           type: "category",
-          data: ['M', 'Tu', 'W', 'Th', 'F', 'Sa', 'Su']
+          data: [],
         },
         yAxis: {
-          type: "value"
+          type: "value",
+          scale: true,
+          splitNumber: 3,
         },
-        series: [
-          {
-            data: [10, 15, 10, 8, 12, 7, 6],
-            type: "line"
-          }
-        ]
+        legend:{
+          data: []
+        },
+        series: [],
       },
     };
+  },
+  setup() {
+    const taskStore = useTaskStore();
+    return { taskStore };
   },
   components: {
     GridLayout,
@@ -295,7 +348,7 @@ export default {
     VChart,
   },
   provide: {
-    [THEME_KEY]: "dark",
+    [THEME_KEY]: "light",
   },
   computed: {
     getStatusType() {
@@ -313,45 +366,65 @@ export default {
         }
       };
     },
+    findIcon() {
+      return (status) => {
+        if (status === "Pending") {
+          return "⏳";
+        } else if (status === "In Progress") {
+          return "🔄";
+        } else if (status === "Not Approved") {
+          return "⚠️";
+        } else if (status === "Success") {
+          return "✅";
+        } else if (status === "Unsuccess") {
+          return "❌";
+        }
+      };
+    },
     currentLayout() {
       return this.layout[this.currentBreakpoint] || this.layout.lg;
     },
-    chartTitle(){
+    chartTitle() {
       const width = window.innerWidth;
-      if(width < 820){
+      if (width < 820) {
         return {
-          fontSize:26
-        }
-      }
-      else if (width > 820 && width < 900){
+          fontSize: 26,
+        };
+      } else if (width > 820 && width < 900) {
         return {
-          fontSize:8
-        }
-      }
-      else if(width < 1200){
+          fontSize: 8,
+        };
+      } else if (width < 1200) {
         return {
-          fontSize:18
-        }
-      }
-      else{
+          fontSize: 18,
+        };
+      } else {
         return {
-          fontSize:14
-        }
+          fontSize: 14,
+        };
       }
-    }
+    },
   },
   methods: {
-    handleCurrentChange(val) {
+    cellStyle({ row }) {
+      if (row === this.currentRow) {
+        return {
+          backgroundColor: "var(--foundation-quinarynormal)",
+        };
+      }
+    },
+    handleCurrentChangeEvent(val) {
+      console.log("Selected Event Row:", val);
+      this.currentRow = val;
+      this.taskStore.selectEventRow = this.currentRow.id;
+      console.log("Selected Event ID:", this.taskStore.selectEventRow);
+      this.$router.push("/Events");
+    },
+    handleCurrentChangeRack(val) {
       this.currentRow = val;
     },
     tableRowClassName({ row }) {
       return row === this.currentRow ? "custom-current-row" : "";
-    },
-    goToNextPage() {
-      this.$router.push({
-        name: "BandwidthPackage", // ใช้ชื่อ route
-        params: { id: this.currentRow.rack }, // ต้องตรงกับ :id ใน path
-      });
     },
     onBreakpointChanged(newBreakpoint) {
       this.currentBreakpoint = newBreakpoint;
@@ -359,11 +432,140 @@ export default {
       const colsMap = { lg: 8, md: 8, sm: 4, xs: 2, xxs: 1 };
       this.colNum = colsMap[newBreakpoint] || 8;
     },
+    fetchUsageData(resourceType, startDate, endDate) {
+      return axios.get(
+        "http://localhost:5181/api/Rack/GetResourceUsageByType",
+        {
+          params: {
+            resourceType: resourceType,
+            startDate: startDate,
+            endDate: endDate,
+          },
+        }
+      );
+    },
+    fillChartData(chartOption, usageTable){
+      if(usageTable.length > 0) {
+        let unit = usageTable[0].resource_usage_[0].service_type_.unit;
+        chartOption.yAxis.name = unit;
+      }
+      chartOption.xAxis.data = usageTable[0].resource_usage_.map((entry) =>
+        new Date(entry.timestamp).toLocaleString("th-TH", {
+          month: "short",
+          day: "numeric",
+          year: "numeric",
+        })
+      );
+      const seriesData = usageTable.map((rackGroup) =>{
+        const lineData = rackGroup.resource_usage_.map((entry) => entry.volume)
+        return{
+          name: rackGroup.rack_name,
+          data: lineData,
+          type: "line",
+          label: {
+              show: true,
+              position: "top",
+
+            },
+        }})
+      chartOption.series = seriesData;
+
+    },
+    fetchAverageResource(){
+      return axios.get("http://localhost:5181/api/Rack/GetAverageResourceValue");
+    }
+  },
+  watch: {
+    async datepickBandwidth(value) {
+      let startDate = null;
+      let endDate = null;
+      if (value && value.length === 2) {
+        startDate = new Date(value[0]);
+        endDate = new Date(value[1]);
+        try {
+          const response = await this.fetchUsageData(
+            "Bandwidth",
+            startDate,
+            endDate
+          );
+          this.fillChartData(this.bandwidthUsage, response.data.data);
+        } catch (error) {
+          console.error("Error fetching bandwidth usage:", error);
+        }
+      }
+    },
+    async datepickCurrentDrawCap(value) {
+      let startDate = null;
+      let endDate = null;
+      if (value && value.length === 2) {
+        startDate = new Date(value[0]);
+        endDate = new Date(value[1]);
+        try {
+          const response = await this.fetchUsageData(
+            "Colocation",
+            startDate,
+            endDate
+          );
+          this.fillChartData(this.currentDrawCapUsage, response.data.data);
+        } catch (error) {
+          console.error("Error fetching current draw capacity usage:", error);
+        }
+      }
+    }
+  },
+  async created() {
+    try {
+      const response = await axios.get(
+        "http://localhost:5181/api/Rack/GetAllRacksForUser"
+      );
+      this.tableRack = response.data.data;
+    } catch (error) {
+      console.error("Error fetching racks:", error);
+    }
+    try {
+      const responseBandwidthUsage = await this.fetchUsageData(
+        "Bandwidth",
+        null,
+        null
+      );
+      this.fillChartData(this.bandwidthUsage, responseBandwidthUsage.data.data);
+
+      const responseCurrentDrawCap = await this.fetchUsageData(
+      "Colocation",
+      null,
+      null
+      );
+      this.fillChartData(this.currentDrawCapUsage, responseCurrentDrawCap.data.data);
+      const averageResponse = await this.fetchAverageResource();
+      this.averageCurrentDrawCap = averageResponse.data.data.average_current_draw_cap;
+      this.currentDrawCapUnit = averageResponse.data.data.current_draw_cap_unit;
+      this.averageBandwidth = averageResponse.data.data.average_bandwidth;
+      this.bandwidthUnit = averageResponse.data.data.bandwidth_unit;
+      const responsebill = await axios.get(
+        "http://localhost:5181/api/Rack/GetCurrentBill"
+      );
+      this.currentBill = responsebill.data.data;
+    } catch (error) {
+      console.error("Error fetching current usage:", error);
+    }
   },
 };
 </script>
 
 <style scoped>
+.summary-content {
+  display: flex;
+  flex-direction: row;
+  align-items: center;
+  justify-content: space-between;
+}
+.summary-content .el-card p {
+  margin-top: 5px;
+  margin-bottom: 10px;
+}
+.summary-content .header-summary {
+  margin-bottom: 15px !important;
+}
 .service-mobile,
 .events-mobile {
   display: none;
@@ -379,7 +581,8 @@ export default {
 .top-content {
   display: flex;
   gap: 140px; /* Adjust the gap between table and card */
-  align-items: flex-start; /* Aligns items to the top */
+  align-items: center; /* Aligns items to the top */
+  justify-content: space-between;
 }
 .billing {
   width: 400px;
@@ -388,9 +591,10 @@ export default {
   width: 650px;
 }
 .el-table {
-  font-size: clamp(16px, 20px, 24px);
+  font-size: 14px;
   color: var(--foundationprimarydark-hover);
   font-family: "Inter", Helvetica;
+  border-radius: 10px;
 }
 :deep(.el-table--border) {
   border: 1px solid var(--foundation-accentnormal);
@@ -402,27 +606,43 @@ export default {
 }
 .el-card {
   width: 100%;
-  max-width: 250px;
-  height: 170px;
+  max-width: 200px;
+  height: 110px;
   text-align: left;
+  border-radius: 10px;
+  --el-card-padding: 10px;
+  padding-left: 15px;
 }
 h1 {
   color: var(--foundationprimarynormal);
-  font-size: clamp(32px, 5vw, 70px);
+  font-size: 32px;
   font-family: "Inter", Helvetica;
   font-weight: bold;
 }
 p {
   color: var(--foundationprimarydark-hover);
-  font-size: clamp(16px, 20px, 24px);
   font-family: "Inter", Helvetica;
+}
+.header-each {
+  font-size: 16px;
+  font-weight: bold;
+}
+.header-summary {
+  font-size: 14px;
+}
+.body-summary {
+  font-size: 18px;
+  font-weight: bold;
+}
+.others-summary {
+  font-size: 12px;
 }
 .el-table .custom-current-row {
   background-color: var(--foundation-quinarynormal) !important;
   color: white; /* สีตัวหนังสือ */
 }
 .el-tag {
-  font-size: clamp(16px, 20px, 24px);
+  font-size: 14px;
   height: 35px;
   border-radius: 20px;
   background-color: white;
@@ -453,23 +673,48 @@ p {
   margin-left: auto;
   margin-right: auto;
 }
-.graph-all{
+.graph-all {
   display: flex;
   flex-direction: row; /* สั่งให้เรียงในแนวนอน (ซ้ายไปขวา) */
   gap: 20px;
   width: 100%;
+  background-color: white;
+  border-radius: 10px;
 }
-.graph-current,.graph-bandwidth {
-  width: 50%;
+.graph-current,
+.graph-bandwidth {
+  width: 48%;
+}
+.graph-current{
+  margin-left: 2%;
+}
+.graph-bandwidth{
+  margin-right: 2%;
 }
 .usage-header {
   width: 100%;
   text-align: center;
+  font-size: clamp(18px, 20px, 22px);
+  font-weight: bold;
 }
-
-.chart{
-  width:100%;
-  height: 250px;
+.header-graph{
+  display: flex;
+  justify-content: space-between;
+  align-items: center;
+  margin-bottom: 10px;
+}
+.el-date-picker {
+  --el-date-picker-border-color: var(--foundation-accentnormal);
+  --el-date-picker-hover-border-color: var(--foundationprimarynormal);
+}
+.title-usage{
+  margin-right: 20%;
+  width: 70%;
+  font-weight: bold;
+}
+.chart {
+  width: 100%;
+  height: 230px;
 }
 @media screen and (max-width: 1100px) {
   .dashboard-container {
@@ -483,13 +728,30 @@ p {
   .el-tag {
     font-size: 16px;
   }
-  .graph-all{
+  .el-card {
+    width: 150px;
+  }
+  .header-summary {
+    font-size: clamp(10px, 14px, 16px);
+  }
+  .body-summary {
+    font-size: clamp(20px, 22px, 24px);
+    font-weight: bold;
+  }
+  .others-summary {
+    font-size: clamp(8px, 10px, 12px);
+  }
+  .graph-all {
     flex-direction: column;
     align-items: center;
   }
-  .graph-current,.graph-bandwidth {
-  width: 100%;
-}
+  .graph-current,
+  .graph-bandwidth {
+    width: 90%;
+  }
+  .graph-current{
+    margin-left: 0;
+  }
 }
 @media screen and (max-width: 480px) {
   .service-desktop,
@@ -497,35 +759,57 @@ p {
     display: none;
   }
   .service-mobile,
-  .events-mobile {
+  .events-mobile,
+  .summary-content {
     display: flex; /* <-- เปลี่ยนเป็น flex */
     flex-wrap: wrap; /* <-- เพิ่ม: เพื่อให้ขึ้นบรรทัดใหม่ได้ */
     gap: 10px; /* <-- เพิ่ม: เพื่อสร้างช่องไฟ 10px ทั้งแนวนอนและแนวตั้ง */
+  }
+  .service-mobile .el-scrollbar {
+    width: 100%;
   }
   .service-overview-mobile,
   .all-event {
     width: 100%;
   }
-  .el-card {
-    --el-card-padding: 10px;
-
+  .summary-content .el-card {
+    max-width: 180px;
     height: 120px;
-    width: 45%;
+  }
+  .events-mobile .el-card {
+    height: 60px;
+    align-items: center;
+  }
+  .events-mobile .el-card .bottom-detail p {
+    margin-bottom: 5px !important;
+  }
+  .events-mobile .el-card {
+    width: 95%;
+  }
+  .icon-event {
+    margin-right: 3%;
+  }
+  .el-card {
+    padding: 10px;
+    margin-bottom: 10px;
+    width: 80%;
+    max-width: 420px;
   }
   .top-content {
     display: flex;
     height: 40px;
-
     gap: 10px;
+  }
+  .recent {
+    width: 100%;
   }
   .bottom-detail {
     display: flex;
-    justify-content: flex-end;
+    align-items: center;
   }
   .current-rack,
   .bandwidth-rack {
     font-size: 12px;
   }
-  
 }
 </style>

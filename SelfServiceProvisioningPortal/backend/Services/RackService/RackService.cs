@@ -5,6 +5,7 @@ using System.Security.Claims;
 using System.Security.Cryptography;
 using System.Threading.Tasks;
 using Microsoft.AspNetCore.Mvc;
+using System.Globalization;
 
 namespace backend.Services.RackService
 {
@@ -13,11 +14,15 @@ namespace backend.Services.RackService
         private readonly DataContext _context;
         private readonly IMapper _mapper;
         private readonly IHttpContextAccessor _httpContextAccessor;
-        public RackService(DataContext context, IMapper mapper, IHttpContextAccessor httpContextAccessor)
+        private readonly IEmailService _emailService;
+        private readonly IHubContext<ChatHub> _hubContext;
+        public RackService(DataContext context, IMapper mapper, IHttpContextAccessor httpContextAccessor, IEmailService emailService, IHubContext<ChatHub> hubContext)
         {
             _context = context;
             _mapper = mapper;
             _httpContextAccessor = httpContextAccessor;
+            _emailService = emailService;
+            _hubContext = hubContext;
         }
         private Guid GetUserId()
         {
@@ -29,7 +34,31 @@ namespace backend.Services.RackService
             throw new UnauthorizedAccessException("User is not authorized");
         }
         
-
+        public async Task<ServiceResponse<List<RackAllServiceDto>>> GetAllRacksForUser()
+        {
+            var res = new ServiceResponse<List<RackAllServiceDto>>();
+            var userId = GetUserId();
+            var dbRack = await _context.RackPackages
+                .Include(rp => rp.rack_)
+                    .ThenInclude(r => r.user_)
+                .Include(rp => rp.rack_)
+                    .ThenInclude(r => r.room_)
+                .Include(rp => rp.packages_)
+                    .ThenInclude(p => p.service_type_)
+                .Where(rp => rp.rack_.user_!.id == userId)
+                .GroupBy(rp => rp.rack_.id)
+                .Select(g => new RackAllServiceDto
+                {
+                    package_bandwidth_ = g.Where(rp => rp.packages_!.service_type_!.type_name == "Bandwidth")
+                                            .Select(rp => _mapper.Map<GetRackPackageDto>(rp))
+                                            .FirstOrDefault(),
+                    package_colocation_ = g.Where(rp => rp.packages_!.service_type_!.type_name == "Colocation")
+                                            .Select(rp => _mapper.Map<GetRackPackageDto>(rp))
+                                            .FirstOrDefault()
+                }).ToListAsync();
+            res.Data = dbRack;
+            return res;  
+        }
         public async Task<ServiceResponse<List<RackEventStatusDto>>> GetRacksByType(string type)
         {
             var res = new ServiceResponse<List<RackEventStatusDto>>();
@@ -118,15 +147,7 @@ namespace backend.Services.RackService
             res.Data = dbRackEvent;
             return res;
         }
-        public async Task<ServiceResponse<List<GetServicePackageDto>>> GetAllServicePackages()
-        {
-            var res = new ServiceResponse<List<GetServicePackageDto>>();
-            var dbPackages = await _context.ServicePackages
-                .Include(sp => sp.service_type_)
-                .ToListAsync();
-            res.Data = dbPackages.Select(p => _mapper.Map<GetServicePackageDto>(p)).ToList();
-            return res;
-        }
+        
         public async Task<ServiceResponse<GetRackPackageDto>> GetPackageByRackName(string rackName, string serviceType)
         {
             var res = new ServiceResponse<GetRackPackageDto>();
@@ -145,6 +166,9 @@ namespace backend.Services.RackService
         {
             var res = new ServiceResponse<GetSelfServiceEventDto>();
             var userId = GetUserId();
+            var emailNotification = await _context.ClientEmails.
+                Where(ce => ce.user_.id == userId && ce.is_selected == true)
+                .FirstOrDefaultAsync();
             var dbRackPackage = await _context.RackPackages
                 .Include(rp => rp.rack_)
                     .ThenInclude(r => r.user_)
@@ -152,23 +176,25 @@ namespace backend.Services.RackService
                     .ThenInclude(p => p.service_type_)
                 .Where(rp => rp.rack_.rack_name == rackName && rp.rack_.user_!.id == userId && rp.packages_!.service_type_!.type_name == serviceType)
                 .FirstOrDefaultAsync();
-            if(dbRackPackage ==null)
+            if (dbRackPackage == null)
             {
                 res.Success = false;
                 res.Message = "Rack or Package not found";
+                return res;
             }
             var dbNewPackage = await _context.ServicePackages
             .Include(sp => sp.service_type_)
             .Where(sp => sp.package_name == newPackageName)
                 .FirstOrDefaultAsync();
-            if(dbNewPackage == null)
+            if (dbNewPackage == null)
             {
                 res.Success = false;
                 res.Message = "New Package not  found";
+                return res;
             }
             var newEvent = new SelfServiceEvents
             {
-                rack_id = dbRackPackage!.rack_!.id,
+                rack_id = dbRackPackage.rack_.id,
                 from_package_ = dbRackPackage.packages_,
                 to_package_ = dbNewPackage,
                 status = EventStatus.Pending
@@ -177,8 +203,41 @@ namespace backend.Services.RackService
             await _context.SaveChangesAsync();
             dbRackPackage.packages_ = dbNewPackage;
             await _context.SaveChangesAsync();
-            res.Data = _mapper.Map<GetSelfServiceEventDto>(newEvent);
+            await _hubContext.Clients.All.SendAsync("NewEvents", _mapper.Map<GetSelfServiceEventDto>(newEvent));
+            var subject = $"You have changed your {serviceType} package";
+            var body = $"Dear {dbRackPackage.rack_.user_!.email},\n\n" +
+                        $"Your request to change your {serviceType} package at rack {rackName} has been received.\n\n" +
+                        $"Details of your request:\n" +
+                        $"You are asking to change package from {newEvent.from_package_!.package_name} with value {newEvent.from_package_!.value} {newEvent.from_package_!.service_type_!.unit}" +
+                        $" to {newEvent.to_package_!.package_name} with value {newEvent.to_package_!.value} {newEvent.to_package_!.service_type_!.unit}.\n\n" +
+                        $"Now the status of your request is {newEvent.status}." +
+                        $" Please wait for admin to approve your request and we will proceed to change your package at your rack later.\n\n";
+            if (emailNotification != null)
+            {
+                await _emailService.SendEmailAsync(new SendEmailRequest(emailNotification.email, subject, body));
+                res.Data = _mapper.Map<GetSelfServiceEventDto>(newEvent);
+                return res;
+            }
+            else
+            {
+                res.Success = false;
+                res.Message = "You have not selected email for noitification. Please select email in Manage Alert section.";
+                return res;
+            }
+        }
+        public async Task<ServiceResponse<float>> GetCurrentBill()
+        {
+            var res = new ServiceResponse<float>();
+            var userId = GetUserId();
+            var currentBill = await _context.RackPackages
+                .Include(rp => rp.rack_)
+                    .ThenInclude(r => r.user_)
+                .Include(rp => rp.packages_)
+                .Where(rp => rp.rack_.user_!.id == userId)
+                .SumAsync(rp => rp.packages_!.price);
+            res.Data = currentBill;
             return res;
         }
+        
     }
 }

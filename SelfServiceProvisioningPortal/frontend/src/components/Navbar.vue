@@ -54,13 +54,21 @@
               class="notification"
               src="https://c.animaapp.com/zlQUN8r7/img/notifications.svg"
           /></template>
-          <el-menu-item index="/Events/1">Event 1 In Progress</el-menu-item>
-          <el-menu-item index="/Events/2">Event 2 Success</el-menu-item>
-          <el-menu-item index="/Events/3">Event 3 Pending</el-menu-item>
+          <el-menu-item
+            v-for="(item, index) in filteredEvents"
+            :key="index"
+            :class="{ Read: item.is_read === true }"
+            ><div @click.stop="handleMarkAsRead(item.id)">
+              Rack {{ item.rack_.rack_name }} Change to
+              {{ item.to_package_.value }}
+              {{ item.to_package_.service_type_.unit }}
+              {{ item.status }}
+            </div></el-menu-item
+          >
         </el-sub-menu>
         <el-sub-menu index="5" popper-class="profile-popup-menu">
           <template #title
-            ><span class="material-symbols-outlined profile-icon" >
+            ><span class="material-symbols-outlined profile-icon">
               account_circle
             </span></template
           >
@@ -95,9 +103,7 @@
         v-else
       >
         <el-menu-item index="/" class="home-menu-item">Home</el-menu-item>
-        <el-button tag="router-link" to="/Login" >
-          Login
-        </el-button>
+        <el-button tag="router-link" to="/Login"> Login </el-button>
       </el-menu>
     </div>
     <!-- mobile view -->
@@ -121,13 +127,23 @@
               class="notification"
               src="https://c.animaapp.com/zlQUN8r7/img/notifications.svg"
           /></template>
-          <el-menu-item index="/Events/1">Event 1 In Progress</el-menu-item>
-          <el-menu-item index="/Events/2">Event 2 Success</el-menu-item>
-          <el-menu-item index="/Events/3">Event 3 Pending</el-menu-item>
+          <el-menu-item
+            v-for="(item, index) in filteredEvents"
+            :key="index"
+            :class="{ Read: item.is_read === true }"
+            ><div @click.stop="handleMarkAsRead(item.id)">
+               Rack {{ item.rack_.rack_name }} Change to
+              {{ item.to_package_.value }}
+              {{ item.to_package_.service_type_.unit }}
+              {{ item.status }}
+            </div></el-menu-item
+          >
         </el-sub-menu>
         <el-sub-menu index="5">
           <template #title
-            ><span class="material-symbols-outlined hamburger-icon"> menu </span></template
+            ><span class="material-symbols-outlined hamburger-icon">
+              menu
+            </span></template
           >
           <el-menu-item index="/Dashboard">Dashboard</el-menu-item>
           <el-sub-menu index="/Management">
@@ -168,7 +184,9 @@
           >
           <el-menu-item index="/ManageAlert">Manage Alert</el-menu-item>
 
-          <el-menu-item index="/Login" @click="handleLogout">Log Out</el-menu-item>
+          <el-menu-item index="/Login" @click="handleLogout"
+            >Log Out</el-menu-item
+          >
         </el-sub-menu>
       </el-menu>
 
@@ -184,11 +202,7 @@
         v-else
       >
         <el-menu-item index="/" class="home-menu-item">Home</el-menu-item>
-        <el-button
-          tag="router-link"
-          to="/Login"
-          class="login-button-mobile"
-        >
+        <el-button tag="router-link" to="/Login" class="login-button-mobile">
           Login
         </el-button>
       </el-menu>
@@ -197,10 +211,16 @@
 </template>
 
 <script>
+import axios from "axios";
 import { useRouter, useRoute } from "vue-router";
-import { useTaskStore } from '../Stores/TaskStore.js';
+import { useTaskStore } from "../Stores/TaskStore.js";
 export default {
   name: "Navbar",
+  data() {
+    return {
+      tableEvent: [],
+    };
+  },
   setup() {
     const router = useRouter();
     const route = useRoute();
@@ -211,34 +231,48 @@ export default {
     };
     return { route, handleSelect, taskStore };
   },
-  methods:{
-    handleLogout(){
+  computed: {
+    filteredEvents() {
+      return this.taskStore.allEvents.slice(0, 7);
+    },
+  },
+  methods: {
+    handleLogout() {
+      console.log("Logging out...");
       this.taskStore.clearToken();
-      location.reload();
+      this.taskStore.disConnect();
+      this.$router.push("/");
+    },
+    handleMarkAsRead(eventId) {
+      this.taskStore.markAsRead(eventId);
+      this.$router.push("/Events");
+      
+    },
+  },
+  created() {
+    this.taskStore.fetchData("timestamp", "descending");
+    if(!this.taskStore.connection)
+    {
+      this.taskStore.startConnect();
     }
-  }
+  },
 };
 </script>
 
 <style scoped>
-.hamburger-icon,.profile-icon{
+.hamburger-icon,
+.profile-icon {
   font-size: 32px;
-  font-variation-settings:
-  'FILL' 1,
-  'wght' 400,
-  'GRAD' 0,
-  'opsz' 40;
+  font-variation-settings: "FILL" 1, "wght" 400, "GRAD" 0, "opsz" 40;
 }
 .settings-icon,
 .notification-icon {
   font-size: 30px;
   margin-right: 3%;
-
 }
 .logout-icon {
   font-size: 26px;
   margin-right: 5%;
-
 }
 .Navbar-desktop {
   display: flex !important;
@@ -252,14 +286,13 @@ export default {
 :deep(.el-sub-menu__title),
 .el-sub-menu > .el-menu-item {
   margin: 0;
-  font-size: clamp(20px, 22px, 24px);
+  font-size: clamp(18px, 20px, 22px);
   font-family: "Inter", Helvetica;
   font-weight: 200;
 }
 .menu-icon {
   margin-right: 18px;
 }
-
 .el-button {
   background-color: var(--foundationseptenarynormal);
   color: var(--foundationsecondarynormal);
@@ -277,7 +310,7 @@ export default {
 }
 .home-menu-item {
   font-weight: bold;
-  font-size: 40px;
+  font-size: 30px;
   font-family: "Inter", Helvetica;
 }
 
@@ -289,7 +322,6 @@ export default {
 
 .Navbar-desktop .el-sub-menu:nth-last-child(2) {
   margin-left: auto;
-  
 }
 
 .el-menu-item:hover {
@@ -302,16 +334,27 @@ export default {
   color: var(--foundation-quinarynormal) !important;
 }
 @media screen and (max-width: 760px) {
+  .hamburger-icon,
+.profile-icon {
+  font-size: 24px;
+  font-variation-settings: "FILL" 1, "wght" 400, "GRAD" 0, "opsz" 40;
+}
+  li.el-sub-menu{
+    width: 80px;
+  }
   .Navbar-desktop {
     display: none !important;
   }
   .Navbar-mobile {
-
     display: flex !important;
     align-items: center;
-    height: 110px;
     width: 100%;
   }
+  .notification,
+.profile-menu {
+  width: 20px;
+  height: 20px;
+}
   .Navbar-mobile .el-sub-menu:nth-last-child(2) {
     margin-left: auto;
   }
@@ -320,6 +363,11 @@ export default {
     font-size: 24px;
     padding: 20px 25px;
   }
+  .el-menu-item,
+:deep(.el-sub-menu__title),
+.el-sub-menu > .el-menu-item {
+    font-size: clamp(16px, 18px, 20px);
+}
 }
 </style>
 
@@ -329,5 +377,8 @@ export default {
 .el-menu--popup .el-sub-menu__title {
   background-color: var(--foundationseptenarynormal) !important;
   color: var(--foundationprimarydarkhover) !important;
+}
+.el-menu--popup .el-menu-item.Read{
+  color: var(--foundation-quinarynormal-active) !important;
 }
 </style>

@@ -5,8 +5,8 @@
   <div class="card-container">
     <el-card class="card-current-package" v-if="package">
 
-      <p>{{package.packages_.value}} {{ package.packages_.service_type_.unit}}</p>
-        <p>{{ package.packages_.price}} Baht/Month</p>
+      <p>{{package.packages_?.value}} {{ package.packages_?.service_type_.unit}}</p>
+        <p>{{ package.packages_?.price}} Baht/Month</p>
     </el-card>
   </div>
    <p class="select">Select</p>
@@ -22,7 +22,7 @@
       <p>{{ item.value }} {{ item.service_type_.unit }}</p>
         <p>{{ item.price }} Baht/Month</p>
     </el-card>
-    <el-button class="confirm-button" type="primary" @click="dialogVisible = true">Confirm</el-button>
+    <el-button class="confirm-button" type="primary" @click="handleCheck">Confirm</el-button>
   </div>
   <el-dialog v-model="dialogVisible" title="Confirmation" width="500" draggable>
     <span
@@ -35,6 +35,19 @@
         <el-button type="primary" @click="handleConfirm">
           Confirm
         </el-button>
+      </div>
+    </template>
+  </el-dialog>
+  <el-dialog v-model="dialogWarning" title="Warning" width="600" draggable>
+    <span>You cannot change package while your request is still Pending or In Progress.</span>
+    <p>Please wait until your current request is processed</p>
+    <p>Or click "Select other rack" to return to Bandwidth Management page</p>
+    <template #footer>
+      <div class="dialog-footer">
+        <el-button  @click="dialogWarning = false">
+          Close
+        </el-button>
+        <el-button type="primary" @click="$router.back()">Select other rack</el-button>
       </div>
     </template>
   </el-dialog>
@@ -51,11 +64,16 @@ export default {
       currentPackages: [],
       selectPackage: null,
       dialogVisible: false,
+      dialogWarning: false,
       package:{}
     };
   },
   props: {
     id: {
+      type: String,
+      required: true,
+    },
+    status: {
       type: String,
       required: true,
     },
@@ -73,6 +91,14 @@ export default {
   methods:{
     handleCardClick(item){
         this.selectPackage = item;
+    },
+    handleCheck(){
+      if(this.status === "Pending" || this.status === "InProgress"){
+        this.dialogWarning = true;
+      }
+      else{
+        this.dialogVisible = true;
+      }
     },
     handleConfirm() {
       this.dialogVisible = false;
@@ -108,7 +134,7 @@ export default {
     },
   },
   beforeCreate(){
-    axios.get("http://localhost:5181/api/Rack/GetAllServicePackages")
+    axios.get("http://localhost:5181/api/Package/GetAllServicePackages")
     .then((response)=>{
       this.currentPackages = response.data.data.filter(pkg => pkg.service_type_.type_name === "Bandwidth")
     })

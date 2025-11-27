@@ -5,12 +5,23 @@ global using backend.Models;
 global using backend.Services.UserService;
 global using backend.Services.RackService;
 global using backend.Services.SShService;
+global using backend.Services.EventService;
+global using backend.Services.EmailService;
+global using backend.Services.WorkerService;
 global using backend.Dtos;
+global using backend.Contract;
+global using Microsoft.AspNetCore.SignalR;
 global using Renci.SshNet;
+global using backend.Options;
 global using Microsoft.EntityFrameworkCore;
+global using backend.Hubs;
 using Microsoft.AspNetCore.Authentication.JwtBearer;
 using Microsoft.IdentityModel.Tokens;
 using Microsoft.Extensions.Options;
+using Npgsql;
+using backend.Services.WorkerService;
+using backend.Services.ResourceUsageService;
+using backend.Services.PackageService;
 var builder = WebApplication.CreateBuilder(args);
 
 builder.Services.AddCors(options =>
@@ -19,13 +30,19 @@ builder.Services.AddCors(options =>
     {
         policy.WithOrigins("http://localhost:5173")
               .AllowAnyHeader()
-              .AllowAnyMethod();
+              .AllowAnyMethod()
+              .AllowCredentials();
     });
 });
+var dataSourceBuilder = new NpgsqlDataSourceBuilder(
+    builder.Configuration.GetConnectionString("DefaultConnection")
+);
+dataSourceBuilder.EnableDynamicJson();
+var dataSource = dataSourceBuilder.Build();
+
 builder.Services.AddDbContext<DataContext>(options =>
-{
-    options.UseNpgsql(builder.Configuration.GetConnectionString("DefaultConnection"));
-});
+    options.UseNpgsql(dataSource)
+);
 // Add services to the container.
 
 builder.Services.AddControllers()
@@ -41,8 +58,21 @@ builder.Services.AddAutoMapper(typeof(Program).Assembly);
 builder.Services.AddScoped<IUserService, UserService>();
 builder.Services.AddScoped<IRackService, RackService>();
 builder.Services.AddScoped<ISShService, SShService>();
+builder.Services.AddScoped<IEventService, EventService>();
 builder.Services.AddScoped<IAuthRepository, AuthRepository>();
+builder.Services.AddScoped<IEmailService, EmailService>();
+builder.Services.AddScoped<IResourceUsageService, ResourceUsageService>();
+builder.Services.AddScoped<IPackageService, PackageService>();
 builder.Services.AddHttpContextAccessor();
+builder.Services.AddSignalR();
+builder.Services.AddHttpClient("MyApiClient", client =>
+{
+    client.BaseAddress = new Uri(builder.Configuration["ApiBaseUrl"]!);
+});
+builder.Services.AddHostedService<WorkerService>();
+builder.Services.Configure<GmailOptions>(
+    builder.Configuration.GetSection(GmailOptions.GmailOptionsKey)
+);
 builder.Services.AddAuthentication(JwtBearerDefaults.AuthenticationScheme)
 .AddJwtBearer(options =>
 {
@@ -69,5 +99,5 @@ app.UseHttpsRedirection();
 app.UseAuthorization();
 
 app.MapControllers();
-
+app.MapHub<ChatHub>("/chathub");
 app.Run();

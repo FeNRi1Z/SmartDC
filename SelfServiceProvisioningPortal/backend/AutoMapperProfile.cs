@@ -19,13 +19,21 @@ namespace backend
             CreateMap<Rooms, GetRoomDto>();
             CreateMap<GetRackPackageDto, RackPackages>();
             CreateMap<RackPackages, GetRackPackageDto>();
+            CreateMap<RackPackages, GetRackPackageDto>();
             CreateMap<ServiceTypes, GetServiceTypeDto>();
             CreateMap<GetServiceTypeDto, ServiceTypes>();
             CreateMap<ServicePackages, GetServicePackageDto>();
             CreateMap<GetServicePackageDto, ServicePackages>();
             CreateMap<SelfServiceEvents, GetSelfServiceEventDto>();
             CreateMap<GetSelfServiceEventDto, SelfServiceEvents>();
-            
+            CreateMap<UpdateUserDto, Users>();
+            CreateMap<Users, UpdateUserDto>();
+            CreateMap<ClientEmails, GetClientEmailDto>();
+            CreateMap<GetClientEmailDto, ClientEmails>();
+            CreateMap<ResourceUsage, GetResourceUsageDto>();
+            CreateMap<GetResourceUsageDto, ResourceUsage>();
+            CreateMap<AddServicePackageDto, ServicePackages>();
+            CreateMap<ServicePackages, AddServicePackageDto>();
         }
     }
 }

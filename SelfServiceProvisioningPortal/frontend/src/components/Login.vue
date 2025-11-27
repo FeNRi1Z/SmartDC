@@ -111,7 +111,7 @@ export default {
   width: 40%;
 }
 h1 {
-  font-size: clamp(80px, 84px, 96px);
+  font-size: clamp(76px, 78px, 80px);
   font-family: "Inter", Helvetica;
   font-weight: bold;
   color: var(--foundationprimarydark-hover);
@@ -134,15 +134,15 @@ h1 {
   margin-left: auto;
   margin-right: auto;
   height: 6vh;
-  font-size: clamp(20px, 22px, 24px);
+  font-size: clamp(18px, 20px, 22px);
   font-family: "Inter", Helvetica;
-  margin-top: 3%;
+  margin-top: 2%;
 }
 
 :deep(.el-input__inner::placeholder) {
   color: var(--foundation-primarylight-active);
   opacity: 1;
-  font-size: clamp(20px, 22px, 24px);
+  font-size: clamp(18px, 20px, 22px);
   font-family: "Inter", Helvetica;
 }
 .actions {
@@ -159,10 +159,10 @@ h1 {
   margin-right: auto;
 }
 .el-button {
-  margin-top: 10%;
+  margin-top: 8%;
   width: 100%;
-  height: 81px;
-  font-size: 36px;
+  height: 70px;
+  font-size: 34px;
   font-family: "Inter", Helvetica;
   background-color: var(--foundationsecondarynormal);
   color: var(--foundationseptenarynormal);
@@ -177,14 +177,28 @@ h1 {
   }
   .Welcome {
     width: 100%;
-    height: 30vh;
+    height: 20vh;
   }
   .text {
-    font-size: clamp(80px, 90px, 100px);
+    font-size: clamp(50px, 60px, 70px);
   }
   .el-form {
     width: 100%;
-    height: auto;
   }
+  h1{
+    font-size: clamp(30px, 32px, 34px);
+  }
+  :deep(.el-form-item__label),
+:deep(.el-checkbox__label) {
+  font-size: 18px;
+}
+:deep(.el-input__inner::placeholder) {
+  font-size: clamp(14px, 16px, 18px);
+}
+.el-button {
+  margin-top: 5%;
+  height: 60px;
+  font-size: 28px;
+}
 }
 </style>

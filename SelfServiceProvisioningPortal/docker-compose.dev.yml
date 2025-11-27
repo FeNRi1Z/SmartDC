@@ -39,6 +39,7 @@ services:
       - "5181:5181"
     environment:
       - ASPNETCORE_ENVIRONMENT=Development
+      - DOTNET_USE_POLLING_FILE_WATCHER=1
     volumes:
       - ./backend:/app
       - nuget_cache:/root/.nuget/packages

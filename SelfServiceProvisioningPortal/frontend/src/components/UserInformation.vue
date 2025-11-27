@@ -1,113 +1,199 @@
 <template>
-  
-  <el-form
-    :model="formData"
-    :inline="true"
-    label-position="top"
-  >
-  <h1>User Information</h1>
-    <el-form-item label="First Name" label-position="top">
-      <el-input v-model="formData.firstName" type="text"></el-input>
+  <el-form ref="userFormRef" :model="formData" :inline="true" label-position="top" :rules="rules">
+    <div class="header">
+      <h1>User Information</h1>
+      <p>Update your personal details below</p>
+    </div>
+    <div class="form-container">
+    <el-form-item label="First Name" label-position="top" prop="first_name">
+      <el-input v-model="formData.first_name" type="text"></el-input>
     </el-form-item>
-    <el-form-item label="Last Name" label-position="top">
-      <el-input v-model="formData.lastName" type="text"></el-input>
+    <el-form-item label="Last Name" label-position="top" prop="last_name">
+      <el-input v-model="formData.last_name" type="text"></el-input>
     </el-form-item>
-    <el-form-item label="Phone Number" label-position="top">
-      <el-input v-model="formData.phoneNumber" type="tel"></el-input>
+    <el-form-item label="Phone Number" label-position="top" prop="phone">
+      <el-input v-model="formData.phone" type="tel"></el-input>
     </el-form-item>
-    <el-form-item label="Email" label-position="top">
+    <el-form-item label="Email" label-position="top" prop="email">
       <el-input v-model="formData.email" type="email"></el-input>
     </el-form-item>
-    <el-form-item label="Address" label-position="top">
+    <el-form-item label="Address" label-position="top" prop="address">
       <el-input v-model="formData.address"></el-input>
     </el-form-item>
-    <el-form-item label="Postal Code" label-position="top">
-      <el-input v-model="formData.postalCode"></el-input>
+    <el-form-item label="Postal Code" label-position="top" prop="post_code">
+      <el-input v-model="formData.post_code"></el-input>
     </el-form-item>
     <el-form-item class="actions">
       <el-button @click="Cancel" type="danger" class="cancel">Cancel</el-button>
       <el-button type="primary" @click="Save" class="save">Save</el-button>
     </el-form-item>
+    </div>
 
-    <el-dialog v-model="dialogVisible" title="Confirmation" width="500" draggable>
-    <span>Do you sure to change your information?</span>
-    <template #footer>
-      <div class="dialog-footer">
-        <el-button @click="dialogVisible = false">Cancel</el-button>
-        <el-button type="primary" @click="handleConfirm">
-          Confirm
-        </el-button>
-      </div>
-    </template>
-  </el-dialog>
-
+    <el-dialog
+      v-model="dialogVisible"
+      title="Confirmation"
+      width="500"
+      draggable
+    >
+      <span>Do you sure to change your information?</span>
+      <template #footer>
+        <div class="dialog-footer">
+          <el-button @click="dialogVisible = false">Cancel</el-button>
+          <el-button type="primary" @click="handleConfirm"> Confirm </el-button>
+        </div>
+      </template>
+    </el-dialog>
   </el-form>
 </template>
 
 <script>
-import { ElNotification } from 'element-plus'
+import axios from "axios";
+import { ElNotification } from "element-plus";
 
 export default {
   name: "UserInformation",
   data() {
     return {
-      formData: {
-        firstName: "",
-        lastName: "",
-        phoneNumber: "",
-        email: "",
-        address: "",
-        postalCode: "",
-      },
-      SaveData: {
-        firstName: "",
-        lastName: "",
-        phoneNumber: "",
-        email: "",
-        address: "",
-        postalCode: "",
-      },
+      formData: {},
+      SaveData: {},
       dialogVisible: false,
+      rules: {
+        first_name: [
+          {
+            required: true,
+            message: "First Name is required",
+            trigger: "change",
+            type: "string",
+          },
+        ],
+        last_name: [
+          {
+            required: true,
+            message: "Last Name is required",
+            trigger: "change",
+            type: "string",
+          },
+        ],
+        phone: [
+          {
+            required: true,
+            message: "Phone Number is required",
+            trigger: "change",
+            type: "string",
+          },
+        ],
+        email: [
+          {
+            required: true,
+            message: "Email is required",
+            trigger: "change",
+            type: "email",
+          },
+        ],
+        address: [
+          {
+            required: true,
+            message: "Address is required",
+            trigger: "change",
+            type: "string",
+          },
+        ],
+        post_code: [
+          {
+            required: true,
+            message: "Postal Code is required",
+            trigger: "change",
+            type: "string",
+          },
+        ],
+      },
     };
   },
   methods: {
-    Save() {
+    async Save() {
+      try{
+        await this.$refs.userFormRef.validate();
       this.SaveData = JSON.parse(JSON.stringify(this.formData));
       this.dialogVisible = true;
+      }catch(error){
+        console.error("Validation failed:",error)
+        ElNotification({
+          title: "Error",
+          message: "Please correct the errors in the form before saving.",
+          type: "error",
+        })
+      }
     },
     Cancel() {
       this.formData = JSON.parse(JSON.stringify(this.SaveData));
       ElNotification({
-        title: 'Error',
-        message: 'Your Changes have been discarded.',
-        type: 'error',
-      })
+        title: "Error",
+        message: "Your Changes have been discarded.",
+        type: "error",
+      });
     },
-    handleConfirm(){
-        this.dialogVisible = false;
-        ElNotification({
-        title: 'Success',
-        message: 'Your User Information has been updated.',
-        type: 'success',
-      })
-  }
+    handleConfirm() {
+      this.dialogVisible = false;
+      axios
+        .post("http://localhost:5181/api/User/SaveUserData", {
+          first_name: this.formData.first_name,
+          last_name: this.formData.last_name,
+          phone: this.formData.phone,
+          email: this.formData.email,
+          address: this.formData.address,
+          post_code: this.formData.post_code,
+        })
+        .then((response) => {
+          console.log(response.data);
+          ElNotification({
+            title: "Success",
+            message: "Your User Information has been updated.",
+            type: "success",
+          });
+        })
+        .catch((error) => {
+          console.error(error);
+          ElNotification({
+            title: "Error",
+            message: "Your User Information could not be updated.",
+            type: "error",
+          });
+        });
+    },
+  },
+  async created() {
+    const response = await axios.get(
+      "http://localhost:5181/api/User/GetCurrentUser"
+    );
+    this.formData = response.data.data;
+    this.SaveData = JSON.parse(JSON.stringify(response.data.data));
   },
 };
 </script>
 
 <style scoped>
-h1{
-    width: 100%;
-    font-size: clamp(45px,48px,52px);
-    font-weight: bold;
+.header {
+  width: 90%;
+  margin-left: auto;
+  margin-right: auto;
+}
+.form-container{
+  width:90%;
+  background-color: white;
+  display: flex;
+  flex-wrap: wrap;
+  box-shadow: var(--foundation-senarynormal-active) 0px 4px 12px;
+  border-radius: 10px;
+}
+h1 {
+  font-size: clamp(28px, 32px, 34px);
+  font-weight: bold;
   color: var(--foundationprimarynormal);
   font-family: "Inter", Helvetica;
-  margin-left: 5%;
 }
 
-
 :deep(.el-form-item__label) {
-  font-size: 24px;
+  font-size: 18px;
   color: var(--foundationprimarydark-hover);
   font-family: "Inter", Helvetica;
 }
@@ -115,19 +201,23 @@ h1{
   color: var(--foundationprimarydark-hover);
   font-family: "Inter", Helvetica;
   justify-content: center;
-  width: 80%;
+  width: 90%;
   margin-left: auto;
   margin-right: auto;
-  margin-top: 5%;
+  margin-top: 2%;
 }
 .el-form-item {
-  margin-top: 5%;
-  width: 40%;
+  width: 43%;
+  margin-top: 2%;
+  margin-left: 2%;
 }
 .el-input {
   margin-top: 2%;
-  height: 50px;
-  font-size: 18px;
+  height: 40px;
+  font-size: 14px;
+}
+:deep(.el-input__wrapper) {
+  background-color: var(--foundationseptenarynormal);
 }
 .actions {
   width: 200px;
@@ -151,18 +241,28 @@ h1{
   background-color: var(--foundationprimarynormal);
   color: var(--foundationseptenarynormal);
 }
-@media screen and (max-width:760px) {
+@media screen and (max-width: 760px) {
+  h1{
+    margin-left: 3%;
+  }
   .el-form-item {
-  margin-top: 5%;
-  margin-bottom: 5%;
-  width: 80%;
-  height: 70px;
+    width: 90%;
+    margin-top: 0%;
+    margin-bottom: 12px;
+  }
+  :deep(.el-form-item__label) {
+  font-size: 14px;
+  margin-bottom: 2px;
+  }
+  .el-input {
+  height: 35px;
+  font-size: 12px;
 }
-.actions {
-  width: 200px;
-  margin-left: auto;
-  margin-right: 3%;
-  margin-top: 8%;
-}
+  .actions {
+    width: 200px;
+    margin-left: auto;
+    margin-right: 3%;
+    margin-top: 3%;
+  }
 }
 </style>

@@ -24,8 +24,4 @@ export default {
 </script>
 
 <style scoped>
-.MainApp{
-  background-color: var(--foundationseptenarynormal);
-  min-height: 100vh;
-}
 </style>

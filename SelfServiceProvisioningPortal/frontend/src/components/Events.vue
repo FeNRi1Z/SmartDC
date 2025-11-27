@@ -6,7 +6,8 @@
         class="filter-button"
         type="primary"
         @click="dialogVisible = true"
-        ><span class="material-symbols-outlined filter-icon"> filter_alt </span> Filter</el-button
+        ><span class="material-symbols-outlined filter-icon"> filter_alt </span>
+        Filter</el-button
       >
     </div>
     <el-table
@@ -19,24 +20,51 @@
         color: 'var(--foundationseptenarynormal)',
         fontWeight: 'bold',
         textAlign: 'left',
-        fontSize: '24px',
-        height: '80px',
+        fontSize: '20px',
+        height: '60px',
       }"
       :row-style="{ height: '60px' }"
       highlight-current-row
       @current-change="handleCurrentChange"
       :row-class-name="tableRowClassName"
+      @sort-change="handleSortChange"
     >
-      <el-table-column prop="details" label="Details" />
-      <el-table-column prop="date" label="Date" sortable />
+      <el-table-column prop="rack_.rack_name" label="Rack" />
+      <el-table-column label="Details">
+        <template #default="scope">
+          Change {{ scope.row.to_package_.service_type_.type_name }} From
+          {{ scope.row.from_package_.value }}
+          {{ scope.row.from_package_.service_type_.unit }} To
+          {{ scope.row.to_package_.value }}
+          {{ scope.row.to_package_.service_type_.unit }}
+        </template>
+      </el-table-column>
+      <el-table-column
+        prop="timestamp"
+        label="Date"
+        sortable="custom"
+        :formatter="formatTimestamp"
+      />
       <el-table-column prop="status" label="Status" />
     </el-table>
-    <el-card v-for="(item, index) in paginationData" :key="index">
+    <el-card
+      v-for="(item, index) in paginationData"
+      :key="index"
+      :class="{ 'custom-current-row': item === currentRow }"
+      :id="`event-card-${item.id}`"
+    >
       <div class="top-detail">
-        <h3>{{ item.details }}</h3>
-        <p class="date">{{ item.date }}</p>
+        <h3>{{ item.rack_.rack_name }}</h3>
+        <p class="details">
+          Change {{ item.to_package_.service_type_.type_name }} From
+          {{ item.from_package_.value }}
+          {{ item.from_package_.service_type_.unit }} To
+          {{ item.to_package_.value }} {{ item.to_package_.service_type_.unit }}
+        </p>
       </div>
       <div class="bottom-detail">
+        <p class="date">{{ item.timestamp.toLocaleString("th-TH") }}</p>
+
         <el-tag :type="getStatusType(item.status)" disable-transitions>
           {{ item.status }}
         </el-tag>
@@ -44,11 +72,11 @@
     </el-card>
     <el-pagination
       :page-size="pageSize"
-      :pager-count="4"
+      :pager-count="5"
       background
       layout="prev, pager, next"
-      :total="tableData.length"
-      @current-change="currentPage = $event"
+      :total="filteredTableEvent.length"
+      v-model:current-page="currentPage"
     />
     <el-dialog v-model="dialogVisible" title="Filter" draggable width="400">
       <span>Please Select your filter options</span>
@@ -62,8 +90,8 @@
           <el-option
             v-for="(item, index) in detailOptions"
             :key="index"
-            :label="item"
-            :value="item"
+            :label="item.label"
+            :value="item.value"
           />
         </el-select>
         <el-select
@@ -99,19 +127,21 @@
 </template>
 
 <script>
+import { useTaskStore } from "../Stores/TaskStore";
 export default {
   name: "Events",
   data() {
     return {
       currentRow: null,
       dialogVisible: false,
+      selectEventRow: null,
       selectDetail: [],
       selectDetailOptions: [],
       selectStatus: [],
       selectStatusOptions: [],
-      detailOptions:[
-        "Bandwidth",
-        "Current Draw Cap",
+      detailOptions: [
+        { label: "Bandwidth", value: "Bandwidth" },
+        { label: "Current Draw Cap", value: "Colocation" },
       ],
       statusOptions: [
         "Pending",
@@ -120,61 +150,13 @@ export default {
         "Not Approved",
         "Unsuccess",
       ],
-      tableData: [
-        {
-          details: "Change Bandwidth to xx Mbps",
-          date: "2023-10-01 10:00:00",
-          status: "Pending",
-        },
-        {
-          details: "Change Current Draw Cap to xx Mbps",
-          date: "2023-10-02 11:00:00",
-          status: "In Progress",
-        },
-        {
-          details: "Change Current Draw Cap to xx Mbps",
-          date: "2023-10-02 11:00:00",
-          status: "Not Approved",
-        },
-        {
-          details: "Change Bandwidth to xx Mbps",
-          date: "2023-09-01 13:00:00",
-          status: "Success",
-        },
-        {
-          details: "Change Current Draw Cap to xx Mbps",
-          date: "2023-10-02 11:00:00",
-          status: "Unsuccess",
-        },
-        {
-          details: "Change Bandwidth to xx Mbps",
-          date: "2023-09-01 13:00:00",
-          status: "Success",
-        },
-        {
-          details: "Change Current Draw Cap to xx Mbps",
-          date: "2023-10-02 11:00:00",
-          status: "Not Approved",
-        },
-        {
-          details: "Change Bandwidth to xx Mbps",
-          date: "2023-09-01 13:00:00",
-          status: "Success",
-        },
-        {
-          details: "Change Bandwidth to xx Mbps",
-          date: "2023-10-01 10:00:00",
-          status: "Pending",
-        },
-        {
-          details: "Change Current Draw Cap to xx Mbps",
-          date: "2023-10-02 11:00:00",
-          status: "Unsuccess",
-        },
-      ],
       pageSize: 6,
       currentPage: 1,
     };
+  },
+  setup() {
+    const taskStore = useTaskStore();
+    return { taskStore };
   },
   computed: {
     paginationData() {
@@ -183,21 +165,24 @@ export default {
         this.currentPage * this.pageSize
       );
     },
-    filteredTableEvent(){
+    filteredTableEvent() {
       if (this.selectDetail.length === 0 && this.selectStatus.length === 0) {
-        return this.tableData
-      }
-      else if (this.selectDetail.length === 0){
-        return this.tableData.filter((event)=> this.selectStatus.includes(event.status))
-      }
-      else if (this.selectStatus.length ===0){
-        return this.tableData.filter((event)=> event.details.includes(this.selectDetail))
-      }
-      return this.tableData.filter(
-        (event)=>
-          event.details.includes(this.selectDetail) &&
+        return this.taskStore.tableEvent;
+      } else if (this.selectDetail.length === 0) {
+        return this.taskStore.tableEvent.filter((event) =>
           this.selectStatus.includes(event.status)
-      )
+        );
+      } else if (this.selectStatus.length === 0) {
+        return this.taskStore.tableEvent.filter((event) =>
+          this.selectDetail.includes(event.to_package_.service_type_.type_name)
+        );
+      }
+      return this.taskStore.tableEvent.filter(
+        (event) =>
+          this.selectDetail.includes(
+            event.to_package_.service_type_.type_name
+          ) && this.selectStatus.includes(event.status)
+      );
     },
     getStatusType() {
       return (status) => {
@@ -214,9 +199,17 @@ export default {
         }
       };
     },
+    idtoWatch() {
+      return this.taskStore.selectEventRow;
+    },
   },
   methods: {
     cellStyle({ row, column }) {
+      if (row === this.currentRow) {
+        return {
+          backgroundColor: "var(--foundation-quinarynormal)",
+        };
+      }
       if (column.property === "status") {
         if (row.status === "Pending") {
           return { backgroundColor: "#FFFFFF" };
@@ -250,35 +243,105 @@ export default {
       this.selectDetailOptions = [];
       this.selectStatusOptions = [];
     },
+    formatTimestamp(row, column, cellValue, index) {
+      if (!cellValue) return "";
+      // cellValue คือ Date object
+      const options = {
+        year: "numeric",
+        month: "short",
+        day: "numeric",
+        hour: "numeric",
+        minute: "numeric",
+        hour12: false,
+      };
+
+      // 3. แปลงเป็น String ไทย (พ.ศ.) เพื่อ "แสดงผล"
+      return cellValue.toLocaleString("th-TH", options);
+      // ผลลัพธ์: "5/11/2568, 22:46:38" (หรือใกล้เคียง)
+    },
+    handleSortChange({ prop, order }) {
+      const sortBy = prop;
+      const sortOrder = order;
+      this.taskStore.fetchData(sortBy, sortOrder);
+    },
+    findAndHighlight(id) {
+      console.log("Finding and highlighting ID:", id);
+      const targetIndex = this.filteredTableEvent.findIndex(
+        (event) => event.id === id
+      );
+      console.log("Target Index:", targetIndex);
+      if (targetIndex === -1) {
+        return;
+      }
+      const targetPage = Math.floor(targetIndex / this.pageSize) + 1;
+      console.log("Target Page:", targetPage);
+      this.currentPage = targetPage;
+      console.log("Current Page Set To:", this.currentPage);
+      this.currentRow = this.filteredTableEvent[targetIndex];
+      this.$nextTick(() => {
+        const rowElement = this.$el.querySelector(".custom-current-row");
+        console.log("Row Element:", rowElement);
+        if (rowElement) {
+          rowElement.scrollIntoView({ behavior: "smooth", block: "center" });
+          return;
+        }
+        const cardElement = this.$el.querySelector(`#event-card-${id}`);
+        if (cardElement) {
+          cardElement.scrollIntoView({ behavior: "smooth", block: "center" });
+        }
+      });
+    },
+  },
+  watch: {
+    idtoWatch(newVal) {
+      this.selectEventRow = newVal;
+      if (this.selectEventRow) {
+        this.findAndHighlight(this.selectEventRow);
+        this.taskStore.selectEventRow = null;
+      }
+    },
+  },
+  async created() {
+    this.selectEventRow = this.taskStore.selectEventRow;
+    await this.taskStore.fetchData("timestamp", "descending");
+    if (this.selectEventRow) {
+      this.findAndHighlight(this.selectEventRow);
+      this.taskStore.selectEventRow = null;
+    }
   },
 };
 </script>
 
 <style scoped>
-.container{
+.container {
   font-family: "Inter", Helvetica;
 }
 .el-table {
-  margin-top: 2%;
+  border-radius: 10px;
   margin-left: auto;
   margin-right: auto;
-  font-size: 20px;
+  font-size: 16px;
   color: var(--foundationprimarydark-hover);
   font-family: "Inter", Helvetica;
-  --el-table-border-color: var(--foundation-accentnormal);
+}
+:deep(.el-table--border th.el-table__cell),
+:deep(.el-table--border td.el-table__cell) {
+  border-right: 1px solid var(--foundation-accentnormal);
+  border-bottom: 1px solid var(--foundation-accentnormal);
 }
 .event-header {
   width: 90%;
   margin-left: auto;
   margin-right: auto;
   display: flex;
-  justify-content: space-between ;
+  justify-content: space-between;
   align-items: center;
 }
 .filter-button {
   border-color: var(--foundationsecondarynormal);
   color: var(--foundationsecondarynormal);
   background-color: white;
+  width: 70px;
 }
 .confirm-button {
   background-color: var(--foundationsecondarynormal);
@@ -291,13 +354,13 @@ export default {
 h1 {
   margin-top: 3%;
   color: var(--foundationprimarynormal);
-  font-size: 70px;
+  font-size: 32px;
   font-family: "Inter", Helvetica;
   font-weight: bold;
 }
 .el-pagination {
   margin-top: 2%;
-  width: 80%;
+  width: 90%;
   margin-right: auto;
   margin-left: auto;
   display: flex;
@@ -307,53 +370,76 @@ h1 {
   background-color: var(--foundation-quinarynormal) !important;
   color: white; /* สีตัวหนังสือ */
 }
+.el-card.custom-current-row {
+  background-color: var(--foundation-quinarynormal) !important;
+}
 .el-card {
   display: none;
 }
-.filter-icon{
+.filter-icon {
   margin-right: 5%;
+  font-size: 20px;
   color: var(--foundationsecondarynormal);
-  font-variation-settings:
-  'FILL' 1,
-  'wght' 400,
-  'GRAD' 0,
-  'opsz' 40;
+  font-variation-settings: "FILL" 1, "wght" 400, "GRAD" 0, "opsz" 40;
 }
 @media screen and (max-width: 480px) {
   .el-table {
     display: none;
   }
-  h1{
-    font-size: 50px;
+  h1 {
+    font-size: 24px;
+  }
+  .event-header{
+    width: 75%;
+  }
+  .filter-button{
+    width: 65px;
+  }
+  .filter-icon{
+    font-size: 14px;
   }
   .el-card {
-    --el-card-padding: 15px;
-    width: 80%;
-    height: 130px;
-    margin-bottom: 3%;
+    --el-card-padding: 2px;
+    padding-left: 15px;
+    width: 70%;
+    margin-bottom: 2%;
     margin-left: auto;
     margin-right: auto;
     display: flex;
     color: var(--foundationprimarynormal);
     font-family: "Inter", Helvetica;
   }
-  .top-detail {
-    display: flex;
-    gap: 20%;
+  :deep(.el-card__body){
+    width: 97%;
   }
+  .top-detail,
   .bottom-detail {
     display: flex;
-    justify-content: flex-end;
+    justify-content: space-between;
+    align-items: center;
+    margin-bottom: 0px;
+    margin-top: 0px;
   }
   h3 {
-    font-size: 18px;
+    font-size: 15px;
+  }
+  .details {
+    font-size: 12px;
+    text-align: right;
+    margin-left: 15px;
   }
   .date {
-    font-size: 14px;
+    font-size: 10px;
+  }
+  .el-pagination{
+    width: 75%;
+    --el-pagination-font-size: 10px;
+    --el-pagination-button-width: 28px;
+    --el-pagination-button-height: 32px;
   }
 
   .el-tag {
-    font-size: clamp(10px, 12px, 14px);
+    font-size: clamp(10px, 10px, 14px);
     border-radius: 20px;
     background-color: white;
     border: 1px solid var(--foundation-accentnormal);

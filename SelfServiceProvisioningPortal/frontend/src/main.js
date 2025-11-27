@@ -19,6 +19,17 @@ import BandwidthRack from "./components/BandwidthRack.vue";
 import BandwidthPackage from "./components/BandwidthPackage.vue";
 import axios from "axios";
 import { useTaskStore } from "./Stores/TaskStore.js";
+import { ElNotification } from "element-plus";
+function handleLogOut()
+{
+  localStorage.removeItem("token");
+  ElNotification({
+    title: "Token Expired",
+    message: "Please Log in Again",
+    type: "warning"
+  })
+  router.replace("/Login")
+}
 const pinia = createPinia();
 const app = createApp(App);
 const router = createRouter({
@@ -37,6 +48,7 @@ const router = createRouter({
       component: ColocationPackage,
       props: (route)=> ({
         id: route.params.id,
+        status: route.query.status
       }),
     },
     { path: "/Management/Bandwidth", component: BandwidthRack },
@@ -46,6 +58,7 @@ const router = createRouter({
       component: BandwidthPackage,
       props: (route)=> ({
         id: route.params.id,
+        status: route.query.status
       }),
     },
   ],
@@ -61,7 +74,18 @@ axios.interceptors.request.use((config) => {
     }
     return config;
   });
-
+axios.interceptors.response.use((response)=>{
+  return response;
+},
+(error)=>{
+  if (error.response)
+  {
+    if (error.response.status === 401 || error.response.status === 500)
+    {
+      handleLogOut();
+    }
+  }
+})
 for (const [key, component] of Object.entries(ElementPlusIconsVue)) {
   app.component(key, component);
 }

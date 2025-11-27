@@ -16,16 +16,16 @@
       :data="filteredTableRack"
       border
       style="width: clamp(65%, 80%, 950px)"
-      :cellStyle="cellStyle"
+      :cell-style="cellStyle"
       :header-cell-style="{
         backgroundColor: 'var(--foundationprimarynormal)',
         color: 'var(--foundation-septenarylight-hover)',
         fontWeight: 'bold',
         textAlign: 'left',
-        fontSize: '24px',
-        height: '80px',
+        fontSize: '20px',
+        height: '60px',
       }"
-      :row-style="{ height: '60px' }"
+      :row-style="{ height: '50px' }"
       highlight-current-row
       @current-change="handleCurrentChange"
       :row-class-name="tableRowClassName"
@@ -184,6 +184,12 @@ export default {
     },
   },
   methods: {
+    cellStyle({ row }) {
+      if (row === this.currentRow) {
+        return {
+          backgroundColor: "var(--foundation-quinarynormal)",
+        };
+      }},
     handleCurrentChange(val) {
       this.currentRow = val;
     },
@@ -195,6 +201,7 @@ export default {
       this.$router.push({
         name: "BandwidthPackage", // ใช้ชื่อ route
         params: { id: this.currentRow.rack_package_.rack_.rack_name}, // ต้องตรงกับ :id ใน path
+        query: { status: this.currentRow.self_service_event_.status}
       });
     },
     handleConfirm() {
@@ -216,7 +223,7 @@ export default {
       return `${value} ${unit}`;
     },
   },
-  beforeCreate() {
+  created() {
     axios.get("http://localhost:5181/api/Rack/GetRacksByType",
       { params: { type: "Bandwidth" } }
     ).then((response) => {
@@ -232,18 +239,15 @@ export default {
   font-family: "Inter", Helvetica;
 }
 .el-table {
-  margin-top: 2%;
+  border-radius: 10px;
   margin-left: auto;
   margin-right: auto;
-  font-size: 20px;
+  font-size: 16px;
   color: var(--foundationprimarydark-hover);
   font-family: "Inter", Helvetica;
 }
 .el-card {
   display: none;
-}
-:deep(.el-table--border) {
-  border: 1px solid var(--foundation-accentnormal);
 }
 :deep(.el-table--border th.el-table__cell),
 :deep(.el-table--border td.el-table__cell) {
@@ -256,7 +260,7 @@ h1 {
   margin-right: auto;
   margin-top: 3%;
   color: var(--foundationprimarynormal);
-  font-size: clamp(40px, 5vw + 0.5rem, 60px);
+  font-size: 32px;
   font-family: "Inter", Helvetica;
   font-weight: bold;
 }
@@ -267,24 +271,21 @@ h1 {
   align-items: center;
   margin-left: auto;
   margin-right: auto;
-  margin-top: 1%;
 }
 .detail-bandwidth {
   color: var(--foundationprimarydark-hover);
-  font-size: clamp(20px, 22px, 24px);
   font-family: "Inter", Helvetica;
 }
 .button-next {
   width: clamp(65%, 80%, 950px);
   margin-left: auto;
   margin-right: auto;
-  margin-top: 3%;
   display: flex;
   justify-content: flex-end;
 }
 .next-page {
-  font-size: clamp(16px, 18px, 24px);
-  height: 40px;
+  font-size: 16px;
+  height: 35px;
   background-color: var(--foundationsecondarynormal);
   color: var(--foundation-septenarylight-hover);
   padding: clamp(10px, 1vw + 0.5rem, 20px);

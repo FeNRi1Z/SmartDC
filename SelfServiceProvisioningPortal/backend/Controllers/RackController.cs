@@ -6,6 +6,7 @@ using backend.Services.RackService;
 using backend.Services.SShService;
 using Microsoft.AspNetCore.Mvc;
 using Microsoft.AspNetCore.Authorization;
+using backend.Services.ResourceUsageService;
 
 namespace backend.Controllers
 {
@@ -15,10 +16,19 @@ namespace backend.Controllers
     {
         private readonly IRackService _rackService;
         private readonly ISShService _sshService;
-        public RackController(IRackService rackService, ISShService sshService)
+        private readonly IEmailService _emailService;
+        private readonly IResourceUsageService _resourceUsageService;
+        public RackController(IRackService rackService, ISShService sshService, IEmailService emailService, IResourceUsageService resourceUsageService)
         {
             _rackService = rackService;
             _sshService = sshService;
+            _emailService = emailService;
+            _resourceUsageService = resourceUsageService;
+        }
+        [HttpGet("GetAllRacksForUser")]
+        public async Task<ActionResult<ServiceResponse<List<RackAllServiceDto>>>> GetAllRacksForUser()
+        {
+            return Ok(await _rackService.GetAllRacksForUser());
         }
         [HttpGet("GetRacksByType")]
         public async Task<ActionResult<ServiceResponse<List<RackEventStatusDto>>>> GetRacksByType(string type)
@@ -26,14 +36,17 @@ namespace backend.Controllers
             return Ok(await _rackService.GetRacksByType(type));
         }
         [HttpPost("ExecuteSShCommand")]
-        public async Task<ActionResult<ServiceResponse<string>>> ExecuteSShCommand(string host, string username, string password, string description, string interfaceName)
+        public async Task<ActionResult<ServiceResponse<string>>> ExecuteSShCommand([FromBody] SshCommandRequest request)
         {
-            return Ok(await _sshService.ExecuteSShCommand(host, username, password, description, interfaceName));
-        }
-        [HttpGet("GetAllServicePackages")]
-        public async Task<ActionResult<ServiceResponse<List<GetServicePackageDto>>>> GetAllServicePackages()
-        {
-            return Ok(await _rackService.GetAllServicePackages());
+            var response =await _sshService.ExecuteSShCommand(request);
+            if (response.Success)
+            {
+                return Ok(response);
+            }
+            else
+            {
+                return BadRequest(response);
+            }
         }
         [HttpGet("GetPackageByRackName")]
         public async Task<ActionResult<ServiceResponse<GetRackPackageDto>>> GetPackageByRackName(string rackName, string serviceType)
@@ -44,6 +57,26 @@ namespace backend.Controllers
         public async Task<ActionResult<ServiceResponse<GetSelfServiceEventDto>>> ChangePackage(string rackName, string newPackageName, string serviceType)
         {
             return Ok(await _rackService.ChangePackage(rackName, newPackageName, serviceType));
+        }
+        [HttpPost("SendEmailNotification")]
+        public async Task SendEmailAsync(SendEmailRequest sendEmailRequest)
+        {
+            await _emailService.SendEmailAsync(sendEmailRequest);
+        }
+        [HttpGet("GetResourceUsageByType")]
+        public async Task<ActionResult<ServiceResponse<List<RackResourceUsageDto>>>> GetResourceUsageByType(string resourceType, DateTimeOffset? startDate, DateTimeOffset? endDate)
+        {
+            return Ok(await _resourceUsageService.GetResourceUsageByType(resourceType, startDate, endDate));
+        }
+        [HttpGet("GetAverageResourceValue")]
+        public async Task<ActionResult<ServiceResponse<GetAverageResourceDto>>> GetAverageResourceValue()
+        {
+            return Ok(await _resourceUsageService.GetAverageResourceValue());
+        }
+        [HttpGet("GetCurrentBill")]
+        public async Task<ActionResult<ServiceResponse<float>>> GetCurrentBill()
+        {
+            return Ok(await _rackService.GetCurrentBill());
         }
 
     }

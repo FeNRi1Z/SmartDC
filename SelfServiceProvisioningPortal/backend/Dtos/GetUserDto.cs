@@ -9,16 +9,9 @@ namespace backend.Dtos
     {
         public string email { get; set; } = string.Empty;
 
-        public string username { get; set; } = string.Empty;
-
-        public byte[] password_hash { get; set; } = new byte[0];
-        public byte[] password_salt { get; set; } = new byte[0];
-
         public string first_name { get; set; } = string.Empty;
 
         public string last_name { get; set; } = string.Empty;
-
-        public UserRole role { get; set; }
 
         public string address { get; set; } = string.Empty;
 
@@ -26,11 +19,5 @@ namespace backend.Dtos
 
         public string phone { get; set; } = string.Empty;
 
-        public string line_oa_id { get; set; } = string.Empty;
-
-        public string telegram_id { get; set; } = string.Empty;
-
-        public DateTime created_at { get; set; } = DateTime.Now;
-        public DateTime updated_at { get; set; } = DateTime.Now;
     }
 }

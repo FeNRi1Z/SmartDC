@@ -132,15 +132,15 @@ namespace backend.Services.Sensor
         public async Task<BackfillAnomalyResponse> BackfillAnomalyEventsAsync(Guid? sensorId = null, DateTime? start = null, DateTime? end = null, bool clearExisting = false)
         {
             var sensors = await _context.Sensors
-                        .AsNoTracking()
-                        .Include(s => s.sensor_type_)
-                        .Include(s => s!.equipment_)
-                            .ThenInclude(eq => eq!.room_)
-                        .Include(s => s!.equipment_)
-                            .ThenInclude(eq => eq!.equipment_type_)
-                        .Where(s => s.sensor_type_!.type_name != "Cam.")
-                        .Where(s => !sensorId.HasValue || s.id == sensorId.Value)
-                        .ToListAsync();
+                .AsNoTracking()
+                .Include(s => s.sensor_type_)
+                .Include(s => s!.equipment_)
+                    .ThenInclude(eq => eq!.room_)
+                .Include(s => s!.equipment_)
+                    .ThenInclude(eq => eq!.equipment_type_)
+                .Where(s => s.sensor_type_!.type_name != "Cam.")
+                .Where(s => !sensorId.HasValue || s.id == sensorId.Value)
+                .ToListAsync();
 
             var anomalyType = await _context.EventTypes
                 .FirstOrDefaultAsync(e => e.type_name == "Anomaly");
@@ -155,7 +155,7 @@ namespace backend.Services.Sensor
             {
                 int sensorAnomalies = 0;
 
-                // 1) Clear existing anomaly events + window (optional)
+                // 1) Clear anomaly เดิม (ถ้าขอ)
                 if (clearExisting)
                 {
                     var oldEvents = await _context.SensorEvents
@@ -174,7 +174,7 @@ namespace backend.Services.Sensor
                     await _context.SaveChangesAsync();
                 }
 
-                // 2) Load raw sensor data for this sensor
+                // 2) raw data
                 var raw = await _context.SensorData
                     .AsNoTracking()
                     .Where(d => d.sensor_id == sensor.id)
@@ -195,10 +195,7 @@ namespace backend.Services.Sensor
                     continue;
                 }
 
-                // ===============================
-                // 3) Bucket series for DETECTION
-                // ===============================
-
+                // 3) bucket 1 นาที สำหรับ detect + plot
                 var bucket = raw
                     .GroupBy(d => new DateTime(
                         d.timestamp.Year,
@@ -227,21 +224,27 @@ namespace backend.Services.Sensor
                     continue;
                 }
 
-                // ===============================
-                // 4) Training baseline (20% head)
-                // ===============================
-
+                // 4) baseline
                 var p = CusumCalculator.ComputeBaseline(
                     bucket.Select(x => x.Avg).ToList(),
                     sensor.sensor_type_?.type_name
                 );
 
-                // ===============================
-                // 5) RUN CUSUM on bucket series
-                // ===============================
+                // 4.1) pre-compute CUSUM track ทั้งชุดบน bucket
+                var cusumTrack = new List<(DateTime Ts, float Avg, float UC, float LC)>();
+                float ucAll = 0f;
+                float lcAll = 0f;
 
-                float UC = 0;
-                float LC = 0;
+                foreach (var b in bucket)
+                {
+                    float diff = b.Avg - p.Mean;
+                    ucAll = Math.Max(0, ucAll + diff - p.K);
+                    lcAll = Math.Min(0, lcAll + diff + p.K);
+
+                    cusumTrack.Add((b.Ts, b.Avg, ucAll, lcAll));
+                }
+
+                // 5) DETECT anomaly ด้วย logic เดิม (ใช้ค่าใน cusumTrack)
                 bool inUpState = false;
                 bool inDownState = false;
 
@@ -251,21 +254,18 @@ namespace backend.Services.Sensor
                 var pendingEvents = new List<SensorEvents>();
                 var pendingWindows = new List<SensorAnomalyWindows>();
 
-                var rawArray = raw.ToArray();
-                int rawStartIdx = 0;
+                // tailBucket: อยากให้ลากเลยจุดชนออกไปอีกกี่ bucket
+                int tailBucket = 5; // ถ้าอยากมีหาง set > 0 ได้ เช่น 5
 
-
-                foreach (var b in bucket)
+                for (int i = 0; i < bucket.Count; i++)
                 {
-                    float diff = b.Avg - p.Mean;
+                    var b = bucket[i];
+                    var c = cusumTrack[i];
 
-                    UC = Math.Max(0, UC + diff - p.K);
-                    LC = Math.Min(0, LC + diff + p.K);
+                    bool up = c.UC > p.Ucl;
+                    bool down = c.LC < p.Lcl;
 
-                    bool up = UC > p.Ucl;
-                    bool down = LC < p.Lcl;
-
-                    // reset run-state when back to normal
+                    // reset run-state เมื่อกลับเข้าสู่ normal zone
                     if (!up && !down)
                     {
                         inUpState = false;
@@ -273,29 +273,23 @@ namespace backend.Services.Sensor
                         continue;
                     }
 
-                    // block duplicate events in same run
+                    // block duplicate events ใน run เดิม
                     if (up && inUpState) continue;
                     if (down && inDownState) continue;
 
                     inUpState = up;
                     inDownState = down;
 
-                    // ===============================
-                    // COOLDOWN CHECK
-                    // ===============================
+                    // COOLDOWN: ห่างจาก event ก่อนหน้าต่ำกว่า 15 นาทีไม่เอา
                     if (lastEventTime.HasValue &&
                         (b.Ts - lastEventTime.Value) < cooldown)
                     {
                         continue;
                     }
 
-                    // update last event time
                     lastEventTime = b.Ts;
 
-                    // ===============================
-                    // 6) CREATE EVENT
-                    // ===============================
-
+                    // 6) CREATE EVENT (เหมือนโค้ดเดิม)
                     var ev = new SensorEvents
                     {
                         sensor_id = sensor.id,
@@ -307,57 +301,26 @@ namespace backend.Services.Sensor
 
                     pendingEvents.Add(ev);
 
-                    // ===============================
-                    // 7) RAW WINDOW for FORENSICS
-                    // ===============================
-
+                    // 7) WINDOW สำหรับกราฟ (ใช้ cusumTrack ตรง ๆ)
                     var windowStart = b.Ts.AddMinutes(-60);
+                    int endIdx = Math.Min(i + tailBucket, bucket.Count - 1);
+                    var windowEndTs = bucket[endIdx].Ts;
 
-                    while (rawStartIdx < rawArray.Length && rawArray[rawStartIdx].timestamp < windowStart)
-                    {
-                        rawStartIdx++;
-                    }
-
-                    var windowRaw = new List<SensorData>();
-                    for (int i = rawStartIdx; i < rawArray.Length; i++)
-                    {
-                        if (rawArray[i].timestamp > b.Ts) break;
-                        windowRaw.Add(rawArray[i]);
-                    }
-
-                    var windowSeries = windowRaw
-                        .Select(x => (x.timestamp, x.value))
+                    var windowTrack = cusumTrack
+                        .Where(x => x.Ts >= windowStart && x.Ts <= windowEndTs)
+                        .OrderBy(x => x.Ts)
                         .ToList();
 
-                    var seq = CusumCalculator.ComputeCusumWindow(windowSeries, p);
-
-                    var cusumMap = seq.points
-                        .GroupBy(x => x.ts)
-                        .ToDictionary(g => g.Key, g => g.Last());
-
-                    // ===============================
-                    // 8) SAVE WINDOW POINTS
-                    // ===============================
-
-                    foreach (var r in windowRaw)
+                    foreach (var w in windowTrack)
                     {
-                        float uc = 0;
-                        float lc = 0;
-
-                        if (cusumMap.TryGetValue(r.timestamp, out var cp))
-                        {
-                            uc = cp.uc;
-                            lc = cp.lc;
-                        }
-
                         pendingWindows.Add(new SensorAnomalyWindows
                         {
                             anomaly_event_ = ev,
-                            timestamp = r.timestamp,
-                            value = r.value,
-                            bucket_value = b.Avg,
-                            uc_value = uc,
-                            lc_value = lc,
+                            timestamp = w.Ts,
+                            value = w.Avg,        // avg ของ bucket
+                            bucket_value = w.Avg,
+                            uc_value = w.UC,
+                            lc_value = w.LC,
                             baseline_mean = p.Mean,
                             baseline_sigma = p.Sigma,
                             k = p.K,
@@ -389,7 +352,7 @@ namespace backend.Services.Sensor
 
             return new BackfillAnomalyResponse
             {
-                message = "Anomaly backfill completed",
+                message = "Anomaly backfill completed (bucket-consistent)",
                 sensors_processed = sensors.Count,
                 total_anomalies = totalEvents,
                 summary = summary
@@ -440,7 +403,6 @@ namespace backend.Services.Sensor
 
             string type = sensorTypeName?.ToLowerInvariant() ?? string.Empty;
 
-            // 2) ตั้งค่า k และ decision interval (h) ตามหลัก CUSUM
             float kFactor;
             float hFactor;
 
@@ -460,7 +422,6 @@ namespace backend.Services.Sensor
                 hFactor = 4.0f;
             }
 
-            // ป้องกัน sigma เล็กเกินไป
             if (sigma < 0.001f)
                 sigma = 0.001f;
 

@@ -87,7 +87,7 @@
     />
 
     <div v-else class="cam-wrapper">
-      <video ref="Camera" class="cam-video" autoplay muted controls></video>
+      <video ref="Camera" class="cam-video" autoplay muted></video>
     </div>
   </div>
 </template>

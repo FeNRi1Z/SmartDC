@@ -704,6 +704,7 @@ export default {
         TargetValue: '#91CC75',
         UC: '#2f2f2f',
         LC: '#FF9800',
+        CUSUM: '#FF9800',
         UCL: '#DC0000',
         LCL: '#DC0000',
       };
@@ -752,6 +753,13 @@ export default {
         legend: {
           data: ['Value', 'TargetValue', 'CUSUM', 'UCL', 'LCL'],
           top: 0,
+          selected: {
+            Value: false,
+            TargetValue: false,
+            CUSUM: true,
+            UCL: true,
+            LCL: true,
+          },
         },
 
         xAxis: {
@@ -783,21 +791,38 @@ export default {
             symbolSize: 4,
             lineStyle: { color: colors.Value },
           },
-          {
-            name: 'TargetValue',
-            type: 'line',
-            data: this.cusumSeries.map((d) => d.baseline_mean),
-            smooth: true,
-            symbolSize: 0,
-            lineStyle: { type: 'dashed', color: colors.TargetValue },
-          },
+          // {
+          //   name: 'TargetValue',
+          //   type: 'line',
+          //   data: this.cusumSeries.map((d) => d.baseline_mean),
+          //   smooth: true,
+          //   symbolSize: 0,
+          //   lineStyle: { type: 'dashed', color: colors.TargetValue },
+          // },
+          // {
+          //   name: 'UC',
+          //   type: 'line',
+          //   data: this.cusumSeries.map((d) => d.uc),
+          //   smooth: true,
+          //   symbolSize: 4,
+          //   lineStyle: { color: colors.UC },
+          // },
+          // {
+          //   name: 'LC',
+          //   type: 'line',
+          //   data: this.cusumSeries.map((d) => d.lc),
+          //   smooth: true,
+          //   symbolSize: 4,
+          //   lineStyle: { color: colors.LC },
+          // },
           {
             name: 'CUSUM',
             type: 'line',
             data: cusumMerged,
             smooth: true,
             symbolSize: 4,
-            lineStyle: { color: '#2f2f2f' },
+            lineStyle: { color: colors.CUSUM },
+            itemStyle: { color: colors.CUSUM },
           },
           {
             name: 'UCL',
@@ -805,6 +830,7 @@ export default {
             data: this.cusumSeries.map((d) => d.ucl),
             symbol: 'none',
             lineStyle: { type: 'dashed', color: colors.UCL },
+            itemStyle: { color: colors.UCL },
           },
           {
             name: 'LCL',
@@ -812,6 +838,7 @@ export default {
             data: this.cusumSeries.map((d) => d.lcl),
             symbol: 'none',
             lineStyle: { type: 'dashed', color: colors.LCL },
+            itemStyle: { color: colors.LCL },
           },
         ],
       };

@@ -20,6 +20,7 @@
       <div>
         <el-date-picker
           v-if="!isMobile"
+          :key="'desk'"
           v-model="chartFilterTemp.dateTimeRange"
           type="datetimerange"
           range-separator="To"
@@ -27,6 +28,8 @@
           end-placeholder="End Date & Time"
           format="YYYY-MM-DD HH:mm"
           :shortcuts="dateTimeShortcuts"
+          :editable="false"
+          :teleported="false"
           size="small"
           @change="onDateConfirm"
         />
@@ -233,7 +236,7 @@ export default {
       ],
       chartFilterTemp: {
         dateTimeRange: null,
-        bucket: '5 minute',
+        bucket: '1 minute',
       },
       mobileDateTime: {
         startDate: null,

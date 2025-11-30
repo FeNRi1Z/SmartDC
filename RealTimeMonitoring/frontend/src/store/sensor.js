@@ -259,6 +259,7 @@ export const useSensorStore = defineStore('sensor', {
       const idx = this.events.findIndex((e) => e.id === payload.id);
       if (idx !== -1) {
         this.events[idx].suggestion = payload.suggestion;
+        this.events[idx].parsedSuggestion = JSON.parse(payload.suggestion);
       }
     },
     async fetchEquipments() {

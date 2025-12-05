@@ -9,6 +9,7 @@ using Microsoft.EntityFrameworkCore;
 using backend.Data;
 using backend.Models;
 using Microsoft.AspNetCore.SignalR;
+using System.Text.Json;
 
 namespace backend.Services.LLM
 {
@@ -54,7 +55,7 @@ namespace backend.Services.LLM
                     .ThenInclude(s => s!.sensor_type_)
                 .Where(e => e.suggestion == "PENDING...")
                 .OrderBy(e => e.timestamp)
-                .Take(5)
+                .Take(10)
                 .ToListAsync(ct);
 
             Console.WriteLine("✅ " + "Found " + pendingEvents.Count() + " Pending... Events");
@@ -102,14 +103,15 @@ namespace backend.Services.LLM
                     : AnomalyPromptBuilder.Build(ctx);
 
                 // ✅ ป้องกัน LLM ค้างนานเกิน
-                string result = await AskWithTimeout(llm, prompt, 20, ct);
+                string raw = await AskWithTimeout(llm, prompt, 20, ct);
+                string cleanJson = FixToValidJson(raw);
 
-                await UpdateSuggestion(db, ev.id, result, ct);
+                await UpdateSuggestion(db, ev.id, cleanJson, ct);
 
                 await hub.Clients.All.SendAsync("event-updated", new
                 {
                     id = ev.id,
-                    suggestion = result
+                    suggestion = cleanJson
                 });
             }
         }
@@ -132,6 +134,34 @@ namespace backend.Services.LLM
             await db.SensorEvents
                 .Where(e => e.id == id)
                 .ExecuteUpdateAsync(x => x.SetProperty(p => p.suggestion, text), ct);
+        }
+
+        private static string FixToValidJson(string input)
+        {
+            // ลบ markdown ```json ... ```
+            input = input.Trim();
+            if (input.StartsWith("```"))
+            {
+                int first = input.IndexOf('{');
+                int last = input.LastIndexOf('}');
+                if (first >= 0 && last >= 0)
+                    input = input.Substring(first, last - first + 1);
+            }
+
+            // Trim whitespace
+            input = input.Trim();
+
+            // Try parse
+            try
+            {
+                using var doc = JsonDocument.Parse(input);
+                return input; // valid
+            }
+            catch
+            {
+                // ถ้า parse ไม่ได้ → wrap เป็น JSON error
+                return "{\"title\":\"Invalid JSON from LLM\",\"summary\":\"LLM returned malformed JSON.\",\"possible_causes\":[],\"impact\":\"\",\"severity\":\"Low\",\"actions_immediate\":[],\"actions_preventive\":[],\"confidence\":\"Low\",\"data_quality\":\"Invalid JSON received.\"}";
+            }
         }
     }
 }

@@ -195,12 +195,6 @@
               <b>Timestamp:</b> {{ formatDateTime(selectedEvent?.timestamp) }}
             </div>
           </div>
-
-          <!-- Suggestion -->
-          <div v-if="selectedEvent?.suggestion" class="suggestion-box-modal">
-            <h4>AI Suggestion</h4>
-            <div v-text="selectedEvent.suggestion" />
-          </div>
         </div>
 
         <!-- Chart -->
@@ -211,6 +205,85 @@
             :option="cusumOption"
             autoresize
           />
+        </div>
+
+        <!-- Suggestion -->
+        <div v-if="selectedEvent?.parsedSuggestion" class="suggestion-card">
+          <div class="suggestion-header">
+            <h4>💡 Suggestion</h4>
+            <h3>{{ selectedEvent.parsedSuggestion.title }}</h3>
+            <el-tag class="severity-tag">
+              {{ selectedEvent.parsedSuggestion.severity }}
+            </el-tag>
+          </div>
+
+          <p class="suggestion-summary">
+            {{ selectedEvent.parsedSuggestion.summary }}
+          </p>
+
+          <!-- Causes -->
+          <div class="suggestion-section">
+            <h4>Possible Causes</h4>
+            <ul class="list">
+              <li
+                v-for="c in selectedEvent.parsedSuggestion.possible_causes"
+                :key="c"
+              >
+                {{ c }}
+              </li>
+            </ul>
+          </div>
+
+          <!-- Impact -->
+          <div class="suggestion-section">
+            <h4>Impact</h4>
+            <p>{{ selectedEvent.parsedSuggestion.impact }}</p>
+          </div>
+
+          <!-- Actions Immediate -->
+          <div class="suggestion-section">
+            <h4>Immediate Actions</h4>
+            <ul class="list">
+              <li
+                v-for="a in selectedEvent.parsedSuggestion.actions_immediate"
+                :key="a"
+              >
+                {{ a }}
+              </li>
+            </ul>
+          </div>
+
+          <!-- Actions Preventive -->
+          <div class="suggestion-section">
+            <h4>Preventive Actions</h4>
+            <ul class="list">
+              <li
+                v-for="a in selectedEvent.parsedSuggestion.actions_preventive"
+                :key="a"
+              >
+                {{ a }}
+              </li>
+            </ul>
+          </div>
+
+          <!-- Confidence -->
+          <div class="suggestion-section">
+            <h4>Confidence</h4>
+            <p>{{ selectedEvent.parsedSuggestion.confidence }}</p>
+          </div>
+
+          <!-- Data Quality -->
+          <div class="suggestion-section">
+            <h4>Data Quality</h4>
+            <p>{{ selectedEvent.parsedSuggestion.data_quality }}</p>
+          </div>
+        </div>
+
+        <div v-else class="suggestion-card">
+          <div class="suggestion-header">
+            <h4>💡 Suggestion</h4>
+            <h3>{{ selectedEvent.suggestion }}</h3>
+          </div>
         </div>
       </div>
     </BaseModal>
@@ -309,12 +382,15 @@
           </template>
         </el-table-column>
         <el-table-column
-          prop="suggestion"
           label="Suggestion"
           min-width="250"
           show-overflow-tooltip
           sortable
-        />
+        >
+          <template #default="scope">
+            {{ formatSuggestionCell(scope.row.suggestion) }}
+          </template>
+        </el-table-column>
         <el-table-column
           prop="timestamp"
           label="Timestamp"
@@ -373,7 +449,7 @@
             </div>
 
             <div v-if="item.data.suggestion" class="suggestion-box">
-              <p>💡 {{ item.data.suggestion }}</p>
+              <p>💡 {{ formatSuggestionCell(item.data.suggestion) }}</p>
               <span> more... </span>
             </div>
 
@@ -561,6 +637,10 @@ export default {
     conn.on('event-updated', (payload) => {
       this.updateSuggestionRealtime(payload);
 
+      if (this.selectedEvent?.id === payload.id) {
+        this.selectedEvent.parsedSuggestion = JSON.parse(payload.suggestion);
+      }
+
       if (!this.realtimeQueue.includes(payload.id)) {
         this.realtimeQueue.push(payload.id);
       }
@@ -577,6 +657,7 @@ export default {
   methods: {
     ...mapActions(useSensorStore, [
       'preloadSensorEventData',
+      'parseSuggestion',
       'applyFilters',
       'resetFilters',
       'markRealtimeConnected',
@@ -669,11 +750,39 @@ export default {
       this.currentRowId = row.id;
 
       if (row.eventType === 'Anomaly') {
-        this.selectedEvent = row;
+        this.selectedEvent = {
+          ...row,
+          parsedSuggestion:
+            row.suggestion == 'PENDING...' ? '' : JSON.parse(row.suggestion),
+        };
         this.showAnomalyModal = true;
 
         await this.loadCusumData(row.id);
         this.buildCusumChart();
+      }
+    },
+    formatSuggestionCell(raw) {
+      if (!raw) return '';
+
+      // PENDING...
+      if (raw === 'PENDING...') return 'PENDING...';
+
+      // ลอง parse JSON
+      try {
+        const obj = JSON.parse(raw);
+
+        // ต้องมี title
+        if (obj.title) {
+          return obj.summary
+            ? `${obj.title} — ${obj.summary.slice(0, 60)}...`
+            : obj.title;
+        }
+
+        return 'AI suggestion available';
+      } catch (e) {
+        // ถ้า parse ไม่ได้ แสดงข้อความปกติn
+        console.log("Can't parse suggestion cell", e);
+        return raw;
       }
     },
     async loadCusumData(eventId) {
@@ -701,14 +810,19 @@ export default {
 
       const colors = {
         Value: '#5470C6',
-        Mean: '#91CC75',
+        TargetValue: '#91CC75',
         UC: '#2f2f2f',
         LC: '#FF9800',
-        UCL: '#00BCD4',
-        LCL: '#FFC107',
+        CUSUM: '#FF9800',
+        UCL: '#DC0000',
+        LCL: '#DC0000',
       };
 
       const f = (v) => Number(v).toFixed(3);
+      const cusumMerged = this.cusumSeries.map((d) => {
+        // เลือกค่าที่แรงกว่า
+        return Math.abs(d.uc) >= Math.abs(d.lc) ? d.uc : -Math.abs(d.lc);
+      });
 
       this.cusumOption = {
         tooltip: {
@@ -734,23 +848,26 @@ export default {
           <div style="font-size:12px">
             <div style="font-weight:600; margin-bottom:4px;">${fullTime}</div>
             ${rowHtml('Value', row.value)}
-            ${rowHtml('Mean', row.baseline_mean)}
-            ${rowHtml('UC', row.uc)}
-            ${rowHtml('LC', row.lc)}
+            ${rowHtml('TargetValue', row.baseline_mean)}
+            ${rowHtml('CUSUM', Math.abs(row.uc) >= Math.abs(row.lc) ? row.uc : -Math.abs(row.lc))}
             ${rowHtml('UCL', row.ucl)}
             ${rowHtml('LCL', row.lcl)}
           </div>
         `;
           },
         },
-
-        grid: { left: 50, right: 20, top: 30, bottom: 40 },
-
+        grid: { left: 20, right: 20, top: 30, bottom: 40 },
         legend: {
-          data: ['Value', 'Mean', 'UC', 'LC', 'UCL', 'LCL'],
+          data: ['Value', 'TargetValue', 'CUSUM', 'UCL', 'LCL'],
           top: 0,
+          selected: {
+            Value: false,
+            TargetValue: false,
+            CUSUM: true,
+            UCL: true,
+            LCL: true,
+          },
         },
-
         xAxis: {
           type: 'category',
           data: x,
@@ -762,15 +879,35 @@ export default {
             lineStyle: { color: '#eee', type: 'dashed' },
           },
         },
-
         yAxis: {
           type: 'value',
-          scale: true,
+
+          // ยืดแกน Y ให้กว้างกว่าข้อมูลจริงเล็กน้อย
+          min: (v) => {
+            const rawMin = Math.min(
+              v.min,
+              Math.min(...this.cusumSeries.map((d) => d.lcl)),
+            );
+            return Math.floor(rawMin - Math.abs(rawMin) * 0.2); // padding 20%
+          },
+          max: (v) => {
+            const rawMax = Math.max(
+              v.max,
+              Math.max(...this.cusumSeries.map((d) => d.ucl)),
+            );
+            return Math.ceil(rawMax + Math.abs(rawMax) * 0.2); // padding 20%
+          },
+
+          // ทำเส้น grid ไม่ถี่จนเกินไป
+          splitNumber: 8,
+
+          axisLabel: {
+            formatter: (v) => v.toFixed(0), // ไม่มีทศนิยม
+          },
           splitLine: {
-            lineStyle: { color: '#eee' },
+            lineStyle: { color: '#ddd' },
           },
         },
-
         series: [
           {
             name: 'Value',
@@ -781,28 +918,37 @@ export default {
             lineStyle: { color: colors.Value },
           },
           {
-            name: 'Mean',
+            name: 'TargetValue',
             type: 'line',
             data: this.cusumSeries.map((d) => d.baseline_mean),
             smooth: true,
             symbolSize: 0,
-            lineStyle: { type: 'dashed', color: colors.Mean },
+            lineStyle: { type: 'dashed', color: colors.TargetValue },
           },
+          // {
+          //   name: 'UC',
+          //   type: 'line',
+          //   data: this.cusumSeries.map((d) => d.uc),
+          //   smooth: true,
+          //   symbolSize: 4,
+          //   lineStyle: { color: colors.UC },
+          // },
+          // {
+          //   name: 'LC',
+          //   type: 'line',
+          //   data: this.cusumSeries.map((d) => d.lc),
+          //   smooth: true,
+          //   symbolSize: 4,
+          //   lineStyle: { color: colors.LC },
+          // },
           {
-            name: 'UC',
+            name: 'CUSUM',
             type: 'line',
-            data: this.cusumSeries.map((d) => d.uc),
+            data: cusumMerged,
             smooth: true,
             symbolSize: 4,
-            lineStyle: { color: colors.UC },
-          },
-          {
-            name: 'LC',
-            type: 'line',
-            data: this.cusumSeries.map((d) => d.lc),
-            smooth: true,
-            symbolSize: 4,
-            lineStyle: { color: colors.LC },
+            lineStyle: { color: colors.CUSUM },
+            itemStyle: { color: colors.CUSUM },
           },
           {
             name: 'UCL',
@@ -810,6 +956,7 @@ export default {
             data: this.cusumSeries.map((d) => d.ucl),
             symbol: 'none',
             lineStyle: { type: 'dashed', color: colors.UCL },
+            itemStyle: { color: colors.UCL },
           },
           {
             name: 'LCL',
@@ -817,6 +964,7 @@ export default {
             data: this.cusumSeries.map((d) => d.lcl),
             symbol: 'none',
             lineStyle: { type: 'dashed', color: colors.LCL },
+            itemStyle: { color: colors.LCL },
           },
         ],
       };
@@ -953,7 +1101,7 @@ export default {
 .anomaly-modal-wrapper {
   display: flex;
   flex-direction: column;
-  gap: 1rem;
+  gap: 0.5rem;
 }
 
 /* tag row */
@@ -980,60 +1128,116 @@ export default {
 
 /* meta layout */
 .event-meta-grid {
-  display: grid;
-  grid-template-columns: repeat(auto-fit, minmax(180px, 1fr));
-  gap: 0.4rem 1rem;
-  font-size: 0.88rem;
+  display: flex;
+  flex-wrap: wrap;
+  justify-content: space-between;
+  font-size: clamp(0.5, 1vw, 0.88rem);
   color: #444;
 }
 
-/* suggestion */
-.suggestion-box-modal {
-  margin-top: 0.7rem;
-  padding: 0.8rem 1rem;
-  background: #fffaf0;
-  border-radius: 12px;
-  font-size: 0.85rem;
+/* ------------------------------
+   AI Suggestion Section (NEW)
+--------------------------------*/
+.suggestion-card {
+  max-height: 350px;
+  overflow-y: auto;
+  background: #fffdfa;
+  border: 1px solid #f5e6c6;
+  border-radius: 5px;
+  padding: 1rem 1.2rem;
+  margin-top: 0.5rem;
+
+  font-size: 0.92rem;
   line-height: 1.55;
   color: #444;
+
+  display: flex;
+  flex-direction: column;
+  gap: 0.9rem;
 }
 
-.suggestion-box-modal h4 {
-  margin: 0 0 0.2rem 0;
-  font-size: 0.8rem;
-  color: #888;
+/* Header: Title + Severity */
+.suggestion-header {
+  display: flex;
+  justify-content: space-between;
+  align-items: center;
+}
+
+.suggestion-header h4 {
+  font-size: 0.85rem;
+  margin: 0;
+  color: #8a7b5d;
   text-transform: uppercase;
   letter-spacing: 0.04em;
 }
 
-.suggestion-box-modal {
+.suggestion-header h3 {
+  margin: 0;
+  font-size: 1.05rem;
+  font-weight: 700;
+  color: #2d2d2d;
+}
+
+.severity-tag {
+  padding: 3px 8px;
+  border-radius: 5px;
+}
+
+/* Summary paragraph */
+.suggestion-summary {
+  margin: 0;
+  color: #505050;
+  font-size: 0.95rem;
+}
+
+/* Section group */
+.suggestion-section {
   margin-top: 0.5rem;
-  padding: 0.8rem 1rem;
-  background: #fffaf0;
-  border-radius: 10px;
+}
+
+.suggestion-section h4 {
+  margin: 0 0 0.25rem 0;
   font-size: 0.85rem;
-  line-height: 1.5;
+  font-weight: 700;
+  color: #6a5e47;
+  text-transform: uppercase;
+  letter-spacing: 0.04em;
+}
+
+/* nice list */
+.list {
+  list-style-type: disc;
+  padding-left: 1.2rem;
+  margin: 0;
+}
+
+.list li {
+  margin-bottom: 0.25rem;
   color: #444;
 }
 
-.suggestion-box-modal h4 {
-  margin: 0 0 0.3rem 0;
-  font-size: 0.85rem;
-  color: #888;
-  text-transform: uppercase;
-  letter-spacing: 0.04em;
+/* Scrollbar */
+.suggestion-card::-webkit-scrollbar {
+  width: 7px;
+}
+.suggestion-card::-webkit-scrollbar-thumb {
+  background: #e0ceb0;
+  border-radius: 5px;
+}
+.suggestion-card::-webkit-scrollbar-track {
+  background: #faf4e6;
 }
 
 .cusum-chart-wrapper {
   padding: 0.5rem;
   background: #ffffff;
-  border-radius: 12px;
+  border-radius: 5px;
   border: 1px solid #f0f0f0;
 }
 
 .cusum-chart {
   width: 100%;
-  height: 320px; /* ทำให้เล็กลง */
+  height: 350px; /* ทำให้เล็กลง */
 }
 
 @media (max-width: 768px) {
@@ -1102,7 +1306,8 @@ export default {
   .suggestion-box {
     font-size: 0.8rem;
     color: black;
-    background-color: #fff5d2;
+    background-color: #fffdfa;
+    border: 1px solid #f5e6c6;
     border-radius: 5px;
     padding: 0.2rem 0.5rem;
   }
@@ -1122,6 +1327,92 @@ export default {
   .suggestion-box-modal {
     height: 300px;
     overflow-y: scroll;
+  }
+
+  .suggestion-card {
+    max-height: 350px;
+    padding: 0.9rem 1rem;
+    border-radius: 8px;
+
+    background: #fffdfa;
+    border: 1px solid #f1e5c3;
+
+    display: flex;
+    flex-direction: column;
+    gap: 0.8rem;
+
+    font-size: 0.9rem;
+    line-height: 1.5;
+  }
+
+  /* Header arranged vertically */
+  .suggestion-header {
+    flex-direction: column;
+    align-items: flex-start;
+    gap: 0.4rem;
+  }
+
+  .suggestion-header h4 {
+    font-size: 0.85rem;
+    margin: 0;
+    color: #8a7b5d;
+    text-transform: uppercase;
+    letter-spacing: 0.04em;
+  }
+
+  .suggestion-header h3 {
+    font-size: 1rem;
+    margin: 0;
+    color: #2d2d2d;
+    font-weight: 700;
+    line-height: 1.3;
+  }
+
+  .severity-tag {
+    margin-top: 0.2rem;
+    align-self: flex-start;
+    font-size: 0.75rem;
+    padding: 2px 6px;
+  }
+
+  /* summary */
+  .suggestion-summary {
+    font-size: 0.9rem;
+    line-height: 1.45;
+    color: #4e4e4e;
+  }
+
+  /* section spacing */
+  .suggestion-section {
+    margin-top: 0.4rem;
+  }
+
+  .suggestion-section h4 {
+    font-size: 0.8rem;
+    color: #6a5e47;
+  }
+
+  /* lists compact */
+  .list {
+    padding-left: 1rem;
+  }
+
+  .list li {
+    margin-bottom: 0.3rem;
+    font-size: 0.88rem;
+  }
+
+  /* Small scrollbar */
+  .suggestion-card::-webkit-scrollbar {
+    width: 4px;
+  }
+  .suggestion-card::-webkit-scrollbar-thumb {
+    background: #e6d4b1;
+    border-radius: 5px;
+  }
+
+  .cusum-chart {
+    height: 350px;
   }
 }
 </style>

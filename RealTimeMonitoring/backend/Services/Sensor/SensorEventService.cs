@@ -129,18 +129,25 @@ namespace backend.Services.Sensor
             return eventsCreated;
         }
 
-        public async Task<BackfillAnomalyResponse> BackfillAnomalyEventsAsync(Guid? sensorId = null, DateTime? start = null, DateTime? end = null, bool clearExisting = false)
+        public async Task<BackfillAnomalyResponse> BackfillAnomalyEventsAsync(
+            Guid? sensorId = null,
+            DateTime? start = null,
+            DateTime? end = null,
+            bool clearExisting = false)
         {
+            if (!start.HasValue || !end.HasValue)
+                throw new Exception("Start/End time is required.");
+
             var sensors = await _context.Sensors
-                        .AsNoTracking()
-                        .Include(s => s.sensor_type_)
-                        .Include(s => s!.equipment_)
-                            .ThenInclude(eq => eq!.room_)
-                        .Include(s => s!.equipment_)
-                            .ThenInclude(eq => eq!.equipment_type_)
-                        .Where(s => s.sensor_type_!.type_name != "Cam.")
-                        .Where(s => !sensorId.HasValue || s.id == sensorId.Value)
-                        .ToListAsync();
+                .AsNoTracking()
+                .Include(s => s.sensor_type_)
+                .Include(s => s!.equipment_)
+                    .ThenInclude(eq => eq!.room_)
+                .Include(s => s!.equipment_)
+                    .ThenInclude(eq => eq!.equipment_type_)
+                .Where(s => s.sensor_type_!.type_name != "Cam." && s.sensor_type_!.type_name != "Power")
+                .Where(s => !sensorId.HasValue || s.id == sensorId.Value)
+                .ToListAsync();
 
             var anomalyType = await _context.EventTypes
                 .FirstOrDefaultAsync(e => e.type_name == "Anomaly");
@@ -151,11 +158,14 @@ namespace backend.Services.Sensor
             int totalEvents = 0;
             var summary = new List<BackfillAnomalySummaryItem>();
 
+            // baseline ต้องใช้ 6 ชั่วโมง = 360 นาที
+            const int ROLLING_WINDOW_MINUTES = 360;
+
             foreach (var sensor in sensors)
             {
                 int sensorAnomalies = 0;
 
-                // 1) Clear existing anomaly events + window (optional)
+                // 1) ล้าง anomaly เดิม (ถ้าขอ)
                 if (clearExisting)
                 {
                     var oldEvents = await _context.SensorEvents
@@ -163,10 +173,10 @@ namespace backend.Services.Sensor
                                     e.event_type_id == anomalyType.id)
                         .ToListAsync();
 
-                    var oldEventIds = oldEvents.Select(e => e.id).ToList();
+                    var ids = oldEvents.Select(e => e.id).ToList();
 
                     var oldWindows = await _context.SensorAnomalyWindows
-                        .Where(w => oldEventIds.Contains(w.anomaly_event_id))
+                        .Where(w => ids.Contains(w.anomaly_event_id))
                         .ToListAsync();
 
                     _context.SensorAnomalyWindows.RemoveRange(oldWindows);
@@ -174,12 +184,11 @@ namespace backend.Services.Sensor
                     await _context.SaveChangesAsync();
                 }
 
-                // 2) Load raw sensor data for this sensor
+                // 2) load raw data เฉพาะช่วงที่ต้องการ backfill
                 var raw = await _context.SensorData
                     .AsNoTracking()
                     .Where(d => d.sensor_id == sensor.id)
-                    .Where(d => !start.HasValue || d.timestamp >= start.Value)
-                    .Where(d => !end.HasValue || d.timestamp <= end.Value)
+                    .Where(d => d.timestamp >= start.Value && d.timestamp <= end.Value)
                     .OrderBy(d => d.timestamp)
                     .ToListAsync();
 
@@ -195,18 +204,11 @@ namespace backend.Services.Sensor
                     continue;
                 }
 
-                // ===============================
-                // 3) Bucket series for DETECTION
-                // ===============================
-
+                // 3) bucket 1 นาที
                 var bucket = raw
                     .GroupBy(d => new DateTime(
-                        d.timestamp.Year,
-                        d.timestamp.Month,
-                        d.timestamp.Day,
-                        d.timestamp.Hour,
-                        d.timestamp.Minute,
-                        0))
+                        d.timestamp.Year, d.timestamp.Month, d.timestamp.Day,
+                        d.timestamp.Hour, d.timestamp.Minute, 0))
                     .Select(g => new
                     {
                         Ts = g.Key,
@@ -227,142 +229,280 @@ namespace backend.Services.Sensor
                     continue;
                 }
 
-                // ===============================
-                // 4) Training baseline (20% head)
-                // ===============================
+                // 3.1) หา cooling cycle periods ทั้งหมดก่อน (เฉพาะ temperature sensor)
+                var bucketPairs = bucket.Select(b => (b.Ts, b.Avg)).ToList();
+                List<(DateTime Start, DateTime End)> coolingPeriods;
 
-                var p = CusumCalculator.ComputeBaseline(
-                    bucket.Select(x => x.Avg).ToList(),
-                    sensor.sensor_type_?.type_name
-                );
+                // ตรวจสอบว่าเป็น sensor ประเภทไหน
+                bool isTemperatureSensor = sensor.sensor_type_?.type_name?.ToLower().Contains("temp") ?? false;
+                bool isHumiditySensor = sensor.sensor_type_?.type_name?.ToLower().Contains("hum") ?? false;
 
-                // ===============================
-                // 5) RUN CUSUM on bucket series
-                // ===============================
+                if (isTemperatureSensor)
+                {
+                    coolingPeriods = CoolingCycleDetector.FindAllCoolingPeriods(bucketPairs, "temperature");
+                    Console.WriteLine($"[Sensor: {sensor.sensor_name} - TEMPERATURE] Found {coolingPeriods.Count} cooling periods");
+                }
+                else if (isHumiditySensor)
+                {
+                    coolingPeriods = CoolingCycleDetector.FindAllCoolingPeriods(bucketPairs, "humidity");
+                    Console.WriteLine($"[Sensor: {sensor.sensor_name} - HUMIDITY] Found {coolingPeriods.Count} cooling periods");
+                }
+                else
+                {
+                    coolingPeriods = new List<(DateTime Start, DateTime End)>();
+                    Console.WriteLine($"[Sensor: {sensor.sensor_name} - UNKNOWN TYPE] No cooling period detection");
+                }
+
+                foreach (var cp in coolingPeriods)
+                {
+                    Console.WriteLine($"  Cooling: {cp.Start:yyyy-MM-dd HH:mm} to {cp.End:yyyy-MM-dd HH:mm}");
+                }
+
+                // 4) Rolling CUSUM tracking (สำหรับ detection เท่านั้น)
+                var cusumTrack = new List<(DateTime Ts, float Avg, float UC, float LC, CusumParams P)>();
+                var rollingValues = new List<float>();
 
                 float UC = 0;
                 float LC = 0;
-                bool inUpState = false;
-                bool inDownState = false;
-
-                DateTime? lastEventTime = null;
-                TimeSpan cooldown = TimeSpan.FromMinutes(15);
-
-                var pendingEvents = new List<SensorEvents>();
-                var pendingWindows = new List<SensorAnomalyWindows>();
-
-                var rawArray = raw.ToArray();
-                int rawStartIdx = 0;
-
+                CusumParams? prevParams = null;
 
                 foreach (var b in bucket)
                 {
+                    rollingValues.Add(b.Avg);
+                    if (rollingValues.Count > ROLLING_WINDOW_MINUTES)
+                        rollingValues.RemoveAt(0);
+
+                    var p = RollingCusum.ComputeRollingParams(rollingValues, ROLLING_WINDOW_MINUTES, isHumiditySensor);
+
+                    if (p == null)
+                    {
+                        cusumTrack.Add((b.Ts, b.Avg, 0f, 0f, RollingCusum.Dummy));
+                        continue;
+                    }
+
+                    // ถ้า baseline เปลี่ยนมากเกินไป → reset CUSUM (สำหรับ detection)
+                    if (prevParams != null)
+                    {
+                        float meanChange = Math.Abs(p.Mean - prevParams.Mean) / Math.Max(0.1f, prevParams.Mean);
+                        float sigmaChange = Math.Abs(p.Sigma - prevParams.Sigma) / Math.Max(0.1f, prevParams.Sigma);
+
+                        if (meanChange > 0.15f || sigmaChange > 0.15f)
+                        {
+                            UC = 0;
+                            LC = 0;
+                        }
+                    }
+
                     float diff = b.Avg - p.Mean;
 
                     UC = Math.Max(0, UC + diff - p.K);
                     LC = Math.Min(0, LC + diff + p.K);
 
-                    bool up = UC > p.Ucl;
-                    bool down = LC < p.Lcl;
+                    cusumTrack.Add((b.Ts, b.Avg, UC, LC, p));
+                    prevParams = p;
+                }
 
-                    // reset run-state when back to normal
+                // 5) DETECT anomaly และรวม event ที่ใกล้กัน
+                var rawAnomalies = new List<(DateTime Ts, string Type)>();
+
+                DateTime? lastEventTime = null;
+
+                // Event gap ขึ้นกับประเภท sensor
+                TimeSpan minEventGap;
+                if (isHumiditySensor)
+                {
+                    minEventGap = TimeSpan.FromMinutes(60); // Humidity ต้องห่างกัน 90 นาที
+                }
+                else if (isTemperatureSensor)
+                {
+                    minEventGap = TimeSpan.FromMinutes(60); // Temperature ต้องห่างกัน 60 นาที
+                }
+                else
+                {
+                    minEventGap = TimeSpan.FromMinutes(60); // Default
+                }
+
+                bool isInUpRun = false;
+                bool isInDownRun = false;
+                DateTime? runStartTime = null;
+
+                for (int i = 0; i < cusumTrack.Count; i++)
+                {
+                    var c = cusumTrack[i];
+
+                    // baseline ยังไม่พร้อม
+                    if (ReferenceEquals(c.P, RollingCusum.Dummy))
+                        continue;
+
+                    // ไม่ detect ก่อนเวลา start + 6 ชั่วโมง
+                    if (c.Ts < start.Value.AddHours(6))
+                        continue;
+
+                    // ===== SKIP COOLING CYCLE =====
+                    bool inCoolingPeriod = coolingPeriods.Any(p => c.Ts >= p.Start && c.Ts <= p.End);
+                    if (inCoolingPeriod)
+                    {
+                        // ถ้าอยู่ใน cooling cycle ให้ reset run state
+                        isInUpRun = false;
+                        isInDownRun = false;
+                        runStartTime = null;
+                        continue;
+                    }
+
+                    bool up = c.UC > c.P.Ucl;
+                    bool down = c.LC < c.P.Lcl;
+
+                    // ==== RUN RESET LOGIC ====
                     if (!up && !down)
                     {
-                        inUpState = false;
-                        inDownState = false;
-                        continue;
+                        bool nearBaseline = Math.Abs(c.Avg - c.P.Mean) < (0.7f * c.P.Sigma);
+                        bool cusumNearZero = c.UC <= 0.5f && c.LC >= -0.5f;
+
+                        if (nearBaseline && cusumNearZero)
+                        {
+                            if (runStartTime.HasValue && (c.Ts - runStartTime.Value).TotalMinutes > 90)
+                            {
+                                isInUpRun = false;
+                                isInDownRun = false;
+                                runStartTime = null;
+                            }
+                        }
                     }
 
-                    // block duplicate events in same run
-                    if (up && inUpState) continue;
-                    if (down && inDownState) continue;
-
-                    inUpState = up;
-                    inDownState = down;
-
-                    // ===============================
-                    // COOLDOWN CHECK
-                    // ===============================
-                    if (lastEventTime.HasValue &&
-                        (b.Ts - lastEventTime.Value) < cooldown)
+                    // ==== UP SPIKE DETECTION ====
+                    if (up)
                     {
-                        continue;
+                        if (!isInUpRun)
+                        {
+                            float threshold = c.P.Mean + (2.5f * c.P.Sigma);
+
+                            if (c.Avg > threshold)
+                            {
+                                // ตรวจสอบว่าใกล้ event ก่อนหน้าหรือไม่
+                                if (!lastEventTime.HasValue || (c.Ts - lastEventTime.Value) >= minEventGap)
+                                {
+                                    rawAnomalies.Add((c.Ts, "Up"));
+                                    lastEventTime = c.Ts;
+                                }
+
+                                isInUpRun = true;
+                                runStartTime = c.Ts;
+                            }
+                        }
+                    }
+                    else
+                    {
+                        if (isInUpRun && c.Avg > c.P.Mean + c.P.Sigma)
+                        {
+                            // ยังอยู่ใน up run
+                        }
+                        else
+                        {
+                            if (isInUpRun && Math.Abs(c.Avg - c.P.Mean) < c.P.Sigma)
+                            {
+                                isInUpRun = false;
+                                runStartTime = null;
+                            }
+                        }
                     }
 
-                    // update last event time
-                    lastEventTime = b.Ts;
+                    // ==== DOWN SPIKE DETECTION ====
+                    if (down)
+                    {
+                        if (!isInDownRun)
+                        {
+                            float threshold = c.P.Mean - (2.0f * c.P.Sigma);
 
-                    // ===============================
-                    // 6) CREATE EVENT
-                    // ===============================
+                            if (c.Avg < threshold)
+                            {
+                                // ตรวจสอบว่าใกล้ event ก่อนหน้าหรือไม่
+                                if (!lastEventTime.HasValue || (c.Ts - lastEventTime.Value) >= minEventGap)
+                                {
+                                    rawAnomalies.Add((c.Ts, "Down"));
+                                    lastEventTime = c.Ts;
+                                }
+
+                                isInDownRun = true;
+                                runStartTime = c.Ts;
+                            }
+                        }
+                    }
+                    else
+                    {
+                        if (isInDownRun && c.Avg < c.P.Mean - c.P.Sigma)
+                        {
+                            // ยังอยู่ใน down run
+                        }
+                        else
+                        {
+                            if (isInDownRun && Math.Abs(c.Avg - c.P.Mean) < c.P.Sigma)
+                            {
+                                isInDownRun = false;
+                                runStartTime = null;
+                            }
+                        }
+                    }
+                }
+
+                // 6) สร้าง events และ windows
+                var pendingEvents = new List<SensorEvents>();
+                var pendingWindows = new List<SensorAnomalyWindows>();
+
+                foreach (var (ts, type) in rawAnomalies)
+                {
+                    // หา index ใน cusumTrack
+                    int idx = cusumTrack.FindIndex(x => x.Ts == ts);
+                    if (idx < 0) continue;
+
+                    var c = cusumTrack[idx];
 
                     var ev = new SensorEvents
                     {
                         sensor_id = sensor.id,
                         event_type_id = anomalyType.id,
-                        timestamp = b.Ts,
+                        timestamp = ts,
                         suggestion = "PENDING...",
                         notification_sent = false
                     };
 
                     pendingEvents.Add(ev);
 
-                    // ===============================
-                    // 7) RAW WINDOW for FORENSICS
-                    // ===============================
+                    // ===== FIXED BASELINE CUSUM สำหรับแสดงผล =====
+                    var windowStart = ts.AddMinutes(-60);
+                    var windowEnd = ts.AddMinutes(5);
 
-                    var windowStart = b.Ts.AddMinutes(-60);
+                    // ใช้ baseline ตอน event เกิด (fixed)
+                    var fixedBaseline = c.P;
 
-                    while (rawStartIdx < rawArray.Length && rawArray[rawStartIdx].timestamp < windowStart)
-                    {
-                        rawStartIdx++;
-                    }
-
-                    var windowRaw = new List<SensorData>();
-                    for (int i = rawStartIdx; i < rawArray.Length; i++)
-                    {
-                        if (rawArray[i].timestamp > b.Ts) break;
-                        windowRaw.Add(rawArray[i]);
-                    }
-
-                    var windowSeries = windowRaw
-                        .Select(x => (x.timestamp, x.value))
+                    // คำนวณ CUSUM ใหม่ด้วย fixed baseline
+                    var windowData = cusumTrack
+                        .Where(x => x.Ts >= windowStart && x.Ts <= windowEnd)
+                        .OrderBy(x => x.Ts)
                         .ToList();
 
-                    var seq = CusumCalculator.ComputeCusumWindow(windowSeries, p);
+                    float fixedUC = 0;
+                    float fixedLC = 0;
 
-                    var cusumMap = seq.points
-                        .GroupBy(x => x.ts)
-                        .ToDictionary(g => g.Key, g => g.Last());
-
-                    // ===============================
-                    // 8) SAVE WINDOW POINTS
-                    // ===============================
-
-                    foreach (var r in windowRaw)
+                    foreach (var w in windowData)
                     {
-                        float uc = 0;
-                        float lc = 0;
-
-                        if (cusumMap.TryGetValue(r.timestamp, out var cp))
-                        {
-                            uc = cp.uc;
-                            lc = cp.lc;
-                        }
+                        // คำนวณ CUSUM ด้วย fixed baseline
+                        float diff = w.Avg - fixedBaseline.Mean;
+                        fixedUC = Math.Max(0, fixedUC + diff - fixedBaseline.K);
+                        fixedLC = Math.Min(0, fixedLC + diff + fixedBaseline.K);
 
                         pendingWindows.Add(new SensorAnomalyWindows
                         {
                             anomaly_event_ = ev,
-                            timestamp = r.timestamp,
-                            value = r.value,
-                            bucket_value = b.Avg,
-                            uc_value = uc,
-                            lc_value = lc,
-                            baseline_mean = p.Mean,
-                            baseline_sigma = p.Sigma,
-                            k = p.K,
-                            ucl = p.Ucl,
-                            lcl = p.Lcl
+                            timestamp = w.Ts,
+                            value = w.Avg,
+                            bucket_value = w.Avg,
+                            uc_value = fixedUC,      // ใช้ค่า CUSUM ที่คำนวณใหม่
+                            lc_value = fixedLC,      // ใช้ค่า CUSUM ที่คำนวณใหม่
+                            baseline_mean = fixedBaseline.Mean,
+                            baseline_sigma = fixedBaseline.Sigma,
+                            k = fixedBaseline.K,
+                            ucl = fixedBaseline.Ucl,
+                            lcl = fixedBaseline.Lcl
                         });
                     }
 
@@ -389,11 +529,317 @@ namespace backend.Services.Sensor
 
             return new BackfillAnomalyResponse
             {
-                message = "Anomaly backfill completed",
+                message = "Anomaly backfill completed (Rolling CUSUM with cooling cycle exclusion)",
                 sensors_processed = sensors.Count,
                 total_anomalies = totalEvents,
                 summary = summary
             };
+        }
+    }
+
+    public static class RollingCusum
+    {
+        public static readonly CusumParams Dummy = new CusumParams
+        {
+            Mean = 0,
+            Sigma = 1,
+            K = 0.5f,
+            Ucl = 999,
+            Lcl = -999
+        };
+
+        public static CusumParams? ComputeRollingParams(List<float> window, int rollingWindowMinutes, bool isHumiditySensor)
+        {
+            if (window.Count < rollingWindowMinutes)
+                return null;
+
+            float mean = window.Average();
+            float sigma = (float)Math.Sqrt(window.Select(v => Math.Pow(v - mean, 2)).Average());
+            if (sigma < 0.1f) sigma = 0.1f;
+
+            float k = (isHumiditySensor ? 1.3f : 0.5f) * sigma;
+            float h = (isHumiditySensor ? 5.0f : 4.0f) * sigma;
+
+            return new CusumParams
+            {
+                Mean = mean,
+                Sigma = sigma,
+                K = k,
+                Ucl = h,
+                Lcl = -h
+            };
+        }
+    }
+
+    public static class CoolingCycleDetector
+    {
+        // หา cooling cycle periods ทั้งหมดในข้อมูล
+        public static List<(DateTime Start, DateTime End)> FindAllCoolingPeriods(List<(DateTime Ts, float Avg)> bucket, string sensorType = "temperature")
+        {
+            var periods = new List<(DateTime Start, DateTime End)>();
+
+            Console.WriteLine($"[CoolingCycleDetector] Analyzing {bucket.Count} data points for {sensorType}...");
+
+            if (sensorType.ToLower() == "humidity")
+            {
+                return FindHumidityCoolingPeriods(bucket);
+            }
+
+            // สำหรับ Temperature
+            for (int i = 20; i < bucket.Count - 20; i++)
+            {
+                float curr = bucket[i].Avg;
+
+                // จุดต่ำสุดต้องอยู่ในช่วง 15.5–19°C
+                if (curr < 15.5f || curr > 19f)
+                    continue;
+
+                // ค้นหา "start of dip" ย้อนหลัง: หาจุดที่อุณหภูมิ > 20.5°C
+                int start = i;
+                int consecutiveHighCount = 0;
+                while (start > 0)
+                {
+                    if (bucket[start].Avg >= 20.5f)
+                    {
+                        consecutiveHighCount++;
+                        if (consecutiveHighCount >= 5)
+                            break;
+                    }
+                    else
+                    {
+                        consecutiveHighCount = 0;
+                    }
+                    start--;
+                }
+
+                if (start == 0) continue;
+
+                DateTime startTs = bucket[start].Ts;
+
+                // ค้นหา "end of dip" ไปข้างหน้า: หาจุดที่อุณหภูมิ > 20.5°C
+                int end = i;
+                consecutiveHighCount = 0;
+                while (end < bucket.Count)
+                {
+                    if (bucket[end].Avg >= 20.5f)
+                    {
+                        consecutiveHighCount++;
+                        if (consecutiveHighCount >= 5)
+                            break;
+                    }
+                    else
+                    {
+                        consecutiveHighCount = 0;
+                    }
+                    end++;
+                }
+
+                if (end >= bucket.Count)
+                    continue;
+
+                DateTime endTs = bucket[end].Ts;
+                var duration = endTs - startTs;
+
+                if (duration.TotalHours >= 3.0 && duration.TotalHours <= 12)
+                {
+                    float maxBefore = bucket.Skip(Math.Max(0, start - 60)).Take(60).Max(b => b.Avg);
+                    float minDuring = bucket.Skip(start).Take(end - start + 1).Min(b => b.Avg);
+                    float dropAmount = maxBefore - minDuring;
+
+                    Console.WriteLine($"[Potential Cooling] Time: {startTs:MM-dd HH:mm} to {endTs:MM-dd HH:mm}, " +
+                                    $"Duration: {duration.TotalHours:F1}h, Drop: {dropAmount:F1}°C, " +
+                                    $"Min: {minDuring:F1}°C, Max before: {maxBefore:F1}°C");
+
+                    if (dropAmount < 2.5f)
+                    {
+                        Console.WriteLine($"  → Rejected: drop too small ({dropAmount:F1}°C < 2.5°C)");
+                        continue;
+                    }
+
+                    float maxAfter = bucket.Skip(end).Take(Math.Min(60, bucket.Count - end)).Max(b => b.Avg);
+                    if (maxAfter < 20.5f)
+                    {
+                        Console.WriteLine($"  → Rejected: didn't recover ({maxAfter:F1}°C < 20.5°C)");
+                        continue;
+                    }
+
+                    bool overlaps = periods.Any(p =>
+                        (startTs >= p.Start && startTs <= p.End) ||
+                        (endTs >= p.Start && endTs <= p.End) ||
+                        (startTs <= p.Start && endTs >= p.End));
+
+                    if (!overlaps)
+                    {
+                        var extendedStart = startTs.AddMinutes(-120);
+                        var extendedEnd = endTs.AddMinutes(90);
+
+                        periods.Add((extendedStart, extendedEnd));
+
+                        Console.WriteLine($"  ✓ ACCEPTED as Temperature Cooling Cycle");
+                        Console.WriteLine($"  Extended period: {extendedStart:yyyy-MM-dd HH:mm} to {extendedEnd:yyyy-MM-dd HH:mm}");
+
+                        i = end + 30;
+                    }
+                }
+            }
+
+            Console.WriteLine($"[CoolingCycleDetector] Found {periods.Count} cooling periods");
+            return periods;
+        }
+
+        // หา cooling periods สำหรับ Humidity
+        private static List<(DateTime Start, DateTime End)> FindHumidityCoolingPeriods(List<(DateTime Ts, float Avg)> bucket)
+        {
+            var periods = new List<(DateTime Start, DateTime End)>();
+
+            // Humidity จะขึ้นสูงตอนแอร์ปิด (cooling cycle)
+            // หาจุดที่ humidity สูงผิดปกติ (> 75%)
+
+            for (int i = 20; i < bucket.Count - 20; i++)
+            {
+                float curr = bucket[i].Avg;
+
+                // จุดสูงสุดต้องอยู่ในช่วง 75-90% (humidity สูง)
+                if (curr < 75f || curr > 90f)
+                    continue;
+
+                // ค้นหา "start of rise" ย้อนหลัง: หาจุดที่ humidity < 65%
+                int start = i;
+                int consecutiveLowCount = 0;
+                while (start > 0)
+                {
+                    if (bucket[start].Avg <= 65f)
+                    {
+                        consecutiveLowCount++;
+                        if (consecutiveLowCount >= 5)
+                            break;
+                    }
+                    else
+                    {
+                        consecutiveLowCount = 0;
+                    }
+                    start--;
+                }
+
+                if (start == 0) continue;
+
+                DateTime startTs = bucket[start].Ts;
+
+                // ค้นหา "end of rise" ไปข้างหน้า: หาจุดที่ humidity < 65%
+                int end = i;
+                consecutiveLowCount = 0;
+                while (end < bucket.Count)
+                {
+                    if (bucket[end].Avg <= 65f)
+                    {
+                        consecutiveLowCount++;
+                        if (consecutiveLowCount >= 5)
+                            break;
+                    }
+                    else
+                    {
+                        consecutiveLowCount = 0;
+                    }
+                    end++;
+                }
+
+                if (end >= bucket.Count)
+                    continue;
+
+                DateTime endTs = bucket[end].Ts;
+                var duration = endTs - startTs;
+
+                // Humidity cooling cycle: 3-12 ชั่วโมง
+                if (duration.TotalHours >= 3.0 && duration.TotalHours <= 12)
+                {
+                    // ต้องขึ้นสูงอย่างน้อย 10%
+                    float minBefore = bucket.Skip(Math.Max(0, start - 60)).Take(60).Min(b => b.Avg);
+                    float maxDuring = bucket.Skip(start).Take(end - start + 1).Max(b => b.Avg);
+                    float riseAmount = maxDuring - minBefore;
+
+                    Console.WriteLine($"[Potential Humidity Cooling] Time: {startTs:MM-dd HH:mm} to {endTs:MM-dd HH:mm}, " +
+                                    $"Duration: {duration.TotalHours:F1}h, Rise: {riseAmount:F1}%, " +
+                                    $"Max: {maxDuring:F1}%, Min before: {minBefore:F1}%");
+
+                    if (riseAmount < 10f)
+                    {
+                        Console.WriteLine($"  → Rejected: rise too small ({riseAmount:F1}% < 10%)");
+                        continue;
+                    }
+
+                    // ต้องกลับมาต่ำ <= 65% หลังจบ cycle
+                    float minAfter = bucket.Skip(end).Take(Math.Min(60, bucket.Count - end)).Min(b => b.Avg);
+                    if (minAfter > 65f)
+                    {
+                        Console.WriteLine($"  → Rejected: didn't recover ({minAfter:F1}% > 65%)");
+                        continue;
+                    }
+
+                    bool overlaps = periods.Any(p =>
+                        (startTs >= p.Start && startTs <= p.End) ||
+                        (endTs >= p.Start && endTs <= p.End) ||
+                        (startTs <= p.Start && endTs >= p.End));
+
+                    if (!overlaps)
+                    {
+                        // Humidity: extend -120 นาที และ +90 นาที
+                        var extendedStart = startTs.AddMinutes(-120);
+                        var extendedEnd = endTs.AddMinutes(90);
+
+                        periods.Add((extendedStart, extendedEnd));
+
+                        Console.WriteLine($"  ✓ ACCEPTED as Humidity Cooling Cycle");
+                        Console.WriteLine($"  Extended period: {extendedStart:yyyy-MM-dd HH:mm} to {extendedEnd:yyyy-MM-dd HH:mm}");
+
+                        i = end + 30;
+                    }
+                }
+            }
+
+            Console.WriteLine($"[CoolingCycleDetector] Found {periods.Count} humidity cooling periods");
+            return periods;
+        }
+
+        // ใช้เฉพาะตอน detect individual point (deprecated)
+        public static bool IsCoolingCycle(List<(DateTime Ts, float Avg)> bucket, int idx)
+        {
+            if (idx < 10 || idx >= bucket.Count - 10)
+                return false;
+
+            float curr = bucket[idx].Avg;
+
+            if (curr < 15f || curr > 19.5f)
+                return false;
+
+            int start = idx;
+            while (start > 0 && bucket[start].Avg < 21f)
+                start--;
+
+            DateTime startTs = bucket[start].Ts;
+
+            int end = idx;
+            while (end < bucket.Count && bucket[end].Avg < 21f)
+                end++;
+
+            if (end >= bucket.Count)
+                return false;
+
+            DateTime endTs = bucket[end].Ts;
+
+            var duration = endTs - startTs;
+
+            if (duration.TotalHours >= 3.0 && duration.TotalHours <= 10)
+            {
+                if (end < bucket.Count && bucket[end].Avg >= 21f)
+                {
+                    // ตรวจสอบว่าลงลึกพอ
+                    float maxBefore = bucket.Skip(Math.Max(0, start - 30)).Take(30).Max(b => b.Avg);
+                    float minDuring = bucket.Skip(start).Take(end - start + 1).Min(b => b.Avg);
+                    return (maxBefore - minDuring) >= 2.0f;
+                }
+            }
+
+            return false;
         }
     }
 
@@ -414,97 +860,5 @@ namespace backend.Services.Sensor
         public float ucl { get; set; }
         public float lcl { get; set; }
         public List<(DateTime ts, float x, float uc, float lc)> points { get; set; } = new();
-    }
-
-    public static class CusumCalculator
-    {
-        // ใช้ช่วงต้นของข้อมูล 20% (training window) เป็น baseline สมมติว่าเป็นสภาวะปกติ
-        public static CusumParams ComputeBaseline(List<float> values, string? sensorTypeName)
-        {
-            if (values == null || values.Count < 10)
-                throw new Exception("Not enough data for CUSUM baseline (min 10 points required).");
-
-            // 1) เลือก training segment: ใช้ ~20% แรกของข้อมูล แต่ไม่น้อยกว่า 10 จุด
-            int trainingCount = Math.Max(10, (int)Math.Round(values.Count * 0.2));
-            trainingCount = Math.Min(trainingCount, values.Count);
-            var training = values.Take(trainingCount).ToList();
-
-            // float mean = 21f;
-            float mean = training.Average();
-            float sigma = (float)Math.Sqrt(training
-                .Select(v => Math.Pow(v - mean, 2))
-                .Average());
-
-            if (sigma <= 0f || float.IsNaN(sigma))
-                throw new Exception("Sigma is zero or NaN, cannot compute CUSUM baseline.");
-
-            string type = sensorTypeName?.ToLowerInvariant() ?? string.Empty;
-
-            // 2) ตั้งค่า k และ decision interval (h) ตามหลัก CUSUM
-            float kFactor;
-            float hFactor;
-
-            if (type.Contains("power"))
-            {
-                kFactor = 1f;
-                hFactor = 6.0f;
-            }
-            else if (type.Contains("humid"))
-            {
-                kFactor = 0.85f;
-                hFactor = 5.5f;
-            }
-            else
-            {
-                kFactor = 0.5f;
-                hFactor = 4.0f;
-            }
-
-            // ป้องกัน sigma เล็กเกินไป
-            if (sigma < 0.001f)
-                sigma = 0.001f;
-
-            float k = kFactor * sigma;
-            float ucl = hFactor * sigma;
-            float lcl = -ucl;
-
-            return new CusumParams
-            {
-                Mean = mean,
-                Sigma = sigma,
-                K = k,
-                Ucl = ucl,
-                Lcl = lcl
-            };
-        }
-
-        // ใช้คำนวณ CUSUM sequence สำหรับ window (ใช้ตอนสร้างกราฟ)
-        public static CusumResult ComputeCusumWindow(List<(DateTime ts, float x)> window, CusumParams p)
-        {
-            float UC = 0;
-            float LC = 0;
-
-            var list = new List<(DateTime ts, float x, float uc, float lc)>();
-
-            foreach (var point in window)
-            {
-                float deviation = point.x - p.Mean;
-
-                UC = Math.Max(0, UC + deviation - p.K);
-                LC = Math.Min(0, LC + deviation + p.K);
-
-                list.Add((point.ts, point.x, UC, LC));
-            }
-
-            return new CusumResult
-            {
-                mean = p.Mean,
-                sigma = p.Sigma,
-                k = p.K,
-                ucl = p.Ucl,
-                lcl = p.Lcl,
-                points = list
-            };
-        }
     }
 }

@@ -58,7 +58,7 @@
             >
               <el-option
                 v-for="type in sensorTypeOptions.filter(
-                  (t) => t.type_name !== 'Cam.',
+                  (t) => t.type_name !== 'Cam.' && t.type_name !== 'Power',
                 )"
                 :key="type.id"
                 :label="type.type_name"
@@ -87,7 +87,7 @@
             >
               <el-option
                 v-for="type in sensorTypeOptions.filter(
-                  (t) => t.type_name !== 'Cam.',
+                  (t) => t.type_name !== 'Cam.' && t.type_name !== 'Power',
                 )"
                 :key="type.id"
                 :label="type.type_name"

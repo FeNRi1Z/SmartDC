@@ -45,7 +45,7 @@ export const useAuthStore = defineStore('auth', {
         ElMessage({
           message: `Welcome back, ${this.user.username || 'User'} 👋`,
           type: 'success',
-          duration: 2000,
+          duration: 1000,
         });
 
         return true;
@@ -55,7 +55,7 @@ export const useAuthStore = defineStore('auth', {
         ElMessage({
           message: this.error,
           type: 'error',
-          duration: 2000,
+          duration: 1000,
         });
 
         return false;

@@ -11,11 +11,15 @@ namespace backend.Services.EventService
         private readonly DataContext _context;
         private readonly IMapper _mapper;
         private readonly IHttpContextAccessor _httpContextAccessor;
-        public EventService(DataContext context, IMapper mapper, IHttpContextAccessor httpContextAccessor)
+        private readonly IHubContext<ChatHub> _hubContext;
+        private readonly IEmailService _emailService;
+        public EventService(DataContext context, IMapper mapper, IHttpContextAccessor httpContextAccessor, IHubContext<ChatHub> hubContext, IEmailService emailService)
         {
             _context = context;
             _mapper = mapper;
             _httpContextAccessor = httpContextAccessor;
+            _hubContext = hubContext;
+            _emailService = emailService;
         }
         private Guid GetUserId()
         {
@@ -88,6 +92,73 @@ namespace backend.Services.EventService
                 .ToListAsync();
             res.Data = dbEvents.Select(e => _mapper.Map<GetSelfServiceEventDto>(e)).ToList();
             return res;
+        }
+        public async Task<ServiceResponse<List<GetSelfServiceEventDto>>> ApproveEvent(Guid eventId,bool isApproved)
+        {
+            var res = new ServiceResponse<List<GetSelfServiceEventDto>>();
+            var ssEvent = await _context.SelfServiceEvents
+                .Include(se => se.rack_)
+                    .ThenInclude(r => r.user_)
+                .Include(se => se.from_package_)
+                    .ThenInclude(p => p.service_type_)
+                .Include(se => se.to_package_)
+                    .ThenInclude(p => p.service_type_)
+                .FirstOrDefaultAsync(se => se.id == eventId);
+            if( ssEvent == null)
+            {
+                res.Success = false;
+                res.Message = "Event not found.";
+                return res;
+            }
+            else
+            {
+                if(isApproved)
+                {
+                ssEvent.status = EventStatus.InProgress;
+                ssEvent.timestamp = DateTime.Now;
+                await _context.SaveChangesAsync();
+                await _hubContext.Clients.All.SendAsync("StatusUpdated");
+                var dbEvents = await _context.SelfServiceEvents
+                    .Include(se => se.rack_)
+                        .ThenInclude(r => r.user_)
+                    .Include(se => se.from_package_)
+                        .ThenInclude(p => p.service_type_)
+                    .Include(se => se.to_package_)
+                        .ThenInclude(p => p.service_type_)
+                    .OrderByDescending(se => se.timestamp)
+                    .ToListAsync();
+                res.Data = dbEvents.Select(e => _mapper.Map<GetSelfServiceEventDto>(e)).ToList();
+                return res;
+                }
+                else
+                {
+                    ssEvent.status = EventStatus.NotApproved;
+                    ssEvent.timestamp = DateTime.Now;
+                    await _context.SaveChangesAsync();
+                    await _hubContext.Clients.All.SendAsync("StatusUpdated");
+                    var emailNotification = await _context.ClientEmails.FirstOrDefaultAsync(ce => ce.user_!.id == ssEvent.rack_!.user_!.id);
+                    var subject = $"Unfortunately, your request to change package at rack {ssEvent.rack_!.rack_name} has not been approved";
+                    var bodyfornewChange = $"Dear {ssEvent.rack_!.user_!.email},\n\n" +
+                        $"Your request to change your {ssEvent.to_package_!.service_type_!.type_name} package at rack {ssEvent.rack_!.rack_name} has been received.\n\n" +
+                        $"But with some conditions, your request has not been approved.\n" +
+                        $" Please contact the administrator for more information or you can change another package instead.\n\n";
+                    if (emailNotification != null)
+                    {
+                        await _emailService.SendEmailAsync(new SendEmailRequest(emailNotification.email, subject, bodyfornewChange));
+                    }
+                    var dbEvents = await _context.SelfServiceEvents
+                    .Include(se => se.rack_)
+                        .ThenInclude(r => r.user_)
+                    .Include(se => se.from_package_)
+                        .ThenInclude(p => p.service_type_)
+                    .Include(se => se.to_package_)
+                        .ThenInclude(p => p.service_type_)
+                    .OrderByDescending(se => se.timestamp)
+                    .ToListAsync();
+                    res.Data = dbEvents.Select(e => _mapper.Map<GetSelfServiceEventDto>(e)).ToList();
+                    return res;
+                }
+            }
         }
     }
 }

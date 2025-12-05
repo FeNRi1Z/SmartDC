@@ -32,7 +32,7 @@ namespace backend.Services.WorkerService
                         var _emailService = scope.ServiceProvider.GetRequiredService<IEmailService>();
                         _logger.LogInformation("Finding Task ...");
                         var eventInProgress = await dbContext.SelfServiceEvents
-                            .Where(e => e.status == EventStatus.InProgress && e.from_package_.service_type_.type_name == "Bandwidth")
+                            .Where(e => e.status == EventStatus.InProgress && e.to_package_.service_type_.type_name == "Bandwidth")
                             .Include(e => e.rack_)
                                 .ThenInclude(r => r.user_)
                             .Include(e => e.from_package_)
@@ -52,7 +52,7 @@ namespace backend.Services.WorkerService
                                     host = "192.168.233.150",
                                     username = "eve",
                                     password = "1234",
-                                    description = $"Change {ev.from_package_.service_type_.type_name} package from {ev.from_package_.value} {ev.from_package_.service_type_.unit} to {ev.to_package_.value} {ev.to_package_.service_type_.unit}",
+                                    description = $"Now using package: {ev.to_package_.package_name} with value {ev.to_package_.value} {ev.to_package_.service_type_!.unit}",
                                     interfaceName = "Ethernet0/0"
                                 };
                                 var response = await httpClient.PostAsJsonAsync("api/Rack/ExecuteSShCommand", payload);
@@ -65,19 +65,39 @@ namespace backend.Services.WorkerService
                                     ev.is_read = false;
                                     await dbContext.SaveChangesAsync();
                                     _logger.LogInformation("Event Id: {eventId} completed successfully", ev.id);
-                                    if (clientEmail != null)
+                                    if (ev.from_package_ == null)
                                     {
-                                        var subject = $"Congratulations! your request to change package at rack {ev.rack_.rack_name} is successful";
-                                        var body = $"Dear {ev.rack_.user_!.email},\n\n" +
-                                                    $"Your request to change your {ev.to_package_.service_type_.type_name} package at rack {ev.rack_.rack_name} has been proceed.\n\n" +
-                                                    $"Details of your request:\n" +
-                                                    $"You are asking to change package from {ev.from_package_!.package_name} with value {ev.from_package_!.value} {ev.from_package_!.service_type_!.unit}" +
-                                                    $" to {ev.to_package_!.package_name} with value {ev.to_package_!.value} {ev.to_package_!.service_type_!.unit}.\n\n" +
-                                                    $"Now the status of your request is {ev.status}." +
-                                                    $"You can use this package from now on.\n\n";
-                                        await _emailService.SendEmailAsync(new SendEmailRequest(clientEmail.email, subject, body));
-                                        _logger.LogInformation("Success email sent to {email}", clientEmail.email);
-                                        await _hubContext.Clients.All.SendAsync("StatusUpdated");
+                                        if (clientEmail != null)
+                                        {
+                                            var subject = $"Congratulations! your request to change package at rack {ev.rack_.rack_name} is successful";
+                                            var body = $"Dear {ev.rack_.user_!.email},\n\n" +
+                                                        $"Your request to change your {ev.to_package_.service_type_.type_name} package at rack {ev.rack_.rack_name} has been proceed.\n\n" +
+                                                        $"Details of your request:\n" +
+                                                        $"You are asking to change package to {ev.to_package_!.package_name} with value {ev.to_package_!.value} {ev.to_package_!.service_type_!.unit}.\n\n" +
+                                                        $"Now the status of your request is {ev.status}." +
+                                                        $"You can use this package from now on.\n\n";
+                                            await _emailService.SendEmailAsync(new SendEmailRequest(clientEmail.email, subject, body));
+                                            _logger.LogInformation("Success email sent to {email}", clientEmail.email);
+                                            await _hubContext.Clients.All.SendAsync("StatusUpdated");
+                                            await _hubContext.Clients.All.SendAsync("RackUpdated");
+                                        }
+                                    }
+                                    else{
+                                        if (clientEmail != null)
+                                        {
+                                            var subject = $"Congratulations! your request to change package at rack {ev.rack_.rack_name} is successful";
+                                            var body = $"Dear {ev.rack_.user_!.email},\n\n" +
+                                                        $"Your request to change your {ev.to_package_.service_type_.type_name} package at rack {ev.rack_.rack_name} has been proceed.\n\n" +
+                                                        $"Details of your request:\n" +
+                                                        $"You are asking to change package from {ev.from_package_?.package_name} with value {ev.from_package_?.value} {ev.from_package_?.service_type_?.unit}" +
+                                                        $" to {ev.to_package_!.package_name} with value {ev.to_package_!.value} {ev.to_package_!.service_type_!.unit}.\n\n" +
+                                                        $"Now the status of your request is {ev.status}." +
+                                                        $"You can use this package from now on.\n\n";
+                                            await _emailService.SendEmailAsync(new SendEmailRequest(clientEmail.email, subject, body));
+                                            _logger.LogInformation("Success email sent to {email}", clientEmail.email);
+                                            await _hubContext.Clients.All.SendAsync("StatusUpdated");
+                                            await _hubContext.Clients.All.SendAsync("RackUpdated");
+                                        }
                                     }
 
                                 }
@@ -87,21 +107,54 @@ namespace backend.Services.WorkerService
                                     ev.timestamp = DateTime.Now;
                                     ev.is_read = false;
                                     await dbContext.SaveChangesAsync();
+                                    var dbRackPackage = await dbContext.RackPackages
+                                        .FirstOrDefaultAsync(rp => rp.rack_id == ev.rack_.id && rp.packages_id == ev.to_package_.id);
                                     _logger.LogWarning("Event Id: {eventId} failed to complete", ev.id);
-                                    if (clientEmail != null)
+                                    if (dbRackPackage != null)
                                     {
-                                        var subject = $"Unfortunately, your request to change package at rack {ev.rack_.rack_name} was not successful";
-                                        var body = $"Dear {ev.rack_.user_!.email},\n\n" +
-                                                    $"Your request to change your {ev.to_package_.service_type_.type_name} package at rack {ev.rack_.rack_name} has been proceed.\n\n" +
-                                                    $"But we are sorry to infrom that your request could not be completed successfully.\n\n"+
-                                                    $"Details of your request:\n" +
-                                                    $"You are asking to change package from {ev.from_package_!.package_name} with value {ev.from_package_!.value} {ev.from_package_!.service_type_!.unit}" +
-                                                    $" to {ev.to_package_!.package_name} with value {ev.to_package_!.value} {ev.to_package_!.service_type_!.unit}.\n\n" +
-                                                    $"Now the status of your request is {ev.status}." +
-                                                    $"You can contact support for further assistance.\n\n";
-                                        await _emailService.SendEmailAsync(new SendEmailRequest(clientEmail.email, subject, body));
-                                        _logger.LogInformation("Failure email sent to {email}", clientEmail.email);
-                                        await _hubContext.Clients.All.SendAsync("StatusUpdated");
+                                        _logger.LogInformation("Reverting package change for RackPackage Id: {rackPackageId}", dbRackPackage.id);
+                                        if (ev.from_package_ != null)
+                                        {
+                                            dbRackPackage.packages_id = ev.from_package_.id;
+                                        }
+                                        else
+                                        {
+                                            dbContext.RackPackages.Remove(dbRackPackage);
+                                        }
+                                        await dbContext.SaveChangesAsync();
+                                        if (clientEmail != null)
+                                        {
+                                            var subject = $"Unfortunately, your request to change package at rack {ev.rack_.rack_name} was not successful";
+                                            var body = $"Dear {ev.rack_.user_!.email},\n\n" +
+                                                        $"Your request to change your {ev.to_package_.service_type_.type_name} package at rack {ev.rack_.rack_name} has been proceed.\n\n" +
+                                                        $"But we are sorry to infrom that your request could not be completed successfully.\n\n"+
+                                                        $"Details of your request:\n" +
+                                                        $"You are asking to change package to {ev.to_package_!.package_name} with value {ev.to_package_!.value} {ev.to_package_!.service_type_!.unit}.\n\n" +
+                                                        $"Now the status of your request is {ev.status}." +
+                                                        $"You can contact support for further assistance.\n\n";
+                                            await _emailService.SendEmailAsync(new SendEmailRequest(clientEmail.email, subject, body));
+                                            _logger.LogInformation("Failure email sent to {email}", clientEmail.email);
+                                            await _hubContext.Clients.All.SendAsync("StatusUpdated");
+                                            await _hubContext.Clients.All.SendAsync("RackUpdated");
+                                        }
+                                    }
+                                    else{
+                                        if (clientEmail != null)
+                                        {
+                                            var subject = $"Unfortunately, your request to change package at rack {ev.rack_.rack_name} was not successful";
+                                            var body = $"Dear {ev.rack_.user_!.email},\n\n" +
+                                                        $"Your request to change your {ev.to_package_.service_type_.type_name} package at rack {ev.rack_.rack_name} has been proceed.\n\n" +
+                                                        $"But we are sorry to infrom that your request could not be completed successfully.\n\n"+
+                                                        $"Details of your request:\n" +
+                                                        $"You are asking to change package from {ev.from_package_?.package_name} with value {ev.from_package_?.value} {ev.from_package_?.service_type_?.unit}" +
+                                                        $" to {ev.to_package_!.package_name} with value {ev.to_package_!.value} {ev.to_package_!.service_type_!.unit}.\n\n" +
+                                                        $"Now the status of your request is {ev.status}." +
+                                                        $"You can contact support for further assistance.\n\n";
+                                            await _emailService.SendEmailAsync(new SendEmailRequest(clientEmail.email, subject, body));
+                                            _logger.LogInformation("Failure email sent to {email}", clientEmail.email);
+                                            await _hubContext.Clients.All.SendAsync("StatusUpdated");
+                                            await _hubContext.Clients.All.SendAsync("RackUpdated");
+                                        }
                                     }
                                 }
                                 
@@ -117,7 +170,7 @@ namespace backend.Services.WorkerService
                 {
                     _logger.LogError(ex, "An error occurred while processing tasks");
                 }
-                await Task.Delay(TimeSpan.FromMinutes(1), stoppingToken);
+                await Task.Delay(TimeSpan.FromSeconds(10), stoppingToken);
             }
         }
     }

@@ -6,6 +6,8 @@ export const useTaskStore = defineStore("taskStore", {
     token: localStorage.getItem("token"),
     isLoggedIn: !!localStorage.getItem("token"),
     tableEvent: [],
+    tableRackBandwidth: [],
+    tableRackCurrentDraw: [],
     selectEventRow: null,
     connection: null,
   }),
@@ -80,6 +82,29 @@ export const useTaskStore = defineStore("taskStore", {
         console.error(`Error marking event ${eventId} as read:`, error);
       }
     },
+    async fetchRack(type){
+      if(type === "Bandwidth"){
+        try{
+          const response = await axios.get("http://localhost:5181/api/Rack/GetRacksByType",
+          { params: { type: "Bandwidth" } })
+          this.tableRackBandwidth = response.data;
+        }
+        catch(error){
+          console.error("Error fetching bandwidth racks:", error);
+        }
+      }
+      else if(type === "Colocation"){
+        try{
+          const response = await axios.get("http://localhost:5181/api/Rack/GetRacksByType", {
+            params: {type: "Colocation"}
+          });
+          this.tableRackCurrentDraw = response.data;
+        }
+        catch(error){
+          console.error("Error fetching colocation racks:", error);
+        }
+      }
+    },
     async startConnect(){
       const connection = new HubConnectionBuilder()
         .withUrl("http://localhost:5181/chathub")
@@ -89,6 +114,10 @@ export const useTaskStore = defineStore("taskStore", {
       })
       connection.on("StatusUpdated" , ()=>{
         this.fetchData("timestamp", "descending");
+      })
+      connection.on("RackUpdated", ()=>{
+        this.fetchRack("Bandwidth");
+        this.fetchRack("Colocation");
       })
       connection.start()
         .then(() => {

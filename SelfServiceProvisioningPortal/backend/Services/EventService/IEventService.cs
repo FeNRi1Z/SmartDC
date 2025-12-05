@@ -10,5 +10,6 @@ namespace backend.Services.EventService
         Task<ServiceResponse<List<GetSelfServiceEventDto>>> GetAllEventsOfUser(string sortBy, string sortOrder);
         Task MarkEventAsRead(Guid eventId);
         Task<ServiceResponse<List<GetSelfServiceEventDto>>> GetAllEvents();
+        Task<ServiceResponse<List<GetSelfServiceEventDto>>> ApproveEvent(Guid eventId);
     }
 }

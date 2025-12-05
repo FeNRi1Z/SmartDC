@@ -11,9 +11,9 @@ namespace backend.Models
         public Guid id { get; set; } = Guid.NewGuid();
 
         public string rack_name { get; set; } = string.Empty;
-
+        public Guid user_id { get; set; }
         public Users? user_ { get; set; }
-
+        public Guid room_id { get; set; }
         public Rooms? room_ { get; set; }
 
         public DateTime created_at { get; set; } = DateTime.Now;

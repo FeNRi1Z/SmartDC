@@ -52,7 +52,7 @@ namespace backend.Migrations
 
                     b.HasIndex("user_id");
 
-                    b.ToTable("AlertUsers", (string)null);
+                    b.ToTable("AlertUsers");
                 });
 
             modelBuilder.Entity("backend.Models.ClientEmails", b =>
@@ -86,7 +86,7 @@ namespace backend.Migrations
 
                     b.HasIndex("user_id");
 
-                    b.ToTable("ClientEmails", (string)null);
+                    b.ToTable("ClientEmails");
                 });
 
             modelBuilder.Entity("backend.Models.EquipmentTypes", b =>
@@ -102,7 +102,7 @@ namespace backend.Migrations
 
                     b.HasKey("id");
 
-                    b.ToTable("EquipmentTypes", (string)null);
+                    b.ToTable("EquipmentTypes");
                 });
 
             modelBuilder.Entity("backend.Models.Equipments", b =>
@@ -151,7 +151,7 @@ namespace backend.Migrations
 
                     b.HasIndex("room_id");
 
-                    b.ToTable("Equipments", (string)null);
+                    b.ToTable("Equipments");
                 });
 
             modelBuilder.Entity("backend.Models.EventTypes", b =>
@@ -167,7 +167,7 @@ namespace backend.Migrations
 
                     b.HasKey("id");
 
-                    b.ToTable("EventTypes", (string)null);
+                    b.ToTable("EventTypes");
                 });
 
             modelBuilder.Entity("backend.Models.FetchingInterval", b =>
@@ -197,7 +197,7 @@ namespace backend.Migrations
 
                     b.HasIndex("updated_by_id");
 
-                    b.ToTable("FetchingInterval", (string)null);
+                    b.ToTable("FetchingInterval");
                 });
 
             modelBuilder.Entity("backend.Models.RackPackages", b =>
@@ -207,10 +207,10 @@ namespace backend.Migrations
                         .HasColumnType("uuid")
                         .HasDefaultValueSql("gen_random_uuid()");
 
-                    b.Property<Guid?>("packages_id")
+                    b.Property<Guid>("packages_id")
                         .HasColumnType("uuid");
 
-                    b.Property<Guid?>("rack_id")
+                    b.Property<Guid>("rack_id")
                         .HasColumnType("uuid");
 
                     b.HasKey("id");
@@ -219,7 +219,7 @@ namespace backend.Migrations
 
                     b.HasIndex("rack_id");
 
-                    b.ToTable("RackPackages", (string)null);
+                    b.ToTable("RackPackages");
                 });
 
             modelBuilder.Entity("backend.Models.Racks", b =>
@@ -241,7 +241,7 @@ namespace backend.Migrations
                         .IsRequired()
                         .HasColumnType("text");
 
-                    b.Property<Guid?>("room_id")
+                    b.Property<Guid>("room_id")
                         .HasColumnType("uuid");
 
                     b.Property<DateTime>("updated_at")
@@ -249,7 +249,7 @@ namespace backend.Migrations
                         .HasColumnType("timestamp without time zone")
                         .HasDefaultValueSql("CURRENT_TIMESTAMP");
 
-                    b.Property<Guid?>("user_id")
+                    b.Property<Guid>("user_id")
                         .HasColumnType("uuid");
 
                     b.HasKey("id");
@@ -258,7 +258,7 @@ namespace backend.Migrations
 
                     b.HasIndex("user_id");
 
-                    b.ToTable("Racks", (string)null);
+                    b.ToTable("Racks");
                 });
 
             modelBuilder.Entity("backend.Models.ReportSchedules", b =>
@@ -283,7 +283,7 @@ namespace backend.Migrations
 
                     b.HasIndex("user_id");
 
-                    b.ToTable("ReportSchedules", (string)null);
+                    b.ToTable("ReportSchedules");
                 });
 
             modelBuilder.Entity("backend.Models.ReportTemplate", b =>
@@ -312,7 +312,7 @@ namespace backend.Migrations
 
                     b.HasKey("id");
 
-                    b.ToTable("ReportTemplate", (string)null);
+                    b.ToTable("ReportTemplate");
                 });
 
             modelBuilder.Entity("backend.Models.ResourceUsage", b =>
@@ -342,7 +342,7 @@ namespace backend.Migrations
 
                     b.HasIndex("service_type_id");
 
-                    b.ToTable("ResourceUsages", (string)null);
+                    b.ToTable("ResourceUsages");
                 });
 
             modelBuilder.Entity("backend.Models.Rooms", b =>
@@ -372,7 +372,7 @@ namespace backend.Migrations
 
                     b.HasKey("id");
 
-                    b.ToTable("Rooms", (string)null);
+                    b.ToTable("Rooms");
                 });
 
             modelBuilder.Entity("backend.Models.SelfServiceEvents", b =>
@@ -410,7 +410,7 @@ namespace backend.Migrations
 
                     b.HasIndex("to_package_id");
 
-                    b.ToTable("SelfServiceEvents", (string)null);
+                    b.ToTable("SelfServiceEvents");
                 });
 
             modelBuilder.Entity("backend.Models.SensorData", b =>
@@ -435,7 +435,7 @@ namespace backend.Migrations
 
                     b.HasIndex("sensor_id");
 
-                    b.ToTable("SensorData", (string)null);
+                    b.ToTable("SensorData");
                 });
 
             modelBuilder.Entity("backend.Models.SensorEvents", b =>
@@ -466,7 +466,7 @@ namespace backend.Migrations
 
                     b.HasIndex("sensor_id");
 
-                    b.ToTable("SensorEvents", (string)null);
+                    b.ToTable("SensorEvents");
                 });
 
             modelBuilder.Entity("backend.Models.SensorTypes", b =>
@@ -485,7 +485,7 @@ namespace backend.Migrations
 
                     b.HasKey("id");
 
-                    b.ToTable("SensorTypes", (string)null);
+                    b.ToTable("SensorTypes");
                 });
 
             modelBuilder.Entity("backend.Models.Sensors", b =>
@@ -536,7 +536,7 @@ namespace backend.Migrations
 
                     b.HasIndex("sensor_type_id");
 
-                    b.ToTable("Sensors", (string)null);
+                    b.ToTable("Sensors");
                 });
 
             modelBuilder.Entity("backend.Models.ServicePackages", b =>
@@ -565,7 +565,7 @@ namespace backend.Migrations
                     b.Property<float>("price")
                         .HasColumnType("real");
 
-                    b.Property<Guid?>("service_type_id")
+                    b.Property<Guid>("service_type_id")
                         .HasColumnType("uuid");
 
                     b.Property<DateTime>("updated_at")
@@ -581,7 +581,7 @@ namespace backend.Migrations
 
                     b.HasIndex("service_type_id");
 
-                    b.ToTable("ServicePackages", (string)null);
+                    b.ToTable("ServicePackages");
                 });
 
             modelBuilder.Entity("backend.Models.ServiceTypes", b =>
@@ -600,7 +600,7 @@ namespace backend.Migrations
 
                     b.HasKey("id");
 
-                    b.ToTable("ServiceTypes", (string)null);
+                    b.ToTable("ServiceTypes");
                 });
 
             modelBuilder.Entity("backend.Models.Users", b =>
@@ -669,7 +669,7 @@ namespace backend.Migrations
 
                     b.HasKey("id");
 
-                    b.ToTable("Users", (string)null);
+                    b.ToTable("Users");
                 });
 
             modelBuilder.Entity("backend.Models.AlertUser", b =>
@@ -724,11 +724,15 @@ namespace backend.Migrations
                 {
                     b.HasOne("backend.Models.ServicePackages", "packages_")
                         .WithMany()
-                        .HasForeignKey("packages_id");
+                        .HasForeignKey("packages_id")
+                        .OnDelete(DeleteBehavior.Cascade)
+                        .IsRequired();
 
                     b.HasOne("backend.Models.Racks", "rack_")
                         .WithMany()
-                        .HasForeignKey("rack_id");
+                        .HasForeignKey("rack_id")
+                        .OnDelete(DeleteBehavior.Cascade)
+                        .IsRequired();
 
                     b.Navigation("packages_");
 
@@ -739,11 +743,15 @@ namespace backend.Migrations
                 {
                     b.HasOne("backend.Models.Rooms", "room_")
                         .WithMany()
-                        .HasForeignKey("room_id");
+                        .HasForeignKey("room_id")
+                        .OnDelete(DeleteBehavior.Cascade)
+                        .IsRequired();
 
                     b.HasOne("backend.Models.Users", "user_")
                         .WithMany()
-                        .HasForeignKey("user_id");
+                        .HasForeignKey("user_id")
+                        .OnDelete(DeleteBehavior.Cascade)
+                        .IsRequired();
 
                     b.Navigation("room_");
 
@@ -846,7 +854,9 @@ namespace backend.Migrations
                 {
                     b.HasOne("backend.Models.ServiceTypes", "service_type_")
                         .WithMany()
-                        .HasForeignKey("service_type_id");
+                        .HasForeignKey("service_type_id")
+                        .OnDelete(DeleteBehavior.Cascade)
+                        .IsRequired();
 
                     b.Navigation("service_type_");
                 });

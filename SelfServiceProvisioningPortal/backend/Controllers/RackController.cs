@@ -78,6 +78,30 @@ namespace backend.Controllers
         {
             return Ok(await _rackService.GetCurrentBill());
         }
-
+        [HttpGet("GetAllRacks")]
+        public async Task<ActionResult<ServiceResponse<List<RackAllServiceDto>>>> GetAllRacks()
+        {
+            return Ok(await _rackService.GetAllRacks());
+        }
+        [HttpGet("GetAllRooms")]
+        public async Task<ActionResult<ServiceResponse<List<GetRoomDto>>>> GetAllRooms()
+        {
+            return Ok(await _rackService.GetAllRooms());
+        }
+        [HttpPost("AddRack")]
+         public async Task<ActionResult<ServiceResponse<List<GetRackPackageDto>>>> AddRack([FromBody] AddRackDto newRack)
+        {
+            return Ok(await _rackService.AddRack(newRack));
+        }
+        [HttpPut("EditRack")]
+        public async Task<ActionResult<ServiceResponse<GetRackDto>>> EditRack([FromBody] EditRackDto updateRack)
+        {
+            return Ok(await _rackService.EditRack(updateRack));
+        }
+        [HttpDelete("DeleteRack/{rackId}")]
+        public async Task<ActionResult<ServiceResponse<bool>>> DeleteRack([FromRoute] Guid rackId)
+        {
+            return Ok(await _rackService.DeleteRack(rackId));
+        }
     }
 }

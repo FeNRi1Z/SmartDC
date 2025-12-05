@@ -4,7 +4,7 @@
     <GridLayout
       :layout="currentLayout"
       :col-num="colNum"
-      :row-height="130"
+      :row-height="{ lg: 125, md: 125, sm: 135, xs: 125, xxs: 115 }[currentBreakpoint]"
       :is-draggable="false"
       :is-resizable="false"
       :responsive="true"
@@ -31,7 +31,7 @@
                 color: 'var(--foundation-septenarylight-hover)',
                 fontWeight: 'bold',
                 textAlign: 'left',
-                fontSize: '16px',
+                fontSize: 'clamp(12px, 16px, 20px)',
                 height: '60px',
               }"
               :cell-style="cellStyle"
@@ -43,31 +43,24 @@
               <el-table-column label="Rack" min-width="40px">
                 <template #default="scope">
                   <strong>{{
-                    scope.row.package_bandwidth_.rack_.rack_name
+                    scope.row.rack_name
                   }}</strong>
                 </template>
               </el-table-column>
               <el-table-column label="Location">
                 <template #default="scope">
                   Room
-                  {{ scope.row.package_bandwidth_?.rack_?.room_?.room_name }}
+                  {{ scope.row.room_name }}
                 </template>
               </el-table-column>
               <el-table-column label="Bandwidth">
                 <template #default="scope">
-                  {{ scope.row.package_bandwidth_?.packages_?.value }}
-                  {{
-                    scope.row.package_bandwidth_?.packages_?.service_type_?.unit
-                  }}
+                  {{ showValue(scope.row.package_bandwidth_?.packages_?.value, scope.row.package_bandwidth_?.packages_?.service_type_?.unit) }}
                 </template>
               </el-table-column>
               <el-table-column label="Current Draw Cap">
                 <template #default="scope">
-                  {{ scope.row.package_colocation_?.packages_?.value }}
-                  {{
-                    scope.row.package_colocation_?.packages_?.service_type_
-                      ?.unit
-                  }}
+                  {{ showValue(scope.row.package_colocation_?.packages_?.value, scope.row.package_colocation_?.packages_?.service_type_?.unit) }}
                 </template>
               </el-table-column>
             </el-table>
@@ -77,23 +70,21 @@
         <div v-if="item.i === 'service-overview'" class="service-mobile">
           <p class="service-overview-mobile">Service Overview</p>
           <el-scrollbar height="480px" width="400px">
-            <el-card v-for="(item, index) in tableRack" :key="index">
+            <el-card v-for="(item, index) in tableRack" :key="index" class="card-service">
               <div class="top-content">
                 <h1 class="name-rack">
-                  Rack {{ item.package_bandwidth_.rack_.rack_name }}
+                  Rack {{ item.rack_name }}
                 </h1>
                 <p class="location-rack">
-                  {{ item.package_bandwidth_.rack_.room_.room_name }}
+                  {{ item.room_name }}
                 </p>
               </div>
               <p class="bandwidth-rack">
-                Bandwidth: {{ item.package_bandwidth_?.packages_?.value }}
-                {{ item.package_bandwidth_?.packages_?.service_type_?.unit }}
+                Bandwidth: {{ showValue(item.package_bandwidth_?.packages_?.value, item.package_bandwidth_?.packages_?.service_type_?.unit) }}
               </p>
               <p class="current-rack">
                 Current Draw Cap:
-                {{ item.package_colocation_?.packages_?.value }}
-                {{ item.package_colocation_?.packages_?.service_type_?.unit }}
+                {{ showValue(item.package_colocation_?.packages_?.value, item.package_colocation_?.packages_?.service_type_?.unit) }}
               </p>
             </el-card>
           </el-scrollbar>
@@ -145,7 +136,7 @@
               <el-table-column label="Details" min-width="200px">
                 <template #default="scope">
                   Change
-                  {{ scope.row.from_package_.service_type_.type_name }} package
+                  {{ scope.row.to_package_?.service_type_?.type_name }} package
                   to {{ scope.row.to_package_?.value }}
                   {{ scope.row.to_package_?.service_type_?.unit }}
                 </template>
@@ -175,11 +166,12 @@
           <el-card
             v-for="(item, index) in taskStore.tableEvent.slice(0, 5)"
             :key="index"
+            :class="getStatusClass(item.status)"
           >
             <div class="bottom-detail">
-              <span class="icon-event">{{ findIcon(item.status) }}</span>
+              <span class="material-symbols-outlined unread-dot"> circle </span>
               <p class="recent">
-                Change {{ item.from_package_.service_type_.type_name }} package
+                Change {{ item.to_package_?.service_type_?.type_name }} package
                 to {{ item.to_package_?.value }}
                 {{ item.to_package_?.service_type_?.unit }} #{{
                   item.rack_.rack_name
@@ -276,13 +268,13 @@ export default {
           { x: 0, y: 0, w: 2, h: 1, i: "summary" },
           { x: 0, y: 1, w: 2, h: 2, i: "service-overview" },
           { x: 0, y: 3, w: 2, h: 3, i: "table-events" },
-          { x: 0, y: 6, w: 2, h: 5, i: "usage-monitoring" },
+          { x: 0, y: 8, w: 2, h: 3, i: "usage-monitoring" },
         ],
         xxs: [
           { x: 0, y: 0, w: 1, h: 2, i: "summary" },
-          { x: 0, y: 2, w: 1, h: 3, i: "service-overview" },
-          { x: 0, y: 5, w: 1, h: 7, i: "table-events" },
-          { x: 0, y: 12, w: 1, h: 5, i: "usage-monitoring" },
+          { x: 0, y: 2, w: 1, h: 4, i: "service-overview" },
+          { x: 0, y: 6, w: 1, h: 5, i: "table-events" },
+          { x: 0, y: 11, w: 1, h: 5, i: "usage-monitoring" },
         ],
       },
       currentRow: null,
@@ -366,21 +358,6 @@ export default {
         }
       };
     },
-    findIcon() {
-      return (status) => {
-        if (status === "Pending") {
-          return "⏳";
-        } else if (status === "In Progress") {
-          return "🔄";
-        } else if (status === "Not Approved") {
-          return "⚠️";
-        } else if (status === "Success") {
-          return "✅";
-        } else if (status === "Unsuccess") {
-          return "❌";
-        }
-      };
-    },
     currentLayout() {
       return this.layout[this.currentBreakpoint] || this.layout.lg;
     },
@@ -406,6 +383,27 @@ export default {
     },
   },
   methods: {
+    getStatusClass(status) {
+
+        if (status === "Pending") {
+          return "status-pending";
+        } else if (status === "In Progress") {
+          return "status-in-progress";
+        } else if (status === "Not Approved") {
+          return "status-not-approved";
+        } else if (status === "Success") {
+          return "status-success";
+        } else if (status === "Unsuccess") {
+          return "status-unsuccess";
+        }
+
+    },
+    showValue(value, unit) {
+      if (value == null || unit == null) {
+        return "N/A";
+      }
+      return `${value} ${unit}`;
+    },
     cellStyle({ row }) {
       if (row === this.currentRow) {
         return {
@@ -545,6 +543,11 @@ export default {
         "http://localhost:5181/api/Rack/GetCurrentBill"
       );
       this.currentBill = responsebill.data.data;
+      const responseService = await axios.get(
+        "http://localhost:5181/api/Package/GetAllServicePackages"
+      );
+      console.log("Service Packages:", responseService.data.data);
+
     } catch (error) {
       console.error("Error fetching current usage:", error);
     }
@@ -577,6 +580,7 @@ export default {
   margin-left: auto;
   margin-right: auto;
   font-family: "Inter", Helvetica, sans-serif;
+  margin-top: 3%;
 }
 .top-content {
   display: flex;
@@ -716,17 +720,46 @@ p {
   width: 100%;
   height: 230px;
 }
-@media screen and (max-width: 1100px) {
+.el-card .unread-dot {
+  font-variation-settings: "FILL" 1; /* <-- เพิ่มบรรทัดนี้เข้าไปครับ */
+  font-size: 14px;
+  margin-right: 8px;
+  opacity: 1;
+  transition: all 0.3s ease; /* เพิ่ม transition ให้มันนุ่มนวล */
+}
+.el-card.status-pending  {
+  color: var(--foundationprimarydark-hover);
+}
+.el-card.status-success  {
+  color: var(--foundationsecondarynormal);
+}
+.el-card.status-unsuccess  {
+  color: red;
+}
+.el-card.status-not-approved  {
+  color: var(--foundation-senarynormal);
+}
+.el-card.status-in-progress  {
+  color: var(--foundation-quinarynormal);
+}
+@media screen and (max-width: 1050px) {
   .dashboard-container {
     width: 95%;
     padding: 0 10px;
   }
+  .el-card{
+    width: clamp(120px, 170px, 190px);
+  }
+  .el-tag{
+    font-size: 12px;
+  }
+
 }
-@media screen and (max-width: 820px) {
+@media screen and (max-width: 810px) {
   .el-table,
   p,
   .el-tag {
-    font-size: 16px;
+    font-size: 14px;
   }
   .el-card {
     width: 150px;
@@ -735,7 +768,7 @@ p {
     font-size: clamp(10px, 14px, 16px);
   }
   .body-summary {
-    font-size: clamp(20px, 22px, 24px);
+    font-size: clamp(14px, 18px, 20px);
     font-weight: bold;
   }
   .others-summary {
@@ -752,8 +785,11 @@ p {
   .graph-current{
     margin-left: 0;
   }
+  .usage-header{
+    font-size: 16px;
+  }
 }
-@media screen and (max-width: 480px) {
+@media screen and (max-width: 510px) {
   .service-desktop,
   .event-desktop {
     display: none;
@@ -773,8 +809,21 @@ p {
     width: 100%;
   }
   .summary-content .el-card {
-    max-width: 180px;
-    height: 120px;
+    max-width: 160px;
+    height: 90px;
+  }
+  .header-summary {
+    font-size: clamp(10px, 14px, 16px);
+  }
+  .body-summary {
+    font-size: clamp(14px, 16px, 18px);
+    font-weight: bold;
+  }
+  .others-summary {
+    font-size: clamp(8px, 10px, 12px);
+  }
+  h1{
+    font-size: 16px;
   }
   .events-mobile .el-card {
     height: 60px;
@@ -783,22 +832,25 @@ p {
   .events-mobile .el-card .bottom-detail p {
     margin-bottom: 5px !important;
   }
-  .events-mobile .el-card {
-    width: 95%;
+  :deep(.el-card__body) {
+    padding-top: 0px;
   }
-  .icon-event {
+  .unread-dot {
     margin-right: 3%;
   }
   .el-card {
     padding: 10px;
     margin-bottom: 10px;
-    width: 80%;
+    width: 90%;
     max-width: 420px;
   }
+  .card-service{
+    padding: 5px;
+  }
   .top-content {
+    margin-top: 5px;
     display: flex;
-    height: 40px;
-    gap: 10px;
+    height: 35px;
   }
   .recent {
     width: 100%;
@@ -809,7 +861,15 @@ p {
   }
   .current-rack,
   .bandwidth-rack {
-    font-size: 12px;
+    font-size: 13px;
   }
+  .title-usage{
+  width: 45%;
+  font-size: 14px;
+}
+:deep(.el-date-editor .el-range-input) {
+  font-size: 12px !important;
+}
 }
 </style>
+

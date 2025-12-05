@@ -338,7 +338,7 @@ h3 {
 .add-email-button,
 .save-button {
   margin-right: 2%;
-  border-radius: 10px;
+  border-radius: 5px;
   font-size: 16px;
   font-family: "Inter", Helvetica;
   width: 12%;
@@ -377,23 +377,23 @@ h3 {
   }
   p,
   .detail-inside {
-    font-size: 11px;
+    font-size: 12px;
   }
   h3 {
     font-size: 16px;
   }
   .el-form-item {
-    margin-right: 10px;
+    margin-right: 12px;
   }
   :deep(.el-form-item__label) {
-    font-size: 11px;
+    font-size: 12px;
   }
   .el-input {
     height: 30px;
   }
   :deep(.el-select__wrapper),
   :deep(.el-input__wrapper) {
-    font-size: 10px;
+    font-size: 12px;
     height: 30px;
   }
   .add-email-button,
@@ -402,6 +402,10 @@ h3 {
     width: 40px;
     height: 30px;
     margin-right: 0%;
+  }
+  .select-email-container,
+.add-email-container {
+    margin-bottom: 5%;
   }
 }
 </style>

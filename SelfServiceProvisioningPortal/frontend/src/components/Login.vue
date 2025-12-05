@@ -166,6 +166,7 @@ h1 {
   font-family: "Inter", Helvetica;
   background-color: var(--foundationsecondarynormal);
   color: var(--foundationseptenarynormal);
+  border-radius: 5px;
 }
 .el-button:hover {
   background-color: var(--foundationprimarynormal);

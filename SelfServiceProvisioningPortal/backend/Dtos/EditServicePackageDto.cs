@@ -8,7 +8,6 @@ namespace backend.Dtos
     public class EditServicePackageDto
     {
          public Guid id { get; set; } = Guid.NewGuid();
-        public GetServiceTypeDto? service_type_ { get; set; }
 
         public string package_name { get; set; } = string.Empty;
 

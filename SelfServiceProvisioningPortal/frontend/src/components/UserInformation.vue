@@ -222,12 +222,13 @@ h1 {
 .actions {
   width: 200px;
   margin-left: auto;
-  margin-right: 5%;
+  margin-right: 3%;
 }
 .cancel {
   background-color: var(--foundationseptenarynormal);
   border-color: var(--foundationsecondarynormal);
   color: var(--foundationsecondarynormal);
+  border-radius: 5px;
 }
 .cancel:hover {
   background-color: white;
@@ -236,18 +237,17 @@ h1 {
 .save {
   background-color: var(--foundationsecondarynormal);
   color: var(--foundationseptenarynormal);
+  border-radius: 5px;
 }
 .save:hover {
   background-color: var(--foundationprimarynormal);
   color: var(--foundationseptenarynormal);
 }
 @media screen and (max-width: 760px) {
-  h1{
-    margin-left: 3%;
-  }
+
   .el-form-item {
     width: 90%;
-    margin-top: 0%;
+    margin-top: 3%;
     margin-bottom: 12px;
   }
   :deep(.el-form-item__label) {
@@ -261,8 +261,24 @@ h1 {
   .actions {
     width: 200px;
     margin-left: auto;
-    margin-right: 3%;
     margin-top: 3%;
+  }
+}
+@media screen and (max-width: 480px) {
+  h1{
+    font-size: 24px;
+    margin-left: 0%;
+  }
+  .el-form-item{
+    margin-top: 3%;
+    margin-left: 5%;
+  }
+  .header p{
+    font-size: 14px;
+  }
+  .actions{
+    width: 170px;
+    margin-left: auto;
   }
 }
 </style>

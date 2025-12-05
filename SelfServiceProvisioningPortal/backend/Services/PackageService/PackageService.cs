@@ -9,24 +9,43 @@ namespace backend.Services.PackageService
     {
         private readonly DataContext _context;
         private readonly IMapper _mapper;
-        public PackageService(DataContext context, IMapper mapper)
+        private readonly ILogger<PackageService> _logger;
+        public PackageService(DataContext context, IMapper mapper, ILogger<PackageService> logger)
         {
             _context = context;
             _mapper = mapper;
+            _logger = logger;
         }
-        public async Task<ServiceResponse<List<GetServicePackageDto>>> GetAllServicePackages()
+        public async Task<ServiceResponse<AllServicePackageDto>> GetAllServicePackages()
         {
-            var res = new ServiceResponse<List<GetServicePackageDto>>();
-            var dbPackages = await _context.ServicePackages
+            var res = new ServiceResponse<AllServicePackageDto>();
+            var dbBandwidthPackages = await _context.ServicePackages
                 .Include(sp => sp.service_type_)
+                .Where(sp => sp.service_type_.type_name == "Bandwidth")
+                .OrderBy(sp => sp.price)
                 .ToListAsync();
-            res.Data = dbPackages.Select(p => _mapper.Map<GetServicePackageDto>(p)).ToList();
+            var dbCurrentDrawCapPackages = await _context.ServicePackages
+                .Include(sp => sp.service_type_)
+                .Where(sp => sp.service_type_.type_name == "Colocation")
+                .OrderBy(sp => sp.price)
+                .ToListAsync();
+            var dbServiceTypes = await _context.ServiceTypes.ToListAsync();
+            var allPackage = new AllServicePackageDto
+            {
+                bandwidth_package = dbBandwidthPackages
+                    .Select(sp => _mapper.Map<GetServicePackageDto>(sp)).ToList(),
+                current_draw_cap_package = dbCurrentDrawCapPackages
+                    .Select(sp => _mapper.Map<GetServicePackageDto>(sp)).ToList(),
+                service_types = dbServiceTypes
+                    .Select(st => _mapper.Map<GetServiceTypeDto>(st)).ToList()
+            };
+            res.Data = allPackage;
             return res;
         }
         public async Task<ServiceResponse<List<GetServicePackageDto>>> AddPackage(AddServicePackageDto newPackage)
         {
             var res = new ServiceResponse<List<GetServicePackageDto>>();
-            var dbPackage = _context.ServicePackages.
+            var dbPackage = await _context.ServicePackages.
                 Include(sp => sp.service_type_).FirstOrDefaultAsync(sp => sp.package_name == newPackage.package_name);
             if (dbPackage != null)
             {

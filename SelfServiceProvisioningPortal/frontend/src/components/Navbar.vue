@@ -57,11 +57,12 @@
           <el-menu-item
             v-for="(item, index) in filteredEvents"
             :key="index"
-            :class="{ Read: item.is_read === true }"
-            ><div @click.stop="handleMarkAsRead(item.id)">
-              Rack {{ item.rack_.rack_name }} Change to
+            :class="[ { Read: item.is_read === true }, getStatusClass(item.status) ]"
+            ><div @click.stop="handleMarkAsRead(item.id)" class="notification-item-content">
+              <span class="material-symbols-outlined unread-dot" > circle </span>
+              Rack {{ item.rack_.rack_name }} :
               {{ item.to_package_.value }}
-              {{ item.to_package_.service_type_.unit }}
+              {{ item.to_package_.service_type_.unit }} change -
               {{ item.status }}
             </div></el-menu-item
           >
@@ -130,11 +131,12 @@
           <el-menu-item
             v-for="(item, index) in filteredEvents"
             :key="index"
-            :class="{ Read: item.is_read === true }"
-            ><div @click.stop="handleMarkAsRead(item.id)">
-               Rack {{ item.rack_.rack_name }} Change to
+            :class="[ { Read: item.is_read === true }, getStatusClass(item.status) ]"
+            ><div @click.stop="handleMarkAsRead(item.id)" class="notification-item-content">
+              <span class="material-symbols-outlined unread-dot"> circle </span>
+              Rack {{ item.rack_.rack_name }} :
               {{ item.to_package_.value }}
-              {{ item.to_package_.service_type_.unit }}
+              {{ item.to_package_.service_type_.unit }} change - 
               {{ item.status }}
             </div></el-menu-item
           >
@@ -237,6 +239,21 @@ export default {
     },
   },
   methods: {
+    getStatusClass(status) {
+
+        if (status === "Pending") {
+          return "status-pending";
+        } else if (status === "In Progress") {
+          return "status-in-progress";
+        } else if (status === "Not Approved") {
+          return "status-not-approved";
+        } else if (status === "Success") {
+          return "status-success";
+        } else if (status === "Unsuccess") {
+          return "status-unsuccess";
+        }
+
+    },
     handleLogout() {
       console.log("Logging out...");
       this.taskStore.clearToken();
@@ -246,13 +263,11 @@ export default {
     handleMarkAsRead(eventId) {
       this.taskStore.markAsRead(eventId);
       this.$router.push("/Events");
-      
     },
   },
   created() {
     this.taskStore.fetchData("timestamp", "descending");
-    if(!this.taskStore.connection)
-    {
+    if (!this.taskStore.connection) {
       this.taskStore.startConnect();
     }
   },
@@ -300,7 +315,7 @@ export default {
   margin-left: auto;
   margin-right: 10px;
   padding: 23px 30px;
-  border-radius: 10px;
+  border-radius: 5px;
   text-decoration: none;
 }
 .el-button:hover {
@@ -333,13 +348,17 @@ export default {
   background-color: var(--foundationprimarynormal) !important;
   color: var(--foundation-quinarynormal) !important;
 }
+.notification-item-content {
+  display: flex;
+  align-items: center; /* <-- นี่คือพระเอกที่จัดให้อยู่ตรงกลางแนวตั้งครับ */
+}
 @media screen and (max-width: 760px) {
   .hamburger-icon,
-.profile-icon {
-  font-size: 24px;
-  font-variation-settings: "FILL" 1, "wght" 400, "GRAD" 0, "opsz" 40;
-}
-  li.el-sub-menu{
+  .profile-icon {
+    font-size: 24px;
+    font-variation-settings: "FILL" 1, "wght" 400, "GRAD" 0, "opsz" 40;
+  }
+  li.el-sub-menu {
     width: 80px;
   }
   .Navbar-desktop {
@@ -351,23 +370,24 @@ export default {
     width: 100%;
   }
   .notification,
-.profile-menu {
-  width: 20px;
-  height: 20px;
-}
+  .profile-menu {
+    width: 20px;
+    height: 20px;
+  }
   .Navbar-mobile .el-sub-menu:nth-last-child(2) {
     margin-left: auto;
   }
   .login-button-mobile {
-    border-radius: 15px;
+    border-radius: 10px;
     font-size: 24px;
     padding: 20px 25px;
   }
   .el-menu-item,
-:deep(.el-sub-menu__title),
-.el-sub-menu > .el-menu-item {
+  :deep(.el-sub-menu__title),
+  .el-sub-menu > .el-menu-item {
     font-size: clamp(16px, 18px, 20px);
-}
+  }
+  
 }
 </style>
 
@@ -378,7 +398,35 @@ export default {
   background-color: var(--foundationseptenarynormal) !important;
   color: var(--foundationprimarydarkhover) !important;
 }
-.el-menu--popup .el-menu-item.Read{
+.el-menu--popup .el-menu-item.Read {
   color: var(--foundation-quinarynormal-active) !important;
+}
+.el-menu--popup .el-menu-item.Read .unread-dot {
+  opacity: 0.4; /* เราจะทำให้ *จุด* จางลง (opacity 40%) 
+                   แทนที่จะซ่อนไปเลย (opacity 0)
+                   ผู้ใช้จะได้ยังพอมองเห็นสถานะเดิมของมันได้ครับ
+                */
+}
+.el-menu--popup .el-menu-item .unread-dot {
+  font-variation-settings: "FILL" 1; /* <-- เพิ่มบรรทัดนี้เข้าไปครับ */
+  font-size: 14px;
+  margin-right: 8px;
+  opacity: 1;
+  transition: all 0.3s ease; /* เพิ่ม transition ให้มันนุ่มนวล */
+}
+.el-menu--popup .el-menu-item.status-pending .unread-dot {
+  color: var(--foundationprimarydark-hover);
+}
+.el-menu--popup .el-menu-item.status-success .unread-dot {
+  color: var(--foundationsecondarynormal);
+}
+.el-menu--popup .el-menu-item.status-unsuccess .unread-dot {
+  color: red;
+}
+.el-menu--popup .el-menu-item.status-not-approved .unread-dot {
+  color: var(--foundation-senarynormal);
+}
+.el-menu--popup .el-menu-item.status-in-progress .unread-dot {
+  color: var(--foundation-quinarynormal);
 }
 </style>

@@ -34,6 +34,10 @@ namespace backend
             CreateMap<GetResourceUsageDto, ResourceUsage>();
             CreateMap<AddServicePackageDto, ServicePackages>();
             CreateMap<ServicePackages, AddServicePackageDto>();
+            CreateMap<AddRackDto, Racks>();
+            CreateMap<Racks, AddRackDto>();
+            CreateMap<EditRackDto, Racks>();
+            CreateMap<Racks, EditRackDto>();
         }
     }
 }

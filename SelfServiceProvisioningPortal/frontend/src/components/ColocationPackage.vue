@@ -5,10 +5,14 @@
     <p class="current-package">Current Package</p>
     <div class="card-container">
       <el-card class="card-current-package" v-if="package">
-        <p>{{package.packages_.value}} {{ package.packages_.service_type_.unit}}</p>
-        <p>{{ package.packages_.price}} Baht/Month</p>
+        <div class="card-value"><h2>{{package.packages_?.value}} {{ package.packages_?.service_type_.unit}}</h2></div>
+          <h4>{{ package.packages_?.package_name }}</h4>
+          <div class="card-price"><h3>{{ package.packages_?.price}} </h3><span>Bath/Month</span></div>
+        <p>{{ package.packages_?.package_details }}</p>
+        
       </el-card>
     </div>
+    
     <p class="select">Select</p>
     <div class="card-container select-section">
       <el-card
@@ -18,8 +22,10 @@
         @click="handleCardClick(item)"
         :class="{ 'selected-card': selectPackage === item }"
       >
-        <p>{{ item.value }} {{ item.service_type_.unit }}</p>
-        <p>{{ item.price }} Baht/Month</p>
+       <div class="card-value-list"><h2>{{item.value}} {{ item.service_type_.unit}}</h2></div>
+        <h4>{{ item.package_name }}</h4>
+        <div class="card-price"><h3>{{ item.price}} </h3><span>Bath/Month</span></div>
+        <p>{{ item.package_details }}</p>
       </el-card>
       <el-button
         class="confirm-button"
@@ -31,8 +37,8 @@
     <el-dialog
       v-model="dialogVisible"
       title="Confirmation"
-      width="500"
       draggable
+      width="400"
     >
       <span
         >Do you sure to change your package to {{ selectPackage.value }}
@@ -45,7 +51,7 @@
         </div>
       </template>
     </el-dialog>
-    <el-dialog v-model="dialogWarning" title="Warning" width="600" draggable>
+    <el-dialog v-model="dialogWarning" title="Warning" width="400" draggable>
     <span>You cannot change package while your request is still Pending or In Progress.</span>
     <p>Please wait until your current request is processed</p>
     <p>Or click "Select other rack" to return to Colocation Management page</p>
@@ -142,7 +148,7 @@ export default {
   beforeCreate(){
     axios.get("http://localhost:5181/api/Package/GetAllServicePackages")
     .then((response)=>{
-      this.currentPackages = response.data.data.filter(pkg => pkg.service_type_.type_name === "Colocation")
+      this.currentPackages = response.data.data.current_draw_cap_package;
     })
   },
   created(){
@@ -170,25 +176,58 @@ export default {
   flex-wrap: wrap;
   margin-left: auto;
   margin-right: auto;
-  width: 80%;
+  width: 90%;
 }
+.el-dialog{
+  font-family: "Inter", Helvetica;
 
+}
 .card-current-package {
   background-color: var(--foundation-quinarynormal);
   border-color: var(--foundation-accentnormal);
-  width: 350px;
-  font-size: 26px;
+  width: 300px;
+  font-size: 16px;
   font-family: "Inter", Helvetica;
   color: var(--foundationprimarydark-hover);
+  border-radius: 10px;
+  --el-card-padding: 10px;
+  text-align: center;
+}
+.el-card h4, .el-card h3{
+  margin-top: 10px;
+  margin-bottom: 5px;
+}
+.el-card p{
+  margin-top: 5px;
+  margin-bottom: 0px;
+}
+.el-card h2{
+  margin-top: 5px;
+  margin-bottom: 0px;
+  width: 30%;
+  font-size: 24px;
+  margin-left: auto;
+  margin-right: auto;
+  text-align: center;
+}
+.card-value-list h2 {
+  font-size: 20px;
+  width: 35%;
+  margin-left: auto;
+  margin-right: auto;
 }
 .box-card {
   border-color: var(--foundation-accentnormal);
-  width: 250px;
-  font-size: clamp(20px, 24px, 26px);
+  width: 300px;
+  font-size: 14px;
   margin-right: 5%;
+  --el-card-padding: 10px;
+
   margin-top: 20px;
   font-family: "Inter", Helvetica;
   color: var(--foundationprimarydark-hover);
+  border-radius: 10px;
+  text-align: center;
 }
 
 .selected-card {
@@ -198,62 +237,138 @@ export default {
 h1 {
   margin-left: auto;
   margin-right: auto;
-  width: 80%;
-  font-size: clamp(50px, 5.5vw, 70px);
+  width: 90%;
+  font-size: 32px;
   font-weight: bold;
   color: var(--foundationprimarynormal);
   font-family: "Inter", Helvetica;
+  margin-top: 3%;
 }
 .current-package,
 .current-draw-cap,
 .select {
   margin-left: auto;
   margin-right: auto;
-  width: 80%;
+  width: 90%;
   height: 20px;
-  font-size: clamp(20px, 24px, 26px);
+  font-size: clamp(14px, 16px, 18px);
   font-family: "Inter", Helvetica;
   color: var(--foundationprimarydark-hover);
 }
+.current-package,.current-draw-cap{
+  margin-bottom: 2%;
+}
+.select{
+  margin-top: 2%;
+}
 .current-draw-cap {
-  font-size: clamp(24px, 26px, 28px);
-  margin-bottom: 3%;
+  font-size: 20px;
 }
 .confirm-button {
-  font-size: 20px;
-  width: 12%;
+  font-size: 16px;
+  width: 8%;
   height: 40px;
-  margin-top: 5%;
+  margin-top: 2%;
   background-color: var(--foundationsecondarynormal);
   color: var(--foundation-septenarylight-hover);
-  margin-left: 82%;
+  margin-left: 72%;
+  border-radius: 5px;
 }
 .confirm-button:hover {
   background-color: var(--foundationprimarynormal);
   color: var(--foundation-septenarylight-hover);
 }
+.card-price{
+  display: flex;
+  align-items: baseline;
+  gap: 5px;
+  justify-content: center;
+}
+.card-value{
+  justify-content: center;
+  width: 100%;
+}
 @media screen and (max-width: 760px) {
+  h1{
+    font-size: 24px;
+    width: 90%;
+  }
+ 
+  .current-package{
+   font-size: 14px;
+   width: 90%;
+  }
+  .card-container{
+    width: 90%;
+  }
+  .select{
+    width: 90%;
+  }
+  .box-card{
+    width: 150px;
+    margin-right: 3%;
+  }
+  p{
+    font-size: 14px;
+  }
+  .confirm-button{
+    font-size: 14px;
+  }
+  .el-card h2{
+    width: 70%;
+  }
+  .el-card p{
+  margin-top: 5px;
+  margin-bottom: 5px;
+}
+}
+@media screen and (max-width: 480px) {
   h1 {
-    font-size: 30px;
+    font-size: 20px;
   }
-  .current-draw-cap {
-    font-size: clamp(1.5rem, 1.6rem, 1.7rem);
-  }
-  .current-package {
-    font-size: clamp(1.2rem, 1.3rem, 1.4rem);
-  }
-  .card-current-package {
-    width: 250px;
-  }
-  .box-card {
-    width: clamp(180px, 200px, 230px);
-  }
-  p {
-    font-size: clamp(1.2rem, 1.3rem, 1.4rem);
-  }
-
-  .confirm-button {
+  .el-card h4{
     font-size: 16px;
   }
+  .select{
+    margin-top: 5%;
+    margin-bottom: 0px;
+  }
+  p {
+    font-size: 12px;
+  }
+  .card-current-package{
+    width: 100%;
+    text-align: center;
+  }
+  .card-detail{
+    display: flex;
+  }
+  .box-card{
+    width: 46%;
+    margin-right: 3%;
+    text-align: center;
+    padding-left: 0px;
+    margin-top: 15px;
+  }
+  .box-card h2{
+    font-size: 16px !important;
+  }
+  .box-card h4{
+    font-size: 14px;
+  }
+  .el-card h2{
+    font-size: 18px;
+    text-align: center;
+  }
+  .card-price{
+    justify-content: center;
+  }
+  .confirm-button{
+    width: 100%;
+    margin-left: 0%;
+    font-size: 14px;
+    margin-top: 3%;
+  }
+  
 }
 </style>

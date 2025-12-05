@@ -8,7 +8,7 @@ namespace backend.Models
     public class ServicePackages
     {
         public Guid id { get; set; } = Guid.NewGuid();
-
+        public Guid service_type_id { get; set; }
         public ServiceTypes? service_type_ { get; set; }
 
         public string package_name { get; set; } = string.Empty;

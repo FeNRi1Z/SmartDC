@@ -37,8 +37,8 @@
         <template #default="scope">
           {{
             showValue(
-              scope.row.rack_package_.packages_.value,
-              scope.row.rack_package_.packages_.service_type_.unit
+              scope.row.rack_package_.packages_?.value,
+              scope.row.rack_package_.packages_?.service_type_.unit
             )
           }}
         </template>
@@ -61,12 +61,12 @@
         <div class="bottom-detail">
           <span class="current-package">
             {{ showValue(
-              item.rack_package_.packages_.value,
-              item.rack_package_.packages_.service_type_.unit
+              item.rack_package_.packages_?.value,
+              item.rack_package_.packages_?.service_type_.unit
             ) }}
           </span>
-          <el-tag :type="getStatusType(item.self_service_event_.status)" disable-transitions>
-            {{ item.self_service_event_.status }}
+          <el-tag :type="getStatusType(item.self_service_event_?.status)" disable-transitions>
+            {{ item.self_service_event_?.status }}
           </el-tag>
         </div>
       </el-card>
@@ -76,7 +76,7 @@
         >Next</el-button
       >
     </div>
-    <el-dialog v-model="dialogVisible" title="Filter" width="500" draggable>
+    <el-dialog v-model="dialogVisible" title="Filter" width="400" draggable>
       <span>Please Select your filter options</span>
       <div class="filter-options" style="margin-top: 5%">
         <el-select
@@ -126,12 +126,12 @@
 
 <script>
 import axios from "axios";
+import { useTaskStore } from "../Stores/TaskStore";
 export default {
   name: "ColocationRack",
   data() {
     return {
       currentRow: null,
-      tableRack: [],
       dialogVisible: false,
       selectLocation: [],
       selectLocationOptions: [],
@@ -146,27 +146,31 @@ export default {
       ],
     };
   },
+  setup(){
+    const taskStore = useTaskStore();
+    return { taskStore };
+  },
   computed: {
     filteredTableRack() {
       if (this.selectLocation.length === 0 && this.selectStatus.length === 0) {
-        return this.tableRack.data;
+        return this.taskStore.tableRackCurrentDraw.data;
       } else if (this.selectLocation.length === 0) {
-        return this.tableRack.data.filter((rack) =>
+        return this.taskStore.tableRackCurrentDraw.data.filter((rack) =>
           this.selectStatus.includes(rack.self_service_event_.status)
         );
       } else if (this.selectStatus.length === 0) {
-        return this.tableRack.data.filter((rack) =>
+        return this.taskStore.tableRackCurrentDraw.data.filter((rack) =>
           this.selectLocation.includes(rack.rack_package_.rack_.room_.room_name)
         );
       }
-      return this.tableRack.data.filter(
+      return this.taskStore.tableRackCurrentDraw.data.filter(
         (rack) =>
           this.selectLocation.includes(rack.rack_package_.rack_.room_.room_name) &&
           this.selectStatus.includes(rack.self_service_event_.status)
       );
     },
     setLocation() {
-      return new Set(this.tableRack.data.map((rack) => rack.rack_package_.rack_.room_.room_name));
+      return new Set(this.taskStore.tableRackCurrentDraw.data.map((rack) => rack.rack_package_.rack_.room_.room_name));
     },
     getStatusType() {
       return (status) => {
@@ -202,7 +206,7 @@ export default {
       this.$router.push({
         name: "ColocationPackage", // ใช้ชื่อ route
         params: { id: this.currentRow.rack_package_.rack_.rack_name}, // ต้องตรงกับ :id ใน path
-        query: { status: this.currentRow.self_service_event_.status },
+        query: { status: this.currentRow.self_service_event_?.status },
 
       });
     },
@@ -219,21 +223,14 @@ export default {
       this.selectStatusOptions = [];
     },
     showValue(value, unit) {
-      if (value === null || unit === null) {
+      if (value == null || unit == null) {
         return "N/A";
       }
       return `${value} ${unit}`;
     },
   },
   created() {
-    axios
-      .get("http://localhost:5181/api/Rack/GetRacksByType", {
-        params: {type: "Colocation"}
-      })
-      .then((response) => {
-        this.tableRack = response.data;
-        console.log(this.tableRack);
-      });
+    this.taskStore.fetchRack("Colocation");
   },
 };
 </script>
@@ -295,6 +292,7 @@ h1 {
   color: var(--foundation-septenarylight-hover);
   padding: clamp(10px, 1vw + 0.5rem, 20px);
   margin-top: 3%;
+  border-radius: 5px;
 }
 .next-page:hover {
   background-color: var(--foundationprimarynormal);
@@ -307,6 +305,7 @@ h1 {
   border-color: var(--foundationsecondarynormal);
   color: var(--foundationsecondarynormal);
   background-color: white;
+  border-radius: 5px;
 }
 .filter-icon {
   margin-right: 5%;
@@ -317,10 +316,12 @@ h1 {
 .confirm-button {
   background-color: var(--foundationsecondarynormal);
   color: var(--foundation-septenarylight-hover);
+  border-radius: 5px;
 }
 .cancel-button {
   color: var(--foundationsecondarynormal);
   border-color: var(--foundationsecondarynormal);
+  border-radius: 5px;
 }
 @media screen and (max-width: 760px) {
   .el-table {
@@ -344,7 +345,7 @@ h1 {
   }
 
   h1 {
-    font-size: 40px;
+    font-size: 28px;
   }
   .colocation-detail-section,
   h1,
@@ -380,5 +381,33 @@ h1 {
     background-color: red;
     color: var(--foundation-senarylight-hover);
   }
+}
+@media screen and (max-width: 480px) {
+  h1 {
+    font-size: 24px;
+  }
+  h3{
+    font-size: 20px;
+  }
+  .el-card{
+    width: 100%;
+    font-size: 16px;
+    --el-card-padding: 10px;
+    padding-left: 10px;
+    padding-right: 10px;
+  }
+  .colocation-detail-section{
+    margin-bottom: 3%;
+  }
+  .colocation-detail-section .el-button{
+    font-size: 12px;
+  }
+  .button-next {
+    width: 90%;
+  }
+  .next-page{
+    margin-top: 5%;
+  }
+  
 }
 </style>

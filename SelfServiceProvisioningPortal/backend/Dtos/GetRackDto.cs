@@ -7,6 +7,7 @@ namespace backend.Dtos
 {
     public class GetRackDto
     {
+        public Guid id { get; set; } = Guid.NewGuid();
        public string rack_name { get; set; } = string.Empty;
 
         public GetUserDto? user_ { get; set; }

@@ -32,11 +32,7 @@
       <el-table-column prop="rack_.rack_name" label="Rack" />
       <el-table-column label="Details">
         <template #default="scope">
-          Change {{ scope.row.to_package_.service_type_.type_name }} From
-          {{ scope.row.from_package_.value }}
-          {{ scope.row.from_package_.service_type_.unit }} To
-          {{ scope.row.to_package_.value }}
-          {{ scope.row.to_package_.service_type_.unit }}
+          {{ formatEventDetail(scope.row) }}
         </template>
       </el-table-column>
       <el-table-column
@@ -52,14 +48,12 @@
       :key="index"
       :class="{ 'custom-current-row': item === currentRow }"
       :id="`event-card-${item.id}`"
+      @click="handleCurrentChange(item)"
     >
       <div class="top-detail">
         <h3>{{ item.rack_.rack_name }}</h3>
         <p class="details">
-          Change {{ item.to_package_.service_type_.type_name }} From
-          {{ item.from_package_.value }}
-          {{ item.from_package_.service_type_.unit }} To
-          {{ item.to_package_.value }} {{ item.to_package_.service_type_.unit }}
+          {{ formatEventDetail(item) }}
         </p>
       </div>
       <div class="bottom-detail">
@@ -127,7 +121,9 @@
 </template>
 
 <script>
+import axios from "axios";
 import { useTaskStore } from "../Stores/TaskStore";
+import { toValue } from "vue";
 export default {
   name: "Events",
   data() {
@@ -204,6 +200,18 @@ export default {
     },
   },
   methods: {
+    formatEventDetail(item){
+      const typeVame = item.to_package_?.service_type_?.type_name
+      const toValue = item.to_package_?.value
+      const unit = item.to_package_?.service_type_?.unit
+      if(item.from_package_ == null){
+        return `Change ${typeVame} to ${toValue} ${unit}`;
+      }
+      else{
+        const fromValue = item.from_package_?.value
+        return `Change ${typeVame} From ${fromValue} ${unit} To ${toValue} ${unit}`;
+      }
+    },
     cellStyle({ row, column }) {
       if (row === this.currentRow) {
         return {
@@ -342,6 +350,7 @@ export default {
   color: var(--foundationsecondarynormal);
   background-color: white;
   width: 70px;
+  border-radius: 5px;
 }
 .confirm-button {
   background-color: var(--foundationsecondarynormal);
@@ -396,7 +405,10 @@ h1 {
     width: 65px;
   }
   .filter-icon{
-    font-size: 14px;
+    font-size: 16px;
+  }
+  .el-button{
+    font-size: 12px;
   }
   .el-card {
     --el-card-padding: 2px;
@@ -433,8 +445,8 @@ h1 {
   }
   .el-pagination{
     width: 75%;
-    --el-pagination-font-size: 10px;
-    --el-pagination-button-width: 28px;
+    --el-pagination-font-size: 12px;
+    --el-pagination-button-width: 26px;
     --el-pagination-button-height: 32px;
   }
 

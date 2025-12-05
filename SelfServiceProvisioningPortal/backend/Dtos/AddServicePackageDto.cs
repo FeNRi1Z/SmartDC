@@ -7,7 +7,7 @@ namespace backend.Dtos
 {
     public class AddServicePackageDto
     {
-        public GetServiceTypeDto? service_type_ { get; set; }
+        public Guid service_type_id { get; set; }
 
         public string package_name { get; set; } = string.Empty;
 

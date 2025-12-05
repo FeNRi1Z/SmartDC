@@ -33,7 +33,7 @@ namespace backend.Services.RackService
             }
             throw new UnauthorizedAccessException("User is not authorized");
         }
-        
+
         public async Task<ServiceResponse<List<RackAllServiceDto>>> GetAllRacksForUser()
         {
             var res = new ServiceResponse<List<RackAllServiceDto>>();
@@ -49,6 +49,9 @@ namespace backend.Services.RackService
                 .GroupBy(rp => rp.rack_.id)
                 .Select(g => new RackAllServiceDto
                 {
+                    id = g.FirstOrDefault()!.rack_.id,
+                    rack_name = g.FirstOrDefault()!.rack_.rack_name,
+                    room_name = g.FirstOrDefault()!.rack_.room_!.room_name,
                     package_bandwidth_ = g.Where(rp => rp.packages_!.service_type_!.type_name == "Bandwidth")
                                             .Select(rp => _mapper.Map<GetRackPackageDto>(rp))
                                             .FirstOrDefault(),
@@ -57,7 +60,7 @@ namespace backend.Services.RackService
                                             .FirstOrDefault()
                 }).ToListAsync();
             res.Data = dbRack;
-            return res;  
+            return res;
         }
         public async Task<ServiceResponse<List<RackEventStatusDto>>> GetRacksByType(string type)
         {
@@ -71,83 +74,42 @@ namespace backend.Services.RackService
                 rack_id = g.Key,
                 LastestTimeStamp = g.Max(e => e.timestamp)
             });
-            var query = _context.RackPackages
-                // .Include(rp => rp.rack_) // 1. โหลด Racks
-                //     .ThenInclude(r => r.user_) // 2. โหลด Users ที่อยู่ใน Racks
-                // .Include(rp => rp.rack_) // 3. โหลด Racks (อีกครั้ง)
-                //     .ThenInclude(r => r.room_) // 4. โหลด Rooms ที่อยู่ใน Racks
-                // .Include(rp => rp.packages_)
-                //     .ThenInclude(p => p.service_type_)
-                .Join(_context.SelfServiceEvents,
-                rp => rp.rack_.id,
-                se => se.rack_id,
-                (rp, se) => new { rp, se })
-                .Join(LastEventQuery,
-                rs => new { Key1 = rs.se.rack_id, Key2 = rs.se.timestamp },
-                let => new { Key1 = let.rack_id, Key2 = let.LastestTimeStamp },
-                (rs, let) => new { rs.rp, rs.se })
-                .Where(anon => anon.rp.rack_!.user_!.id == userId)
-                .Where(anon => anon.rp.packages_!.service_type_!.type_name == type);
+            var query =
+                from rack in _context.Racks
+                            .Include(r => r.user_)
+                            .Include(r => r.room_)
+                            .Where(r => r.user_!.id == userId)
+                join rp in _context.RackPackages
+                    .Include(rp => rp.packages_)
+                        .ThenInclude(p => p.service_type_)
+                    .Where(rp => rp.packages_!.service_type_!.type_name == type)
+                on rack.id equals rp.rack_id into rpJoin
+                from rp in rpJoin.DefaultIfEmpty()
+                join le in LastEventQuery on rack.id equals le.rack_id into leJoin
+                from le in leJoin.DefaultIfEmpty()
+                join se in _context.SelfServiceEvents
+                    .Include(se => se.from_package_)
+                        .ThenInclude(p => p.service_type_)
+                    .Include(se => se.to_package_)
+                        .ThenInclude(p => p.service_type_)
+                on new { K1 = rack.id, K2 = le.LastestTimeStamp }
+                equals new { K1 = se.rack_id, K2 = se.timestamp } into seJoin
+                from se in seJoin.DefaultIfEmpty()
+                select new { rack, rp, se };
             var dbRackEvent = await query.Select(x => new RackEventStatusDto
             {
                 rack_package_ = new GetRackPackageDto
                 {
-                    rack_ = new GetRackDto
-                    {
-                        rack_name = x.rp.rack_.rack_name,
-                        user_ = new GetUserDto
-                        {
-                            email = x.rp.rack_.user_!.email
-                        },
-                        room_ = new GetRoomDto
-                        {
-                            room_name = x.rp.rack_.room_!.room_name,
-                            floor = x.rp.rack_.room_!.floor
-                        }
-                    },
-                    packages_ = new GetServicePackageDto
-                    {
-                        service_type_ = new GetServiceTypeDto
-                        {
-                            type_name = x.rp.packages_!.service_type_!.type_name,
-                            unit = x.rp.packages_!.service_type_!.unit
-                        },
-                        package_name = x.rp.packages_!.package_name,
-                        value = x.rp.packages_!.value,
-                        package_details = x.rp.packages_!.package_details,
-                        price = x.rp.packages_!.price
-                    }
+                    rack_ = _mapper.Map<GetRackDto>(x.rack),
+                    packages_ = x.rp != null ? _mapper.Map<GetServicePackageDto>(x.rp.packages_) : null
                 },
-                self_service_event_ = new GetSelfServiceEventDto
-                {
-                    from_package_ = new GetServicePackageDto
-                    {
-                        service_type_ = new GetServiceTypeDto
-                        {
-                            type_name = x.se.from_package_!.service_type_!.type_name,
-                            unit = x.se.from_package_!.service_type_!.unit
-                        },
-                        package_name = x.se.from_package_!.package_name,
-                        value = x.se.from_package_!.value
-                    },
-                    to_package_ = new GetServicePackageDto
-                    {
-                        service_type_ = new GetServiceTypeDto
-                        {
-                            type_name = x.se.to_package_!.service_type_!.type_name,
-                            unit = x.se.to_package_!.service_type_!.unit
-                        },
-                        package_name = x.se.to_package_!.package_name,
-                        value = x.se.to_package_!.value
-                    },
-                    status = x.se.status,
-                }
+                self_service_event_ = x.se != null ? _mapper.Map<GetSelfServiceEventDto>(x.se) : null
             }).ToListAsync();
             //var dbRacks = await _context.Racks.Where(r => r.user_.id == userId).Include(d => d.room_).Include(d => d.user_).ToListAsync();
             res.Data = dbRackEvent;
             return res;
         }
-        
+
         public async Task<ServiceResponse<GetRackPackageDto>> GetPackageByRackName(string rackName, string serviceType)
         {
             var res = new ServiceResponse<GetRackPackageDto>();
@@ -158,6 +120,7 @@ namespace backend.Services.RackService
                 .Include(rp => rp.packages_)
                     .ThenInclude(p => p.service_type_)
                 .Where(rp => rp.rack_.rack_name == rackName && rp.rack_.user_!.id == userId && rp.packages_!.service_type_!.type_name == serviceType)
+                .OrderBy(rp => rp.packages_!.package_name)
                 .FirstOrDefaultAsync();
             res.Data = _mapper.Map<GetRackPackageDto>(dbPackages); ;
             return res;
@@ -176,10 +139,14 @@ namespace backend.Services.RackService
                     .ThenInclude(p => p.service_type_)
                 .Where(rp => rp.rack_.rack_name == rackName && rp.rack_.user_!.id == userId && rp.packages_!.service_type_!.type_name == serviceType)
                 .FirstOrDefaultAsync();
-            if (dbRackPackage == null)
+            var dbRack = await _context.Racks
+                .Include(r => r.user_)
+                .Where(r => r.rack_name == rackName && r.user_!.id == userId)
+                .FirstOrDefaultAsync();
+            if (dbRack == null)
             {
                 res.Success = false;
-                res.Message = "Rack or Package not found";
+                res.Message = "Rack not found or does not belong to this user.";
                 return res;
             }
             var dbNewPackage = await _context.ServicePackages
@@ -194,36 +161,70 @@ namespace backend.Services.RackService
             }
             var newEvent = new SelfServiceEvents
             {
-                rack_id = dbRackPackage.rack_.id,
-                from_package_ = dbRackPackage.packages_,
+                rack_id = dbRack.id,
+                from_package_ = dbRackPackage?.packages_,
                 to_package_ = dbNewPackage,
                 status = EventStatus.Pending
             };
             _context.SelfServiceEvents.Add(newEvent);
             await _context.SaveChangesAsync();
-            dbRackPackage.packages_ = dbNewPackage;
-            await _context.SaveChangesAsync();
             await _hubContext.Clients.All.SendAsync("NewEvents", _mapper.Map<GetSelfServiceEventDto>(newEvent));
-            var subject = $"You have changed your {serviceType} package";
-            var body = $"Dear {dbRackPackage.rack_.user_!.email},\n\n" +
+            if (dbRackPackage == null)
+            {
+                var newRackPackage = new RackPackages
+                {
+                    rack_id = dbRack.id,
+                    packages_id = dbNewPackage.id
+                };
+                _context.RackPackages.Add(newRackPackage);
+                await _context.SaveChangesAsync();
+                var subjectfornewChange = $"You have changed your {serviceType} package";
+                var bodyfornewChange = $"Dear {dbRack.user_!.email},\n\n" +
                         $"Your request to change your {serviceType} package at rack {rackName} has been received.\n\n" +
                         $"Details of your request:\n" +
-                        $"You are asking to change package from {newEvent.from_package_!.package_name} with value {newEvent.from_package_!.value} {newEvent.from_package_!.service_type_!.unit}" +
-                        $" to {newEvent.to_package_!.package_name} with value {newEvent.to_package_!.value} {newEvent.to_package_!.service_type_!.unit}.\n\n" +
+                        $"You are asking to change package  to {newEvent.to_package_!.package_name} with value {newEvent.to_package_!.value} {newEvent.to_package_!.service_type_!.unit}.\n\n" +
                         $"Now the status of your request is {newEvent.status}." +
                         $" Please wait for admin to approve your request and we will proceed to change your package at your rack later.\n\n";
-            if (emailNotification != null)
-            {
-                await _emailService.SendEmailAsync(new SendEmailRequest(emailNotification.email, subject, body));
-                res.Data = _mapper.Map<GetSelfServiceEventDto>(newEvent);
-                return res;
+                if (emailNotification != null)
+                {
+                    await _emailService.SendEmailAsync(new SendEmailRequest(emailNotification.email, subjectfornewChange, bodyfornewChange));
+                    res.Data = _mapper.Map<GetSelfServiceEventDto>(newEvent);
+                    return res;
+                }
+                else
+                {
+                    res.Success = false;
+                    res.Message = "You have not selected email for noitification. Please select email in Manage Alert section.";
+                    return res;
+                }
             }
             else
             {
-                res.Success = false;
-                res.Message = "You have not selected email for noitification. Please select email in Manage Alert section.";
-                return res;
+                dbRackPackage.packages_ = dbNewPackage;
+                await _context.SaveChangesAsync();
+                var subject = $"You have changed your {serviceType} package";
+                var body = $"Dear {dbRackPackage.rack_.user_!.email},\n\n" +
+                            $"Your request to change your {serviceType} package at rack {rackName} has been received.\n\n" +
+                            $"Details of your request:\n" +
+                            $"You are asking to change package from {newEvent.from_package_!.package_name} with value {newEvent.from_package_!.value} {newEvent.from_package_!.service_type_!.unit}" +
+                            $" to {newEvent.to_package_!.package_name} with value {newEvent.to_package_!.value} {newEvent.to_package_!.service_type_!.unit}.\n\n" +
+                            $"Now the status of your request is {newEvent.status}." +
+                            $" Please wait for admin to approve your request and we will proceed to change your package at your rack later.\n\n";
+                if (emailNotification != null)
+                {
+                    await _emailService.SendEmailAsync(new SendEmailRequest(emailNotification.email, subject, body));
+                    res.Data = _mapper.Map<GetSelfServiceEventDto>(newEvent);
+                    return res;
+                }
+                else
+                {
+                    res.Success = false;
+                    res.Message = "You have not selected email for noitification. Please select email in Manage Alert section.";
+                    return res;
+                }
             }
+
+
         }
         public async Task<ServiceResponse<float>> GetCurrentBill()
         {
@@ -238,6 +239,130 @@ namespace backend.Services.RackService
             res.Data = currentBill;
             return res;
         }
-        
+        public async Task<ServiceResponse<List<RackAllServiceDto>>> GetAllRacks()
+        {
+            var res = new ServiceResponse<List<RackAllServiceDto>>();
+            var dbRack = await _context.RackPackages
+                .Include(rp => rp.rack_)
+                    .ThenInclude(r => r.user_)
+                .Include(rp => rp.rack_)
+                    .ThenInclude(r => r.room_)
+                .Include(rp => rp.packages_)
+                    .ThenInclude(p => p.service_type_)
+                .GroupBy(rp => rp.rack_.id)
+                .Select(g => new RackAllServiceDto
+                {
+                    package_bandwidth_ = g.Where(rp => rp.packages_!.service_type_!.type_name == "Bandwidth")
+                                            .Select(rp => _mapper.Map<GetRackPackageDto>(rp))
+                                            .FirstOrDefault(),
+                    package_colocation_ = g.Where(rp => rp.packages_!.service_type_!.type_name == "Colocation")
+                                            .Select(rp => _mapper.Map<GetRackPackageDto>(rp))
+                                            .FirstOrDefault()
+                }).ToListAsync();
+            res.Data = dbRack;
+            return res;
+        }
+        public async Task<ServiceResponse<List<GetRoomDto>>> GetAllRooms()
+        {
+            var res = new ServiceResponse<List<GetRoomDto>>();
+            var dbRooms = await _context.Rooms.ToListAsync();
+            res.Data = dbRooms.Select(r => _mapper.Map<GetRoomDto>(r)).ToList();
+            return res;
+        }
+        public async Task<ServiceResponse<List<GetRackPackageDto>>> AddRack(AddRackDto newRack)
+        {
+            var res = new ServiceResponse<List<GetRackPackageDto>>();
+            var dbRack = await _context.Racks
+                .Include(r => r.user_)
+                .FirstOrDefaultAsync(r => r.rack_name == newRack.rack_name);
+            if (dbRack != null)
+            {
+                res.Success = false;
+                res.Message = "Rack with the same name already exists.";
+                return res;
+            }
+            else
+            {
+                var rack = _mapper.Map<Racks>(newRack);
+                _context.Racks.Add(rack);
+                await _context.SaveChangesAsync();
+                var dbRacks = await _context.Racks
+                        .Include(r => r.room_)
+                        .Include(r => r.user_)
+                        .FirstOrDefaultAsync(r => r.rack_name == newRack.rack_name);
+                if (dbRacks != null)
+                {
+                    if (newRack.bandwidth_package_id != Guid.Empty)
+                    {
+                        var rackPackageBandwidth = new RackPackages
+                        {
+                            rack_id = dbRacks.id,
+                            packages_id = newRack.bandwidth_package_id
+                        };
+                        _context.RackPackages.Add(rackPackageBandwidth);
+                        await _context.SaveChangesAsync();
+                    }
+                    if (newRack.current_draw_cap_id != Guid.Empty)
+                    {
+                        var rackPackageColocation = new RackPackages
+                        {
+                            rack_id = dbRacks.id,
+                            packages_id = newRack.current_draw_cap_id
+                        };
+                        _context.RackPackages.Add(rackPackageColocation);
+                        await _context.SaveChangesAsync();
+                    }
+                }
+                res.Data = await _context.RackPackages
+                        .Include(rp => rp.rack_)
+                            .ThenInclude(r => r.user_)
+                        .Include(rp => rp.packages_)
+                            .ThenInclude(p => p.service_type_)
+                        .Select(rp => _mapper.Map<GetRackPackageDto>(rp))
+                        .ToListAsync();
+                return res;
+            }
+        }
+        public async Task<ServiceResponse<GetRackDto>> EditRack(EditRackDto updateRack)
+        {
+            var res = new ServiceResponse<GetRackDto>();
+            var dbRack = await _context.Racks
+                .Include(r => r.user_)
+                .FirstOrDefaultAsync(r => r.id == updateRack.id);
+            if (dbRack == null)
+            {
+                res.Success = false;
+                res.Message = "Rack not found.";
+                return res;
+            }
+            else
+            {
+                dbRack.rack_name = updateRack.rack_name;
+                dbRack.user_id = updateRack.user_id;
+                dbRack.room_id = updateRack.room_id;
+                await _context.SaveChangesAsync();
+                res.Data = _mapper.Map<GetRackDto>(dbRack);
+                return res;
+            }
+        }
+        public async Task<ServiceResponse<bool>> DeleteRack(Guid rackId)
+        {
+            var res = new ServiceResponse<bool>();
+            var dbRack = await _context.Racks.FindAsync(rackId);
+            if (dbRack == null)
+            {
+                res.Success = false;
+                res.Message = "Rack not found.";
+                res.Data = false;
+                return res;
+            }
+            else
+            {
+                _context.Racks.Remove(dbRack);
+                await _context.SaveChangesAsync();
+                res.Data = true;
+                return res;
+            }
+        }
     }
 }

@@ -577,4 +577,12 @@ export default {
 .cam-video {
   height: 100%;
 }
+
+@media (max-width: 768px) {
+  .cam-wrapper {
+    width: 10px;
+    height: 200px;
+    justify-content: right;
+  }
+}
 </style>

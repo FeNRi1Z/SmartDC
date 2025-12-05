@@ -1,4 +1,5 @@
 import { defineStore } from 'pinia';
+import api from '../api/axios';
 
 export const useUiStore = defineStore('ui', {
   state: () => ({
@@ -44,7 +45,7 @@ export const useUiStore = defineStore('ui', {
         { label: 'Manage', icon: 'build', route: '/sensors/manage' },
         { label: 'Alert', icon: 'e911_emergency', route: '/sensors/alert' },
       ],
-      report: [{ label: 'Report1', icon: 'draft', route: '/report/1' }],
+      report: [],
       users: [
         {
           label: 'Register New User',
@@ -89,6 +90,16 @@ export const useUiStore = defineStore('ui', {
     toggleSidebar() {
       this.isCollapsed = !this.isCollapsed;
       localStorage.setItem('sidebar-collapsed', this.isCollapsed);
+    },
+    async loadReports() {
+      const res = await api.get('/api/reports');
+      const data = res.data;
+
+      this.sidebarMenus.report = data.map((rep) => ({
+        label: rep.report_name,
+        icon: 'draft',
+        route: `/report/${rep.id}`,
+      }));
     },
   },
   getters: {

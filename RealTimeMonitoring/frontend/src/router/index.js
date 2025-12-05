@@ -16,6 +16,7 @@ import SensorMonitorPage from '../views/sensors/SensorMonitorPage.vue';
 import SensorAlertPage from '../views/sensors/SensorAlertPage.vue';
 
 import ReportPage from '../views/report/ReportPage.vue';
+import ReportIndexRedirectPage from '../views/report/ReportIndexRedirectPage.vue';
 
 import UserRegisterPage from '../views/users/UserRegisterPage.vue';
 import UserEditPage from '../views/users/UserEditPage.vue';
@@ -71,10 +72,9 @@ const routes = [
   {
     path: '/report',
     component: MainLayout,
-    meta: { requiresAuth: true },
     children: [
-      { path: '', redirect: '/report/1' },
-      { path: '1', name: 'report-1', component: ReportPage },
+      { path: '', name: 'report-index', component: ReportIndexRedirectPage },
+      { path: ':id', name: 'report-detail', component: ReportPage },
     ],
   },
   {

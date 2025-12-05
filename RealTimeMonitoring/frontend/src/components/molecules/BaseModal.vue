@@ -31,8 +31,13 @@ import { mapActions } from 'pinia';
 import { useUiStore } from '../../store/ui';
 import { mapState } from 'pinia';
 
+import { ElDialog } from 'element-plus';
+
 export default {
   name: 'BaseModal',
+  components: {
+    ElDialog,
+  },
   props: {
     visible: Boolean,
     title: { type: String, default: 'No Title' },

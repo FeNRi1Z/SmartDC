@@ -4,15 +4,18 @@ global using backend.Dtos.Lookup;
 global using backend.Dtos.Auth;
 global using backend.Dtos.Sensor;
 global using backend.Dtos.LLM;
+global using backend.Dtos.Report;
 global using backend.Models;
 global using backend.Repositories.User;
 global using backend.Repositories.Sensor;
 global using backend.Repositories.Room;
+global using backend.Repositories.Report;
 global using backend.Services.Auth;
 global using backend.Services.Sensor;
 global using backend.Services.Room;
 global using backend.Services.LLM;
 global using backend.Services.Notification;
+global using backend.Services.Report;
 global using backend.Hubs;
 
 global using Microsoft.EntityFrameworkCore;
@@ -22,6 +25,7 @@ using Swashbuckle.AspNetCore.Filters;
 using Microsoft.AspNetCore.Authentication.JwtBearer;
 using Microsoft.IdentityModel.Tokens;
 using Npgsql;
+using backend.Services.Reports;
 
 
 var builder = WebApplication.CreateBuilder(args);
@@ -61,7 +65,6 @@ builder.Services.AddScoped<ISensorService, SensorService>();
 builder.Services.AddScoped<IRoomService, RoomService>();
 
 builder.Services.AddScoped<ISensorEventService, SensorEventService>();
-
 builder.Services.AddScoped<OpenRouterService>();
 // builder.Services.AddHostedService<AnomalySuggestionWorker>();
 // builder.Services.AddHostedService<NotificationWorker>();
@@ -73,6 +76,12 @@ builder.Services.AddScoped<TelegramService>();
 builder.Services.AddScoped<IUserRepository, UserRepository>();
 builder.Services.AddScoped<ISensorRepository, SensorRepository>();
 builder.Services.AddScoped<IRoomRepository, RoomRepository>();
+
+builder.Services.AddScoped<IReportRepository, ReportRepository>();
+builder.Services.AddScoped<IReportService, ReportService>();
+builder.Services.AddScoped<IReportRenderService, ReportRenderService>();
+builder.Services.AddSingleton<ReportHtmlRenderer>();
+builder.Services.AddSingleton<PdfService>();
 
 builder.Services.AddAuthentication(JwtBearerDefaults.AuthenticationScheme).AddJwtBearer(options =>
 {
@@ -115,8 +124,10 @@ if (app.Environment.IsDevelopment())
 }
 app.UseCors("AllowFrontend");
 
+
 app.UseHttpsRedirection();
 
+app.UseStaticFiles();
 app.UseAuthentication();
 app.UseAuthorization();
 

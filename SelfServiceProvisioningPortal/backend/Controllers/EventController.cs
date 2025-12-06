@@ -33,9 +33,9 @@ namespace backend.Controllers
             return Ok(await _eventService.GetAllEvents());
         }
         [HttpPost("ApproveEvent")]
-        public async Task<ActionResult<ServiceResponse<List<GetSelfServiceEventDto>>>> ApproveEvent(Guid eventId)
+        public async Task<ActionResult<ServiceResponse<List<GetSelfServiceEventDto>>>> ApproveEvent(Guid eventId,bool isApproved)
         {
-            return Ok(await _eventService.ApproveEvent(eventId));
+            return Ok(await _eventService.ApproveEvent(eventId, isApproved));
         }
     }
 }

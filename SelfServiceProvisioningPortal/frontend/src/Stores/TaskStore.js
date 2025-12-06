@@ -33,7 +33,7 @@ export const useTaskStore = defineStore("taskStore", {
     async fetchData(sortBy, sortOrder) {
       console.log("Fetching data with sortBy:", sortBy, "and sortOrder:", sortOrder);
       axios
-        .get("http://localhost:5181/api/Event/GetAllEventsOfUser", {
+        .get("http://localhost:5182/api/Event/GetAllEventsOfUser", {
           params: {
             sortBy,
             sortOrder,
@@ -70,7 +70,7 @@ export const useTaskStore = defineStore("taskStore", {
       this.selectEventRow = eventId;
       try {
         await axios.post(
-          `http://localhost:5181/api/Event/MarkEventAsRead`,
+          `http://localhost:5182/api/Event/MarkEventAsRead`,
           null,
           { params: { 
             eventId: eventId 
@@ -85,7 +85,7 @@ export const useTaskStore = defineStore("taskStore", {
     async fetchRack(type){
       if(type === "Bandwidth"){
         try{
-          const response = await axios.get("http://localhost:5181/api/Rack/GetRacksByType",
+          const response = await axios.get("http://localhost:5182/api/Rack/GetRacksByType",
           { params: { type: "Bandwidth" } })
           this.tableRackBandwidth = response.data;
         }
@@ -95,7 +95,7 @@ export const useTaskStore = defineStore("taskStore", {
       }
       else if(type === "Colocation"){
         try{
-          const response = await axios.get("http://localhost:5181/api/Rack/GetRacksByType", {
+          const response = await axios.get("http://localhost:5182/api/Rack/GetRacksByType", {
             params: {type: "Colocation"}
           });
           this.tableRackCurrentDraw = response.data;
@@ -107,7 +107,7 @@ export const useTaskStore = defineStore("taskStore", {
     },
     async startConnect(){
       const connection = new HubConnectionBuilder()
-        .withUrl("http://localhost:5181/chathub")
+        .withUrl("http://localhost:5182/chathub")
         .build();
       connection.on("NewEvents", (eventdetail) =>{
         this.tableEvent.push(eventdetail);

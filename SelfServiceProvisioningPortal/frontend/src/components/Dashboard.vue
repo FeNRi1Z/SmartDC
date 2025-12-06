@@ -432,7 +432,7 @@ export default {
     },
     fetchUsageData(resourceType, startDate, endDate) {
       return axios.get(
-        "http://localhost:5181/api/Rack/GetResourceUsageByType",
+        "http://localhost:5182/api/Rack/GetResourceUsageByType",
         {
           params: {
             resourceType: resourceType,
@@ -470,7 +470,7 @@ export default {
 
     },
     fetchAverageResource(){
-      return axios.get("http://localhost:5181/api/Rack/GetAverageResourceValue");
+      return axios.get("http://localhost:5182/api/Rack/GetAverageResourceValue");
     }
   },
   watch: {
@@ -514,7 +514,7 @@ export default {
   async created() {
     try {
       const response = await axios.get(
-        "http://localhost:5181/api/Rack/GetAllRacksForUser"
+        "http://localhost:5182/api/Rack/GetAllRacksForUser"
       );
       this.tableRack = response.data.data;
     } catch (error) {
@@ -540,11 +540,11 @@ export default {
       this.averageBandwidth = averageResponse.data.data.average_bandwidth;
       this.bandwidthUnit = averageResponse.data.data.bandwidth_unit;
       const responsebill = await axios.get(
-        "http://localhost:5181/api/Rack/GetCurrentBill"
+        "http://localhost:5182/api/Rack/GetCurrentBill"
       );
       this.currentBill = responsebill.data.data;
       const responseService = await axios.get(
-        "http://localhost:5181/api/Package/GetAllServicePackages"
+        "http://localhost:5182/api/Package/GetAllServicePackages"
       );
       console.log("Service Packages:", responseService.data.data);
 

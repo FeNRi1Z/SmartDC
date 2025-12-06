@@ -115,7 +115,7 @@ export default {
     handleConfirm() {
       this.dialogVisible = false;
       axios
-      .post("http://localhost:5181/api/Rack/ChangePackage",
+      .post("http://localhost:5182/api/Rack/ChangePackage",
       null,
       {
         params:{
@@ -146,13 +146,13 @@ export default {
     },
   },
   beforeCreate(){
-    axios.get("http://localhost:5181/api/Package/GetAllServicePackages")
+    axios.get("http://localhost:5182/api/Package/GetAllServicePackages")
     .then((response)=>{
       this.currentPackages = response.data.data.current_draw_cap_package;
     })
   },
   created(){
-    axios.get("http://localhost:5181/api/Rack/GetPackageByRackName",
+    axios.get("http://localhost:5182/api/Rack/GetPackageByRackName",
       {
         params: {
           rackName: this.id,

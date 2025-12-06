@@ -155,7 +155,7 @@ export default {
       try {
         await this.$refs.EmailFormRef.validateField("newEmail");
         axios
-          .post("http://localhost:5181/api/User/AddClientEmail", null, {
+          .post("http://localhost:5182/api/User/AddClientEmail", null, {
             params: {
               newClientEmail: this.formEmail.newEmail,
             },
@@ -181,7 +181,7 @@ export default {
     async handleConfirm() {
       try {
         const response = await axios.post(
-          "http://localhost:5181/api/User/AddSelectedClientEmail",
+          "http://localhost:5182/api/User/AddSelectedClientEmail",
           null,
           {
             params: {
@@ -205,7 +205,7 @@ export default {
     async handledelete() {
       try {
         const response = await axios.delete(
-          "http://localhost:5181/api/User/DeleteClientEmail",
+          "http://localhost:5182/api/User/DeleteClientEmail",
           {
             params: {
               clientEmail: this.formEmail.emailSelect,
@@ -228,7 +228,7 @@ export default {
     },
     async fetchData() {
       const response = await axios.get(
-        "http://localhost:5181/api/User/GetClientEmails"
+        "http://localhost:5182/api/User/GetClientEmails"
       );
       this.emailData = response.data.data;
     },

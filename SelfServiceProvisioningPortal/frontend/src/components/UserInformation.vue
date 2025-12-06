@@ -135,7 +135,7 @@ export default {
     handleConfirm() {
       this.dialogVisible = false;
       axios
-        .post("http://localhost:5181/api/User/SaveUserData", {
+        .post("http://localhost:5182/api/User/SaveUserData", {
           first_name: this.formData.first_name,
           last_name: this.formData.last_name,
           phone: this.formData.phone,
@@ -163,7 +163,7 @@ export default {
   },
   async created() {
     const response = await axios.get(
-      "http://localhost:5181/api/User/GetCurrentUser"
+      "http://localhost:5182/api/User/GetCurrentUser"
     );
     this.formData = response.data.data;
     this.SaveData = JSON.parse(JSON.stringify(response.data.data));

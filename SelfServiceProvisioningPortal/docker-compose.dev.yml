@@ -36,7 +36,7 @@ services:
       dockerfile: Dockerfile.dev
     container_name: selfserviceprovisioningportal-backend-dev
     ports:
-      - "5181:5181"
+      - "5182:5181"
     environment:
       - ASPNETCORE_ENVIRONMENT=Development
       - DOTNET_USE_POLLING_FILE_WATCHER=1
@@ -52,7 +52,7 @@ services:
       dockerfile: Dockerfile.dev
     container_name: selfserviceprovisioningportal-frontend-dev
     ports:
-      - "5173:5173"
+      - "5174:5173"
     environment:
       - NODE_ENV=development
       - VITE_API_BASE_URL=http://backend:5181

@@ -58,6 +58,11 @@ namespace backend.Controllers
         {
             return Ok(await _rackService.ChangePackage(rackName, newPackageName, serviceType));
         }
+        [HttpPost("CancelChangePackage")]
+        public async Task<ActionResult<ServiceResponse<GetSelfServiceEventDto>>> CancelChangePackage(string rackName, string serviceType)
+        {
+            return Ok(await _rackService.CancelChangePackage(rackName, serviceType));
+        }
         [HttpPost("SendEmailNotification")]
         public async Task SendEmailAsync(SendEmailRequest sendEmailRequest)
         {

@@ -226,6 +226,64 @@ namespace backend.Services.RackService
 
 
         }
+        public async Task<ServiceResponse<GetSelfServiceEventDto>> CancelChangePackage(string rackName, string serviceType)
+        {
+            var res = new ServiceResponse<GetSelfServiceEventDto>();
+            var userId = GetUserId();
+            var clientEmail = await _context.ClientEmails.
+                                    FirstOrDefaultAsync(c => c.user_.id == userId && c.is_selected == true);
+            var dbEvent = await _context.SelfServiceEvents
+                .Include(se => se.rack_)
+                    .ThenInclude(r => r.user_)
+                .Include(se => se.from_package_)
+                    .ThenInclude(p => p.service_type_)
+                .Include(se => se.to_package_)
+                    .ThenInclude(p => p.service_type_)
+                .Where(se => se.rack_.rack_name == rackName && se.rack_.user_!.id == userId
+                    && se.to_package_!.service_type_!.type_name == serviceType && se.status == EventStatus.Pending)
+                .OrderByDescending(se => se.timestamp)
+                .FirstOrDefaultAsync();
+            if (dbEvent == null)
+            {
+                res.Success = false;
+                res.Message = "No pending event found for this rack and service type.";
+                return res;
+            }
+            else 
+            {
+                dbEvent.status = EventStatus.Canceled;
+                dbEvent.timestamp = DateTime.Now;
+                await _context.SaveChangesAsync();
+                var dbRackPackage = await _context.RackPackages
+                                        .FirstOrDefaultAsync(rp => rp.rack_id == dbEvent.rack_.id && rp.packages_id == dbEvent.to_package_.id);
+                if (dbRackPackage != null)
+                {
+                   
+                    if (dbEvent.from_package_ != null)
+                    {
+                        dbRackPackage.packages_id = dbEvent.from_package_.id;
+                    }
+                    else
+                    {
+                        _context.RackPackages.Remove(dbRackPackage);
+                    }
+                    await _context.SaveChangesAsync();
+                    if (clientEmail != null)
+                    {
+                        var subject = $"Success, your request to cancel change package at rack {dbEvent.rack_.rack_name} was success";
+                        var body = $"Dear {dbEvent.rack_.user_!.email},\n\n" +
+                                    $"Your request to change your {dbEvent.to_package_.service_type_.type_name} package at rack {dbEvent.rack_.rack_name} has been canceled.\n\n" +
+                                    $"Now you can continue using your previous package or select a new package to change.\n\n";
+                        await _emailService.SendEmailAsync(new SendEmailRequest(clientEmail.email, subject, body));
+                        await _hubContext.Clients.All.SendAsync("StatusUpdated");
+                        await _hubContext.Clients.All.SendAsync("RackUpdated");
+                    }
+                }
+                res.Data = _mapper.Map<GetSelfServiceEventDto>(dbEvent);;
+                return res;
+            }
+                
+        }
         public async Task<ServiceResponse<float>> GetCurrentBill()
         {
             var res = new ServiceResponse<float>();

@@ -12,6 +12,7 @@ namespace backend.Services.RackService
 
         Task<ServiceResponse<GetRackPackageDto>> GetPackageByRackName(string rackName, string serviceType);
         Task<ServiceResponse<GetSelfServiceEventDto>> ChangePackage(string rackName, string newPackageName, string serviceType);
+        Task<ServiceResponse<GetSelfServiceEventDto>> CancelChangePackage(string rackName, string serviceType);
         Task<ServiceResponse<float>> GetCurrentBill();
         Task<ServiceResponse<List<RackAllServiceDto>>> GetAllRacks();
         Task<ServiceResponse<List<GetRoomDto>>> GetAllRooms();

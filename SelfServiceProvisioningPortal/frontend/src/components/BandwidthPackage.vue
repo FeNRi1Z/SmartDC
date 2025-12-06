@@ -26,7 +26,20 @@
         <div class="card-price"><h3>{{ item.price}} </h3><span>Bath/Month</span></div>
         <p>{{ item.package_details }}</p>
     </el-card>
-    <el-button class="confirm-button" type="primary" @click="handleCheck">Confirm</el-button>
+    <div class="all-button">
+        <el-button
+          class="cancel-button"
+          type="default"
+          @click="handleCancel">
+          Cancel
+        </el-button>
+        <el-button
+          class="confirm-button"
+          type="primary"
+          @click="handleCheck"
+          >Confirm</el-button
+        >
+      </div>
   </div>
   <el-dialog v-model="dialogVisible" title="Confirmation" width="400" draggable>
     <span
@@ -35,8 +48,8 @@
       >
     <template #footer>
       <div class="dialog-footer">
-        <el-button @click="dialogVisible = false">Cancel</el-button>
-        <el-button type="primary" @click="handleConfirm">
+        <el-button @click="dialogVisible = false" class="cancel-button">Cancel</el-button>
+        <el-button type="primary" @click="handleConfirm" class="confirm-button">
           Confirm
         </el-button>
       </div>
@@ -55,6 +68,34 @@
       </div>
     </template>
   </el-dialog>
+   <el-dialog v-model="dialogCancel" title="Cancel Request" width="400" draggable>
+      <span>Are you sure to cancel your current request?</span>
+      <template #footer>
+        <div class="dialog-footer">
+          <el-button @click="dialogCancel = false" class="cancel-button"
+            >No</el-button
+          >
+          <el-button
+            type="primary"
+            @click="handleConfirmCancel"
+            class="confirm-button"
+          >
+            Yes
+          </el-button>
+        </div>
+      </template>
+    </el-dialog>
+    <el-dialog v-model="warningRefusetCancel" title="Warning" width="400" draggable>
+      <span>You cannot cancel request while your request is In Progress or other status except Pending.</span>
+      <p>Please wait until your current request is processed</p>
+      <template #footer>
+        <div class="dialog-footer">
+          <el-button @click="warningRefusetCancel = false">
+            Close
+          </el-button>
+        </div>
+      </template>
+    </el-dialog>
   </div>
 </template>
 
@@ -69,6 +110,8 @@ export default {
       selectPackage: null,
       dialogVisible: false,
       dialogWarning: false,
+      dialogCancel: false,
+      warningRefusetCancel: false,
       package:{}
     };
   },
@@ -103,6 +146,39 @@ export default {
       else{
         this.dialogVisible = true;
       }
+    },
+    handleCancel() {
+      if (this.status === "Pending") {
+        this.dialogCancel = true;
+      } else {
+        this.warningRefusetCancel = true;
+      }
+    },
+    handleConfirmCancel(){
+      this.dialogCancel = false;
+      axios.post("http://localhost:5182/api/Rack/CancelChangePackage", null, {
+        params: {
+          rackName: this.id,
+          serviceType: "Bandwidth",
+        },
+      })
+      .then((response) => {
+        console.log("this is response from success request ", response.data);
+        this.$router.push("/Management/Bandwidth");
+        ElNotification({
+          title: "Success",
+          message: "Your request has been cancelled.",
+          type: "success",
+        });
+      })
+      .catch((error) => {
+        console.error("Error cancelling request:", error);
+        ElNotification({
+          title: "Error",
+          message: "Failed to cancel request.",
+          type: "error",
+        });
+      });
     },
     handleConfirm() {
       this.dialogVisible = false;
@@ -248,15 +324,26 @@ h1 {
 .select{
   margin-top: 2%;
 }
+.all-button {
+  width: 90%;
+  margin-top: 3%;
+  display: flex;
+  justify-content: flex-end;
+}
+.confirm-button, .cancel-button {
+  font-size: 16px;
+  width: 80px;
+  height: 40px;
+  border-radius: 5px;
+}
 .confirm-button{
-    font-size: 16px;
-    width: 8%;
-    height: 40px;
-    margin-top: 5%;
-    background-color: var(--foundationsecondarynormal);
-    color: var(--foundation-septenarylight-hover);
-    margin-left: 82%;
-    border-radius: 5px;
+  background-color: var(--foundationsecondarynormal);
+  color: var(--foundation-septenarylight-hover);
+}
+.cancel-button{
+  border-color: var(--foundationsecondarynormal);
+  color: var(--foundationsecondarynormal);
+  background-color: white;
 }
 .confirm-button:hover{
   background-color: var(--foundationprimarynormal);
@@ -294,12 +381,6 @@ h1 {
   }
   p{
     font-size: 14px;
-  }
-  .confirm-button{
-    width: 90%;
-    margin-left: 0%;
-    font-size: 14px;
-    margin-top: 3%;
   }
   .el-card h2{
     width: 70%;
@@ -347,11 +428,8 @@ h1 {
   .card-price{
     justify-content: center;
   }
-  .confirm-button{
-    width: 100%;
-    margin-left: 0%;
-    font-size: 14px;
-    margin-top: 3%;
+  .all-button {
+    width: 95%;
   }
   
 }

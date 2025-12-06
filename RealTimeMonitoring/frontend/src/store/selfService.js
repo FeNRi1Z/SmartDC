@@ -2,6 +2,8 @@ import { defineStore } from 'pinia';
 import api from '../api/axios';
 import apiSelfService from '../api/axiosSelfService';
 
+import { ElMessage } from 'element-plus';
+
 export const useSelfServiceStore = defineStore('selfServiceStore', {
   state: () => ({
     events: [],
@@ -40,6 +42,12 @@ export const useSelfServiceStore = defineStore('selfServiceStore', {
       'Success',
       'Unsuccess',
     ],
+
+    packages: {
+      bandwidth_package: [],
+      current_draw_cap_package: [],
+      service_types: [],
+    },
   }),
   getters: {
     filteredEventData(state) {
@@ -66,7 +74,7 @@ export const useSelfServiceStore = defineStore('selfServiceStore', {
         list.splice(
           0,
           list.length,
-          ...list.filter((r) => f.serviceType.includes(r.serviceType)),
+          ...list.filter((r) => f.serviceType.includes(r.service_type)),
         );
       }
 
@@ -158,7 +166,6 @@ export const useSelfServiceStore = defineStore('selfServiceStore', {
           const from = ev.from_package_;
           const to = ev.to_package_;
 
-          // 🔥 เลือก package ตัวที่มี service_type ก่อน
           const pkg = from?.service_type_ ? from : to;
 
           return {
@@ -172,7 +179,6 @@ export const useSelfServiceStore = defineStore('selfServiceStore', {
               ? `${ev.rack_.user_.first_name} ${ev.rack_.user_.last_name}`
               : 'N/A',
 
-            // ✨ map service type + unit ให้ตรงกับ filter options
             service_type: this.getServiceType(pkg) ?? 'N/A',
 
             from_package: from?.package_name ?? 'N/A',
@@ -227,6 +233,34 @@ export const useSelfServiceStore = defineStore('selfServiceStore', {
         };
       }
     },
+    async approveEvent(eventId, isApproved) {
+      try {
+        await apiSelfService.post('/api/Event/ApproveEvent', null, {
+          params: {
+            eventId,
+            isApproved,
+          },
+        });
+
+        ElMessage({
+          message: isApproved
+            ? 'Event approved successfully.'
+            : 'Event rejected.',
+          type: 'success',
+        });
+      } catch (error) {
+        console.error('Failed to approve event:', error);
+        ElMessage({
+          message:
+            error.response?.data?.message ||
+            error.message ||
+            'Failed to approve event.',
+          type: 'error',
+        });
+      } finally {
+        await this.fetchEvents();
+      }
+    },
     getServiceTypeTagColor(typeName) {
       switch (typeName) {
         case 'Bandwidth (Mbps)':
@@ -255,6 +289,84 @@ export const useSelfServiceStore = defineStore('selfServiceStore', {
           return '#d41243'; // red-orange
         default:
           return '#7F7F7F'; // gray fallback
+      }
+    },
+    async fetchAllPackages() {
+      try {
+        const res = await apiSelfService.get(
+          '/api/Package/GetAllServicePackages',
+        );
+
+        if (res.data?.success) {
+          this.packages = res.data.data;
+        }
+      } catch (err) {
+        console.error('Failed to load packages:', err);
+      }
+    },
+    async editPackage(packageId, updatedData) {
+      try {
+        const payload = {
+          id: packageId,
+          package_name: updatedData.package_name,
+          package_details: updatedData.package_details,
+          value: updatedData.value,
+          price: updatedData.price,
+        };
+
+        const res = await apiSelfService.put(
+          '/api/Package/EditPackage',
+          payload,
+        );
+
+        ElMessage({
+          message: 'Package updated successfully.',
+          type: 'success',
+        });
+
+        await this.fetchAllPackages();
+
+        return res.data;
+      } catch (error) {
+        console.error('Failed to update package:', error);
+
+        ElMessage({
+          message:
+            error?.response?.data?.message || 'Failed to update package.',
+          type: 'error',
+        });
+
+        throw error;
+      }
+    },
+    async deletePackage(packageId) {
+      try {
+        await apiSelfService.delete(`/api/Package/DeletePackage/${packageId}`);
+
+        ElMessage.success('Package deleted successfully');
+
+        await this.fetchAllPackages();
+      } catch (error) {
+        console.error('Failed to delete package:', error);
+
+        ElMessage.error(
+          error.response?.data?.message || 'Failed to delete package.',
+        );
+
+        throw error;
+      }
+    },
+    async addPackage(payload) {
+      try {
+        await apiSelfService.post('/api/Package/AddPackage', payload);
+        ElMessage.success('Package added successfully!');
+        await this.fetchAllPackages();
+      } catch (err) {
+        console.error('Add package failed:', err);
+        ElMessage.error(
+          err?.response?.data?.message || 'Failed to add package.',
+        );
+        throw err;
       }
     },
   },

@@ -185,18 +185,53 @@
         :row-class-name="getRowClass"
         @row-click="handleRowClick"
       >
-        <el-table-column
-          prop="status"
-          label="Status"
-          width="180"
-          show-overflow-tooltip
-          sortable
-        >
+        <el-table-column prop="status" label="Status" width="180" sortable>
           <template #default="scope">
+            <el-popconfirm
+              v-if="scope.row.status === 'Pending'"
+              title="Approve this event?"
+              confirm-button-text="Approve"
+              cancel-button-text="Cancel"
+              width="300"
+              :hide-after="50"
+              @confirm="confirmApprove()"
+              @cancel="notApprove()"
+            >
+              <!-- trigger -->
+              <template #reference>
+                <el-tag
+                  :color="getStatusTagColor(scope.row.status)"
+                  size="small"
+                  style="
+                    width: 6rem;
+                    border-color: transparent;
+                    cursor: pointer;
+                    color: white;
+                  "
+                >
+                  Pending
+                </el-tag>
+              </template>
+              <template #actions="{ confirm, cancel }">
+                <el-button size="small" text @click="cancel"
+                  >Not Approve</el-button
+                >
+                <el-button
+                  size="small"
+                  color="var(--primary-color)"
+                  @click="confirm"
+                >
+                  Approve
+                </el-button>
+              </template>
+            </el-popconfirm>
+
+            <!-- ถ้าไม่ใช่ Pending → แสดง tag ธรรมดา -->
             <el-tag
+              v-else
               :color="getStatusTagColor(scope.row.status)"
               size="small"
-              style="width: 5.5rem; border-color: transparent; color: white"
+              style="width: 6rem; border-color: transparent; color: white"
             >
               {{ scope.row.status }}
             </el-tag>
@@ -284,6 +319,181 @@
         </el-table-column>
       </el-table>
 
+      <!-- Mobile Card -->
+      <GridLayout
+        v-if="isMobile"
+        v-model:layout="layout"
+        :is-draggable="false"
+        :is-resizable="false"
+        :vertical-compact="true"
+        :use-css-transforms="true"
+        :row-height="30"
+        responsive
+      >
+        <template #item="{ item }">
+          <el-popconfirm
+            v-if="item.data.status === 'Pending'"
+            title="Approve this event?"
+            confirm-button-text="Approve"
+            cancel-button-text="Cancel"
+            width="300"
+            :hide-after="50"
+            @confirm="confirmApprove()"
+            @cancel="notApprove()"
+          >
+            <!-- trigger -->
+            <template #reference>
+              <div class="event-card pending">
+                <!-- Status -->
+                <div class="row status-row">
+                  <el-tag
+                    :color="getStatusTagColor(item.data.status)"
+                    size="small"
+                    style="
+                      border-color: transparent;
+                      color: white;
+                      min-width: 5rem;
+                      text-align: center;
+                    "
+                  >
+                    Pending
+                  </el-tag>
+
+                  <span class="timestamp">
+                    {{ formatDateTime(item.data.timestamp) }}
+                  </span>
+                </div>
+
+                <!-- Rack + Room -->
+                <div class="row">
+                  <div class="label">Rack:</div>
+                  <div class="value">{{ item.data.rack_name }}</div>
+                </div>
+
+                <div class="row">
+                  <div class="label">Room / Floor:</div>
+                  <div class="value">
+                    {{ item.data.room_name }} • {{ item.data.floor }}
+                  </div>
+                </div>
+
+                <div class="row">
+                  <div class="label">Client:</div>
+                  <div class="value">{{ item.data.name }}</div>
+                </div>
+
+                <!-- Service Type -->
+                <div class="row">
+                  <el-tag
+                    :color="getServiceTypeTagColor(item.data.service_type)"
+                    size="small"
+                    style="
+                      width: 8rem;
+                      border-color: transparent;
+                      text-align: center;
+                      color: white;
+                    "
+                  >
+                    {{ item.data.service_type }}
+                  </el-tag>
+                </div>
+
+                <div class="row">
+                  <div class="label">From:</div>
+                  <div class="value">{{ item.data.from_package }}</div>
+                </div>
+
+                <div class="row">
+                  <div class="label">To:</div>
+                  <div class="value">{{ item.data.to_package }}</div>
+                </div>
+              </div>
+            </template>
+
+            <template #actions="{ confirm, cancel }">
+              <el-button size="small" text @click="cancel"
+                >Not Approve</el-button
+              >
+              <el-button
+                size="small"
+                color="var(--primary-color)"
+                @click="confirm"
+              >
+                Approve
+              </el-button>
+            </template>
+          </el-popconfirm>
+
+          <div v-else class="event-card">
+            <!-- Status -->
+            <div class="row status-row">
+              <el-tag
+                :color="getStatusTagColor(item.data.status)"
+                size="small"
+                style="
+                  border-color: transparent;
+                  color: white;
+                  min-width: 5rem;
+                  text-align: center;
+                "
+              >
+                {{ item.data.status }}
+              </el-tag>
+
+              <span class="timestamp">
+                {{ formatDateTime(item.data.timestamp) }}
+              </span>
+            </div>
+
+            <!-- Rack + Room -->
+            <div class="row">
+              <div class="label">Rack:</div>
+              <div class="value">{{ item.data.rack_name }}</div>
+            </div>
+
+            <div class="row">
+              <div class="label">Room / Floor:</div>
+              <div class="value">
+                {{ item.data.room_name }} • {{ item.data.floor }}
+              </div>
+            </div>
+
+            <!-- Client Name -->
+            <div class="row">
+              <div class="label">Client:</div>
+              <div class="value">{{ item.data.name || 'N/A' }}</div>
+            </div>
+
+            <!-- Service Type -->
+            <div class="row">
+              <el-tag
+                :color="getServiceTypeTagColor(item.data.service_type)"
+                size="small"
+                style="
+                  width: 8rem;
+                  border-color: transparent;
+                  text-align: center;
+                  color: white;
+                "
+              >
+                {{ item.data.service_type }}
+              </el-tag>
+            </div>
+
+            <!-- Packages -->
+            <div class="row">
+              <div class="label">From:</div>
+              <div class="value">{{ item.data.from_package }}</div>
+            </div>
+
+            <div class="row">
+              <div class="label">To:</div>
+              <div class="value">{{ item.data.to_package }}</div>
+            </div>
+          </div>
+        </template>
+      </GridLayout>
+
       <BasePagination
         v-model="currentPage"
         :page-size="pageSize"
@@ -300,7 +510,7 @@ import { mapState } from 'pinia';
 import { useUiStore } from '../../store/ui';
 import { useSelfServiceStore } from '../../store/selfService';
 
-// import { GridLayout } from 'grid-layout-plus';
+import { GridLayout } from 'grid-layout-plus';
 
 import BaseModal from '../../components/molecules/BaseModal.vue';
 import BasePagination from '../../components/molecules/BasePagination.vue';
@@ -315,6 +525,7 @@ import {
   ElInput,
   ElDatePicker,
   ElTimePicker,
+  ElPopconfirm,
 } from 'element-plus';
 import { mapActions } from 'pinia';
 
@@ -332,7 +543,8 @@ export default {
     ElTimePicker,
     BaseModal,
     BasePagination,
-    // GridLayout,
+    ElPopconfirm,
+    GridLayout,
   },
   data() {
     return {
@@ -393,10 +605,8 @@ export default {
         endTime: null,
       },
       currentRowId: null,
-      showAnomalyModal: false,
       selectedEvent: null,
-      cusumSeries: [],
-      cusumOption: null,
+      showPop: false,
     };
   },
   computed: {
@@ -501,6 +711,7 @@ export default {
       'resetFilters',
       'getServiceTypeTagColor',
       'getStatusTagColor',
+      'approveEvent',
     ]),
     formatDateTime,
     openFilterModal() {
@@ -546,11 +757,23 @@ export default {
       return cls;
     },
     async handleRowClick(row) {
-      this.currentRowId = row.id;
-
       if (row.status === 'Pending') {
         this.selectedEvent = row;
       }
+    },
+    async confirmApprove() {
+      if (!this.selectedEvent) return;
+
+      await this.approveEvent(this.selectedEvent.id, true);
+
+      this.selectedEvent = null;
+    },
+    async notApprove() {
+      if (!this.selectedEvent) return;
+
+      await this.approveEvent(this.selectedEvent.id, false);
+
+      this.selectedEvent = null;
     },
   },
 };
@@ -721,33 +944,34 @@ export default {
 
   .event-card {
     width: 100%;
-    height: 100%;
     background: white;
-    border-radius: 5px;
-    box-shadow: 0 2px 10px rgba(0, 0, 0, 0.08);
-    padding: 0.7rem;
+    border-radius: 6px;
+    padding: 0.8rem;
+    box-shadow: 0 2px 8px rgba(0, 0, 0, 0.1);
     display: flex;
     flex-direction: column;
-    justify-content: space-between;
+    gap: 0.4rem;
     font-size: 0.9rem;
   }
 
-  .event-card div:nth-child(1) {
+  .event-card .row {
     display: flex;
     justify-content: space-between;
   }
-  .event-card div:nth-child(2) {
-    display: flex;
-    gap: 1rem;
+
+  .event-card .label {
+    font-weight: 600;
+    color: #555;
   }
-  .event-card div:nth-child(3) {
-    display: flex;
-    gap: 1rem;
+
+  .event-card .value {
+    text-align: right;
+    color: #333;
   }
-  .event-card .room {
-    display: flex;
-    justify-content: flex-end;
-    gap: 0.3rem;
+
+  .event-card .timestamp {
+    font-size: 0.8rem;
+    color: #777;
   }
 }
 </style>

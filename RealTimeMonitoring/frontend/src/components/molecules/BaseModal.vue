@@ -12,7 +12,33 @@
     @close="emitCancel"
   >
     <template #header>
-      <h2 class="header-title">{{ title }}</h2>
+      <div style="display: flex; justify-content: space-between">
+        <h2 class="header-title">{{ title }}</h2>
+        <el-popconfirm
+          v-if="isDeleteBtn"
+          title="Are you sure you want to delete this package?"
+          width="350"
+          confirm-button-text="Delete"
+          cancel-button-text="Cancel"
+          @confirm="emitConfirmDelete"
+        >
+          <template #reference>
+            <el-button type="danger" text>
+              <span class="material-symbols-rounded">delete</span>
+            </el-button>
+          </template>
+          <template #actions="{ confirm, cancel }">
+            <el-button size="small" text @click="cancel">Cancel</el-button>
+            <el-button
+              size="small"
+              color="var(--primary-color)"
+              @click="confirm"
+            >
+              Yes
+            </el-button>
+          </template>
+        </el-popconfirm>
+      </div>
     </template>
 
     <div class="modal-body">
@@ -31,12 +57,14 @@ import { mapActions } from 'pinia';
 import { useUiStore } from '../../store/ui';
 import { mapState } from 'pinia';
 
-import { ElDialog } from 'element-plus';
+import { ElDialog, ElPopconfirm, ElButton } from 'element-plus';
 
 export default {
   name: 'BaseModal',
   components: {
     ElDialog,
+    ElPopconfirm,
+    ElButton,
   },
   props: {
     visible: Boolean,
@@ -45,8 +73,9 @@ export default {
     isCenter: Boolean,
     closeOnClickModal: Boolean,
     closeOnPressESC: Boolean,
+    isDeleteBtn: { type: Boolean, default: false },
   },
-  emits: ['update:visible', 'confirm', 'cancel'],
+  emits: ['update:visible', 'confirm', 'cancel', 'confirm-delete'],
   data() {
     return {};
   },
@@ -70,6 +99,9 @@ export default {
     emitCancel() {
       this.$emit('update:visible', false);
       this.$emit('cancel');
+    },
+    emitConfirmDelete() {
+      this.$emit('confirm-delete');
     },
   },
 };

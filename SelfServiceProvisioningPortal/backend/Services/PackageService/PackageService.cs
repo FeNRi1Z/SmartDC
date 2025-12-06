@@ -21,12 +21,12 @@ namespace backend.Services.PackageService
             var res = new ServiceResponse<AllServicePackageDto>();
             var dbBandwidthPackages = await _context.ServicePackages
                 .Include(sp => sp.service_type_)
-                .Where(sp => sp.service_type_.type_name == "Bandwidth")
+                .Where(sp => sp.service_type_.type_name == "Bandwidth" && sp.deleted_at == null)
                 .OrderBy(sp => sp.price)
                 .ToListAsync();
             var dbCurrentDrawCapPackages = await _context.ServicePackages
                 .Include(sp => sp.service_type_)
-                .Where(sp => sp.service_type_.type_name == "Colocation")
+                .Where(sp => sp.service_type_.type_name == "Colocation" && sp.deleted_at == null)
                 .OrderBy(sp => sp.price)
                 .ToListAsync();
             var dbServiceTypes = await _context.ServiceTypes.ToListAsync();
@@ -63,7 +63,7 @@ namespace backend.Services.PackageService
                     .Select(sp => _mapper.Map<GetServicePackageDto>(sp)).ToListAsync();
                 return res;
             }
-            
+
         }
         public async Task<ServiceResponse<GetServicePackageDto>> EditPackage(EditServicePackageDto updatePackage)
         {
@@ -71,7 +71,7 @@ namespace backend.Services.PackageService
             var dbPackage = await _context.ServicePackages
                 .Include(sp => sp.service_type_)
                 .FirstOrDefaultAsync(sp => sp.id == updatePackage.id);
-            if ( dbPackage == null)
+            if (dbPackage == null)
             {
                 res.Success = false;
                 res.Message = "Package not found.";
@@ -91,7 +91,9 @@ namespace backend.Services.PackageService
         public async Task<ServiceResponse<bool>> DeletePackage(Guid packageId)
         {
             var res = new ServiceResponse<bool>();
-            var dbPackage = await _context.ServicePackages.FindAsync(packageId);
+            var dbPackage = await _context.ServicePackages
+                                          .FirstOrDefaultAsync(p => p.id == packageId && p.deleted_at == null);
+
             if (dbPackage == null)
             {
                 res.Success = false;
@@ -99,14 +101,15 @@ namespace backend.Services.PackageService
                 res.Data = false;
                 return res;
             }
-            else
-            {
-                _context.ServicePackages.Remove(dbPackage);
-                await _context.SaveChangesAsync();
-                res.Data = true;
-                return res;
-            }
+
+            dbPackage.deleted_at = DateTime.Now;
+            await _context.SaveChangesAsync();
+
+            res.Data = true;
+            res.Message = "Package soft deleted successfully.";
+            return res;
         }
-        
+
+
     }
 }

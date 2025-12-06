@@ -32,5 +32,43 @@ namespace backend.Repositories.User
             throw new Exception("Database error while adding user: " + ex.Message, ex);
          }
       }
+
+      public Task<Users?> GetByUsernameAsync(string username)
+      {
+         return _context.Users.FirstOrDefaultAsync(x => x.username == username);
+      }
+
+      public async Task<Users> CreateAsync(Users user)
+      {
+         _context.Users.Add(user);
+         await _context.SaveChangesAsync();
+         return user;
+      }
+
+      public Task<Users?> GetByIdAsync(Guid id)
+      {
+         return _context.Users
+             .AsNoTracking()
+             .Where(u => u.id == id)
+             .Select(u => new Users
+             {
+                id = u.id,
+                first_name = u.first_name,
+                last_name = u.last_name,
+                username = u.username,
+                email = u.email,
+                address = u.address,
+                post_code = u.post_code,
+                phone = u.phone,
+             })
+             .FirstOrDefaultAsync();
+      }
+
+      public async Task<Users> UpdateAsync(Users user)
+      {
+         _context.Users.Update(user);
+         await _context.SaveChangesAsync();
+         return user;
+      }
    }
 }

@@ -26,7 +26,7 @@ namespace backend.Controllers.Auth
 
             return Ok(response);
         }
-        
+
         [HttpPost("login")]
         public async Task<ActionResult<ServiceResponse<string>>> Login(UserLoginDto dto)
         {
@@ -36,6 +36,31 @@ namespace backend.Controllers.Auth
                 return BadRequest(response);
 
             return Ok(response);
+        }
+
+        [HttpPost("client/register")]
+        public async Task<IActionResult> Register([FromBody] RegisterUserRequest request)
+        {
+            var result = await _authService.RegisterAsync(request);
+            return Ok(result);
+        }
+
+        [HttpGet("user/{id}")]
+        public async Task<IActionResult> GetById(Guid id)
+        {
+            var user = await _authService.GetUserByIdAsync(id);
+            if (user == null)
+                return NotFound("User not found");
+
+            return Ok(user);
+        }
+
+        // PUT /api/users/{id}
+        [HttpPut("user/{id}")]
+        public async Task<IActionResult> UpdateUser(Guid id, [FromBody] UpdateUserRequest request)
+        {
+            var updated = await _authService.UpdateUserAsync(id, request);
+            return Ok(updated);
         }
     }
 }

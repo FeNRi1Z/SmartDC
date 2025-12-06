@@ -9,5 +9,10 @@ namespace backend.Services.Auth
    {
       Task<ServiceResponse<Guid>> Register(UserRegisterDto dto);
       Task<ServiceResponse<LoginResponseDto>> Login(UserLoginDto dto);
+
+      // Client
+      Task<RegisterUserResponse> RegisterAsync(RegisterUserRequest request);
+      Task<Users?> GetUserByIdAsync(Guid id);
+      Task<Users> UpdateUserAsync(Guid id, UpdateUserRequest request);
    }
 }

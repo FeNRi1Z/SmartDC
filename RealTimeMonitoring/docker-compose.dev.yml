@@ -10,8 +10,8 @@ volumes:
   node_modules:
 
 networks:
-  realtimemonitoring-net:
-    driver: bridge
+  smartdc-network:
+    external: true
 
 services:
   db:
@@ -27,7 +27,7 @@ services:
     volumes:
       - postgres_data:/var/lib/postgresql/data
     networks:
-      - realtimemonitoring-net
+      - smartdc-network
 
   backend:
     build:
@@ -50,7 +50,7 @@ services:
       - /app/bin
       - /app/obj
     networks:
-      - realtimemonitoring-net
+      - smartdc-network
 
   frontend:
     build:
@@ -67,7 +67,7 @@ services:
     tty: true
     stdin_open: true
     networks:
-      - realtimemonitoring-net
+      - smartdc-network
 
   nginx-cam:
     image: nginx:alpine
@@ -78,7 +78,7 @@ services:
       - ./mockup_cam:/usr/share/nginx/html
       - ./mockup_cam/nginx.conf:/etc/nginx/conf.d/default.conf
     networks:
-      - realtimemonitoring-net
+      - smartdc-network
 
   cam-transcoder:
     image: linuxserver/ffmpeg
@@ -97,4 +97,4 @@ services:
       -hls_flags delete_segments
       /data/cam01.m3u8
     networks:
-      - realtimemonitoring-net
+      - smartdc-network

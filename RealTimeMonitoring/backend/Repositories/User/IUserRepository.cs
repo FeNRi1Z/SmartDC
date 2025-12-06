@@ -9,5 +9,11 @@ namespace backend.Repositories.User
    {
       Task<Users?> GetByEmailAsync(string email);
       Task<Users> AddUserAsync(Users user);
+
+      // CLient
+      Task<Users?> GetByUsernameAsync(string username);
+      Task<Users> CreateAsync(Users user);
+      Task<Users?> GetByIdAsync(Guid id);
+      Task<Users> UpdateAsync(Users user);
    }
 }

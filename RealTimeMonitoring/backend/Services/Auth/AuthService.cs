@@ -86,6 +86,71 @@ namespace backend.Services.Auth
          return response;
       }
 
+      public async Task<RegisterUserResponse> RegisterAsync(RegisterUserRequest request)
+      {
+         // Check duplicate email
+         var existsEmail = await _userRepo.GetByEmailAsync(request.email);
+         if (existsEmail != null)
+            throw new Exception("Email already registered.");
+
+         // Check duplicate username
+         var existsUser = await _userRepo.GetByUsernameAsync(request.username);
+         if (existsUser != null)
+            throw new Exception("Username already taken.");
+
+         // Generate password hash + salt
+         CreatePasswordHash(request.password, out byte[] hash, out byte[] salt);
+
+         // Create user object
+         var newUser = new Users
+         {
+            first_name = request.first_name,
+            last_name = request.last_name,
+            email = request.email,
+            username = request.username,
+            password_hash = hash,
+            password_salt = salt,
+            address = request.address,
+            post_code = request.post_code,
+            phone = request.phone,
+            role = UserRole.client
+         };
+
+         // Save to database
+         var saved = await _userRepo.CreateAsync(newUser);
+
+         return new RegisterUserResponse
+         {
+            id = saved.id,
+            username = saved.username,
+            email = saved.email
+         };
+      }
+
+      public async Task<Users?> GetUserByIdAsync(Guid id)
+      {
+         return await _userRepo.GetByIdAsync(id);
+      }
+
+      public async Task<Users> UpdateUserAsync(Guid id, UpdateUserRequest req)
+      {
+         var user = await _userRepo.GetByIdAsync(id);
+
+         if (user == null)
+            throw new Exception("User not found");
+
+         user.first_name = req.first_name;
+         user.last_name = req.last_name;
+         user.username = req.username;
+         user.email = req.email;
+
+         user.address = req.address;
+         user.post_code = req.post_code;
+         user.phone = req.phone;
+
+         return await _userRepo.UpdateAsync(user);
+      }
+
       private void CreatePasswordHash(string password, out byte[] passwordHash, out byte[] passwordSalt)
       {
          using (var hmac = new System.Security.Cryptography.HMACSHA512())

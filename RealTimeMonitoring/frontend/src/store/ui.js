@@ -24,21 +24,21 @@ export const useUiStore = defineStore('ui', {
           icon: 'space_dashboard',
           route: '/dashboard/overview',
         },
-        {
-          label: 'Dashboard1',
-          icon: 'space_dashboard',
-          route: '/dashboard/1',
-        },
-        {
-          label: 'Dashboard2',
-          icon: 'space_dashboard',
-          route: '/dashboard/2',
-        },
-        {
-          label: 'Dashboard3',
-          icon: 'space_dashboard',
-          route: '/dashboard/3',
-        },
+        // {
+        //   label: 'Dashboard1',
+        //   icon: 'space_dashboard',
+        //   route: '/dashboard/1',
+        // },
+        // {
+        //   label: 'Dashboard2',
+        //   icon: 'space_dashboard',
+        //   route: '/dashboard/2',
+        // },
+        // {
+        //   label: 'Dashboard3',
+        //   icon: 'space_dashboard',
+        //   route: '/dashboard/3',
+        // },
       ],
       sensors: [
         { label: 'Events', icon: 'event_list', route: '/sensors/events' },

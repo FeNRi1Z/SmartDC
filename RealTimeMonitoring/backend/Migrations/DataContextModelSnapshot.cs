@@ -202,10 +202,10 @@ namespace backend.Migrations
                         .HasColumnType("uuid")
                         .HasDefaultValueSql("gen_random_uuid()");
 
-                    b.Property<Guid?>("packages_id")
+                    b.Property<Guid>("packages_id")
                         .HasColumnType("uuid");
 
-                    b.Property<Guid?>("rack_id")
+                    b.Property<Guid>("rack_id")
                         .HasColumnType("uuid");
 
                     b.HasKey("id");
@@ -236,7 +236,7 @@ namespace backend.Migrations
                         .IsRequired()
                         .HasColumnType("text");
 
-                    b.Property<Guid?>("room_id")
+                    b.Property<Guid>("room_id")
                         .HasColumnType("uuid");
 
                     b.Property<DateTime>("updated_at")
@@ -244,7 +244,7 @@ namespace backend.Migrations
                         .HasColumnType("timestamp without time zone")
                         .HasDefaultValueSql("CURRENT_TIMESTAMP");
 
-                    b.Property<Guid?>("user_id")
+                    b.Property<Guid>("user_id")
                         .HasColumnType("uuid");
 
                     b.HasKey("id");
@@ -320,10 +320,10 @@ namespace backend.Migrations
                         .HasColumnType("uuid")
                         .HasDefaultValueSql("gen_random_uuid()");
 
-                    b.Property<Guid?>("Racksid")
+                    b.Property<Guid?>("rack_id")
                         .HasColumnType("uuid");
 
-                    b.Property<Guid?>("ServiceTypesid")
+                    b.Property<Guid?>("service_type_id")
                         .HasColumnType("uuid");
 
                     b.Property<DateTime>("timestamp")
@@ -336,9 +336,9 @@ namespace backend.Migrations
 
                     b.HasKey("id");
 
-                    b.HasIndex("Racksid");
+                    b.HasIndex("rack_id");
 
-                    b.HasIndex("ServiceTypesid");
+                    b.HasIndex("service_type_id");
 
                     b.ToTable("ResourceUsages");
                 });
@@ -603,9 +603,6 @@ namespace backend.Migrations
                         .HasColumnType("uuid")
                         .HasDefaultValueSql("gen_random_uuid()");
 
-                    b.Property<Guid?>("ServiceTypesid")
-                        .HasColumnType("uuid");
-
                     b.Property<DateTime>("created_at")
                         .ValueGeneratedOnAdd()
                         .HasColumnType("timestamp without time zone")
@@ -625,6 +622,9 @@ namespace backend.Migrations
                     b.Property<float>("price")
                         .HasColumnType("real");
 
+                    b.Property<Guid>("service_type_id")
+                        .HasColumnType("uuid");
+
                     b.Property<DateTime>("updated_at")
                         .ValueGeneratedOnAdd()
                         .HasColumnType("timestamp without time zone")
@@ -636,7 +636,7 @@ namespace backend.Migrations
 
                     b.HasKey("id");
 
-                    b.HasIndex("ServiceTypesid");
+                    b.HasIndex("service_type_id");
 
                     b.ToTable("ServicePackages");
                 });
@@ -785,11 +785,15 @@ namespace backend.Migrations
                 {
                     b.HasOne("backend.Models.ServicePackages", "packages_")
                         .WithMany()
-                        .HasForeignKey("packages_id");
+                        .HasForeignKey("packages_id")
+                        .OnDelete(DeleteBehavior.Cascade)
+                        .IsRequired();
 
                     b.HasOne("backend.Models.Racks", "rack_")
                         .WithMany()
-                        .HasForeignKey("rack_id");
+                        .HasForeignKey("rack_id")
+                        .OnDelete(DeleteBehavior.Cascade)
+                        .IsRequired();
 
                     b.Navigation("packages_");
 
@@ -800,11 +804,15 @@ namespace backend.Migrations
                 {
                     b.HasOne("backend.Models.Rooms", "room_")
                         .WithMany()
-                        .HasForeignKey("room_id");
+                        .HasForeignKey("room_id")
+                        .OnDelete(DeleteBehavior.Cascade)
+                        .IsRequired();
 
                     b.HasOne("backend.Models.Users", "user_")
                         .WithMany()
-                        .HasForeignKey("user_id");
+                        .HasForeignKey("user_id")
+                        .OnDelete(DeleteBehavior.Cascade)
+                        .IsRequired();
 
                     b.Navigation("room_");
 
@@ -828,17 +836,17 @@ namespace backend.Migrations
 
             modelBuilder.Entity("backend.Models.ResourceUsage", b =>
                 {
-                    b.HasOne("backend.Models.Racks", "Racks")
+                    b.HasOne("backend.Models.Racks", "rack_")
                         .WithMany()
-                        .HasForeignKey("Racksid");
+                        .HasForeignKey("rack_id");
 
-                    b.HasOne("backend.Models.ServiceTypes", "ServiceTypes")
+                    b.HasOne("backend.Models.ServiceTypes", "service_type_")
                         .WithMany()
-                        .HasForeignKey("ServiceTypesid");
+                        .HasForeignKey("service_type_id");
 
-                    b.Navigation("Racks");
+                    b.Navigation("rack_");
 
-                    b.Navigation("ServiceTypes");
+                    b.Navigation("service_type_");
                 });
 
             modelBuilder.Entity("backend.Models.SelfServiceEvents", b =>
@@ -922,11 +930,13 @@ namespace backend.Migrations
 
             modelBuilder.Entity("backend.Models.ServicePackages", b =>
                 {
-                    b.HasOne("backend.Models.ServiceTypes", "ServiceTypes")
+                    b.HasOne("backend.Models.ServiceTypes", "service_type_")
                         .WithMany()
-                        .HasForeignKey("ServiceTypesid");
+                        .HasForeignKey("service_type_id")
+                        .OnDelete(DeleteBehavior.Cascade)
+                        .IsRequired();
 
-                    b.Navigation("ServiceTypes");
+                    b.Navigation("service_type_");
                 });
 
             modelBuilder.Entity("backend.Models.Equipments", b =>

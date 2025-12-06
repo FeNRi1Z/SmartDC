@@ -1,0 +1,261 @@
+import { defineStore } from 'pinia';
+import api from '../api/axios';
+import apiSelfService from '../api/axiosSelfService';
+
+export const useSelfServiceStore = defineStore('selfServiceStore', {
+  state: () => ({
+    events: [],
+    loadingEvents: false,
+    errorEvents: null,
+    eventFilter: {
+      active: false,
+      searchKeyword: '',
+      serviceType: [],
+      room: [],
+      floor: [],
+      dateTimeRange: null,
+      status: [],
+    },
+
+    rooms: [],
+    serviceTypeOptions: [
+      {
+        type_name: 'Bandwidth (Mbps)',
+        value: 'a8924b9c-bb12-4574-be67-ed12be6f30e3',
+      },
+      {
+        type_name: 'Bandwidth (Gbps)',
+        value: '6df02677-1f2d-429e-864d-50cd4a91ca51',
+      },
+      {
+        type_name: 'Colocation (KVA)',
+        value: 'd70ac9fb-4fdf-4329-aa5b-1006040ebd71',
+      },
+    ],
+    eventStatusOptions: [
+      'Pending',
+      'Canceled',
+      'NotApproved',
+      'InProgress',
+      'Success',
+      'Unsuccess',
+    ],
+  }),
+  getters: {
+    filteredEventData(state) {
+      const list = Array.isArray(state.events) ? [...state.events] : [];
+      const f = state.eventFilter;
+
+      if (list.length === 0) return [];
+
+      // Search text
+      if (f.searchKeyword?.trim()) {
+        const kw = f.searchKeyword.toLowerCase();
+        list.splice(
+          0,
+          list.length,
+          ...list.filter((row) =>
+            Object.values(row).some((v) =>
+              String(v).toLowerCase().includes(kw),
+            ),
+          ),
+        );
+      }
+
+      if (f.serviceType?.length > 0) {
+        list.splice(
+          0,
+          list.length,
+          ...list.filter((r) => f.serviceType.includes(r.serviceType)),
+        );
+      }
+
+      if (f.room?.length > 0) {
+        list.splice(
+          0,
+          list.length,
+          ...list.filter((r) => f.room.includes(r.room)),
+        );
+      }
+
+      if (f.floor?.length > 0) {
+        list.splice(
+          0,
+          list.length,
+          ...list.filter((r) => f.floor.includes(r.floor)),
+        );
+      }
+
+      if (f.dateTimeRange?.length === 2) {
+        const [start, end] = f.dateTimeRange.map((d) => new Date(d).getTime());
+        list.splice(
+          0,
+          list.length,
+          ...list.filter((r) => {
+            const t = new Date(r.timestamp).getTime();
+            return t >= start && t <= end;
+          }),
+        );
+      }
+
+      if (f.status?.length > 0) {
+        list.splice(
+          0,
+          list.length,
+          ...list.filter((r) => f.status.includes(r.status)),
+        );
+      }
+
+      return list;
+    },
+    roomOptions(state) {
+      if (!Array.isArray(state.rooms) || state.rooms.length === 0) return [];
+      return state.rooms.map((item) => ({
+        id: item.id,
+        room_name: item.name,
+        floor: item.more_data,
+      }));
+    },
+    floorOptions(state) {
+      if (!Array.isArray(state.rooms) || state.rooms.length === 0) return [];
+      const floors = state.rooms.map((r) => r.more_data).filter((f) => !!f);
+      return [...new Set(floors)];
+    },
+  },
+  actions: {
+    async fetchRooms(force = false) {
+      if (this.rooms.length > 0 && !force) return;
+      try {
+        const res = await api.get('/api/rooms');
+        this.rooms = res.data.data || [];
+      } catch (err) {
+        console.error('Failed to fetch rooms:', err);
+      }
+    },
+    getServiceType(pkg) {
+      if (!pkg || !pkg.service_type_) return null;
+
+      const rawName = pkg.service_type_.type_name;
+      const unit = pkg.service_type_.unit; // Mbps, Gbps, KVA
+
+      const combined = `${rawName} (${unit})`;
+
+      const found = this.serviceTypeOptions.find(
+        (opt) => opt.type_name === combined,
+      );
+
+      return found ? found.type_name : combined; // fallback
+    },
+    async fetchEvents() {
+      this.loadingEvents = true;
+      this.errorEvents = null;
+
+      try {
+        const res = await apiSelfService.get('/api/Event/GetAllEvents');
+        const raw = res.data?.data ?? [];
+
+        this.events = raw.map((ev) => {
+          const from = ev.from_package_;
+          const to = ev.to_package_;
+
+          // 🔥 เลือก package ตัวที่มี service_type ก่อน
+          const pkg = from?.service_type_ ? from : to;
+
+          return {
+            id: ev.id,
+
+            rack_name: ev.rack_?.rack_name ?? 'N/A',
+            room_name: ev.rack_?.room_?.room_name ?? 'N/A',
+            floor: ev.rack_?.room_?.floor ?? 'N/A',
+
+            name: ev.rack_?.user_
+              ? `${ev.rack_.user_.first_name} ${ev.rack_.user_.last_name}`
+              : 'N/A',
+
+            // ✨ map service type + unit ให้ตรงกับ filter options
+            service_type: this.getServiceType(pkg) ?? 'N/A',
+
+            from_package: from?.package_name ?? 'N/A',
+            to_package: to?.package_name ?? 'N/A',
+
+            timestamp: ev.timestamp,
+            status: ev.status,
+          };
+        });
+      } catch (error) {
+        console.error('Failed to fetch events:', error);
+        this.events = [];
+        this.errorEvents =
+          error.response?.data?.message || error.message || 'Unknown error';
+      } finally {
+        this.loadingEvents = false;
+      }
+    },
+    async preloadSelfServiceEventData() {
+      await Promise.all([this.fetchEvents(), this.fetchRooms()]);
+    },
+    applyFilters(payload, type) {
+      if (type === 'event') {
+        this.eventFilter = {
+          active: false,
+          searchKeyword: payload.searchKeywordTemp?.trim() || '',
+          serviceType: payload.serviceTypeTemp || [],
+          room: payload.roomTemp || [],
+          floor: payload.floorTemp || [],
+          dateTimeRange: payload.dateTimeRangeTemp || null,
+          status: payload.status || [],
+        };
+        this.eventFilter.active =
+          !!this.eventFilter.searchKeyword ||
+          this.eventFilter.serviceType.length > 0 ||
+          this.eventFilter.room.length > 0 ||
+          this.eventFilter.floor.length > 0 ||
+          !!this.eventFilter.dateTimeRange ||
+          this.eventFilter.status.length > 0;
+      }
+    },
+    resetFilters(type) {
+      if (type === 'event') {
+        this.eventFilter = {
+          active: false,
+          searchKeyword: '',
+          serviceType: [],
+          room: [],
+          floor: [],
+          dateTimeRange: null,
+          status: [],
+        };
+      }
+    },
+    getServiceTypeTagColor(typeName) {
+      switch (typeName) {
+        case 'Bandwidth (Mbps)':
+          return '#104aa0'; // blue
+        case 'Bandwidth (Gbps)':
+          return '#0db951'; // green
+        case 'Colocation (KVA)':
+          return '#bb4407'; // orange
+        default:
+          return '#7F7F7F'; // gray fallback
+      }
+    },
+    getStatusTagColor(status) {
+      switch (status) {
+        case 'Pending':
+          return '#ffc425'; // yellow
+        case 'Canceled':
+          return '#a200ff'; // dark red
+        case 'NotApproved':
+          return '#f47835'; // red
+        case 'InProgress':
+          return '#00aedb'; // blue
+        case 'Success':
+          return '#8ec127'; // green
+        case 'Unsuccess':
+          return '#d41243'; // red-orange
+        default:
+          return '#7F7F7F'; // gray fallback
+      }
+    },
+  },
+});

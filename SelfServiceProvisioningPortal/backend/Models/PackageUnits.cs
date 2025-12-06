@@ -4,7 +4,6 @@ namespace backend.Models
     {
         Mbps,
         Gbps,
-
         KVA
     }
 }

@@ -1,24 +1,354 @@
 <template>
-  <div>
-    "Pellentesque quis ultrices lectus. Nullam nibh sem, volutpat et placerat
-    id, semper vel sem. Aenean eget nulla ac nunc varius rutrum sit amet sed
-    turpis. Nulla viverra libero sem, in convallis lacus pellentesque ut.
-    Vivamus dictum elementum nisi, in luctus ipsum feugiat id. Pellentesque
-    hendrerit ipsum id diam viverra, sed imperdiet augue molestie. Duis vitae
-    malesuada nunc, ut sagittis turpis. Curabitur lobortis ex vitae risus tempus
-    rhoncus. Vestibulum auctor, massa sit amet tristique maximus, purus tortor
-    auctor velit, a lobortis massa nibh et mi. Integer vehicula vulputate ipsum
-    et ultricies. Mauris a gravida est. Sed sagittis fringilla pharetra. Ut nec
-    diam vestibulum, dictum ligula quis, varius sapien. Maecenas euismod
-    hendrerit elit id maximus. Vestibulum cursus est in velit varius, et
-    porttitor erat dapibus."
+  <div class="register-container">
+    <!-- Left Panel - Blue Gradient with Icon -->
+    <div v-if="!isMobile" class="left-panel">
+      <div class="icon-container">
+        <img
+          src="../../assets/images/logo/SmartDC_logo.png"
+          class="logo"
+          alt="SmartDC_Logo"
+        />
+      </div>
+    </div>
+
+    <!-- Right Panel - Form -->
+    <div class="right-panel" :class="{ mobile: isMobile }">
+      <h1 class="form-title">Register</h1>
+      <p class="form-subtitle">Use the form below to register new user.</p>
+
+      <el-form
+        ref="registerFormRef"
+        :model="registerForm"
+        :rules="rules"
+        label-position="top"
+      >
+        <!-- Name and Surname Row -->
+        <div class="form-row">
+          <el-form-item label="Name" prop="first_name" class="form-item-half">
+            <el-input
+              v-model="registerForm.first_name"
+              placeholder="e.g. John"
+            />
+          </el-form-item>
+
+          <el-form-item label="Surname" prop="last_name" class="form-item-half">
+            <el-input v-model="registerForm.last_name" placeholder="e.g. Doe" />
+          </el-form-item>
+        </div>
+
+        <div class="form-row">
+          <!-- Username -->
+          <el-form-item label="Username" prop="username" class="form-item-half">
+            <el-input v-model="registerForm.username" />
+          </el-form-item>
+
+          <!-- Email Address -->
+          <el-form-item
+            label="Email Address"
+            prop="email"
+            class="form-item-half"
+          >
+            <el-input
+              v-model="registerForm.email"
+              placeholder="e.g. johndoe@example.com"
+            />
+          </el-form-item>
+        </div>
+
+        <div class="form-row">
+          <!-- Password -->
+          <el-form-item label="Password" prop="password" class="form-item-half">
+            <el-input
+              v-model="registerForm.password"
+              type="password"
+              show-password
+            />
+          </el-form-item>
+
+          <!-- Confirm Password -->
+          <el-form-item
+            label="Confirm Password"
+            prop="confirmPassword"
+            class="form-item-half"
+          >
+            <el-input
+              v-model="registerForm.confirmPassword"
+              type="password"
+              show-password
+            />
+          </el-form-item>
+        </div>
+
+        <!-- Address -->
+        <el-form-item label="Address" prop="address" class="form-item-half">
+          <el-input
+            v-model="registerForm.address"
+            :autosize="{ minRows: 4, maxRows: 8 }"
+            type="textarea"
+          />
+        </el-form-item>
+
+        <div class="form-row">
+          <!-- Post Code -->
+          <el-form-item
+            label="Post Code"
+            prop="post_code"
+            class="form-item-half"
+          >
+            <el-input v-model="registerForm.post_code" />
+          </el-form-item>
+          <!-- Phone -->
+          <el-form-item label="Phone" prop="phone" class="form-item-half">
+            <el-input v-model="registerForm.phone" />
+          </el-form-item>
+        </div>
+      </el-form>
+
+      <!-- Submit Button -->
+      <div class="submit-item">
+        <el-button
+          color="var(--primary-color)"
+          class="submit-button"
+          :class="{ mobile: isMobile }"
+          @click="onSubmit"
+        >
+          Submit
+        </el-button>
+      </div>
+    </div>
   </div>
 </template>
 
 <script>
+import api from '../../api/axios';
+
+import { mapState } from 'pinia';
+import { useUiStore } from '../../store/ui';
+
+import { ElForm, ElFormItem, ElInput, ElButton, ElMessage } from 'element-plus';
+
 export default {
   name: 'UserRegisterPage',
+  components: {
+    ElForm,
+    ElFormItem,
+    ElInput,
+    ElButton,
+  },
+  data() {
+    return {
+      registerForm: {
+        first_name: '',
+        last_name: '',
+        username: '',
+        email: '',
+        password: '',
+        confirmPassword: '',
+        address: '',
+        post_code: '',
+        phone: '',
+      },
+      rules: {
+        first_name: [
+          { required: true, message: 'Please enter name', trigger: 'blur' },
+        ],
+
+        last_name: [
+          { required: true, message: 'Please enter surname', trigger: 'blur' },
+        ],
+
+        username: [
+          { required: true, message: 'Username is required', trigger: 'blur' },
+          { min: 3, message: 'At least 3 characters', trigger: 'blur' },
+        ],
+
+        email: [
+          { required: true, message: 'Email is required', trigger: 'blur' },
+          { type: 'email', message: 'Invalid email', trigger: 'blur' },
+        ],
+
+        password: [
+          { required: true, message: 'Password is required', trigger: 'blur' },
+          { min: 6, message: 'At least 6 characters', trigger: 'blur' },
+        ],
+
+        confirmPassword: [
+          {
+            required: true,
+            message: 'Please confirm password',
+            trigger: 'blur',
+          },
+          {
+            validator: (rule, value, callback) => {
+              if (value !== this.registerForm.password) {
+                callback(new Error("Passwords don't match"));
+              } else {
+                callback();
+              }
+            },
+            trigger: 'blur',
+          },
+        ],
+
+        /* ---------------- NEW FIELDS ---------------- */
+
+        address: [
+          { required: true, message: 'Please enter address', trigger: 'blur' },
+          { min: 5, message: 'Address is too short', trigger: 'blur' },
+        ],
+
+        post_code: [
+          { required: true, message: 'Post code is required', trigger: 'blur' },
+        ],
+
+        phone: [
+          {
+            required: true,
+            message: 'Phone number is required',
+            trigger: 'blur',
+          },
+          {
+            pattern: /^[0-9]{9,10}$/,
+            message: 'Invalid phone number',
+            trigger: 'blur',
+          },
+        ],
+      },
+    };
+  },
+  computed: {
+    ...mapState(useUiStore, ['isMobile']),
+  },
+  methods: {
+    onSubmit() {
+      this.$refs.registerFormRef.validate(async (valid) => {
+        if (!valid) return;
+
+        try {
+          await api.post('/Auth/client/register', this.registerForm);
+
+          ElMessage({
+            message: 'User registered successfully!',
+            type: 'success',
+            duration: 2000,
+          });
+
+          this.$refs.registerFormRef.resetFields();
+        } catch (err) {
+          const msg =
+            err.response?.data?.message ||
+            err.response?.data ||
+            'Failed to register user';
+
+          ElMessage({
+            message: msg,
+            type: 'error',
+            duration: 3000,
+          });
+        }
+      });
+    },
+  },
 };
 </script>
 
-<style></style>
+<style scoped>
+.register-container {
+  display: flex;
+  width: 100%;
+  border-radius: 5px;
+  overflow: hidden;
+  margin-top: 30px;
+}
+
+/* Left Panel - Blue Gradient */
+.left-panel {
+  width: 25%;
+  background: linear-gradient(180deg, #89addd 0%, #608ec9 50%, #365885 95%);
+  display: flex;
+  align-items: flex-end;
+  justify-content: flex-start;
+  padding-bottom: 0;
+  padding-left: 0;
+  position: relative;
+  overflow: hidden;
+}
+
+/* ===== DEFAULT (Desktop) ===== */
+.icon-container {
+  aspect-ratio: 1/1;
+  width: clamp(180px, 20vw, 300px);
+  height: clamp(180px, 20vw, 300px);
+
+  background: var(--septenary-color);
+  border-radius: 100%;
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  box-shadow: 0 8px 24px rgba(0, 0, 0, 0.15);
+  position: absolute;
+  bottom: -48px;
+  left: -48px;
+}
+
+.logo {
+  width: clamp(100px, 10vw, 200px);
+  height: clamp(100px, 10vw, 200px);
+}
+
+/* Right Panel - Form */
+.right-panel {
+  width: 75%;
+  background: var(--senary-color);
+  padding: 80px 80px 180px 80px;
+}
+
+.right-panel.mobile {
+  width: 100%;
+  padding: 20px;
+}
+
+.form-title {
+  font-size: 42px;
+  font-weight: 700;
+  color: var(--primary-color);
+  margin: 0 0 8px 0;
+  line-height: 1.2;
+}
+
+.form-subtitle {
+  font-size: 15px;
+  color: var(--primary-color);
+  margin: 0 0 40px 0;
+  font-weight: 400;
+}
+
+/* Form Row for Name and Surname */
+.form-row {
+  display: flex;
+  gap: 20px;
+  margin-bottom: 0;
+}
+
+.form-item-half {
+  flex: 1;
+  margin-bottom: 24px;
+}
+
+.submit-item {
+  margin-top: 30px;
+  margin-bottom: 0;
+  display: flex;
+  justify-content: flex-end;
+}
+
+.submit-button {
+  min-width: 240px;
+  padding: 20px 40px;
+  font-size: 16px;
+  font-weight: 600;
+}
+.submit-button.mobile {
+  width: 100%;
+}
+</style>

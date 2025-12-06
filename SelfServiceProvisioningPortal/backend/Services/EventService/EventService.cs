@@ -84,6 +84,8 @@ namespace backend.Services.EventService
             var dbEvents = await _context.SelfServiceEvents
                 .Include(se => se.rack_)
                     .ThenInclude(r => r.user_)
+                .Include(se => se.rack_)
+                    .ThenInclude(r => r.room_)
                 .Include(se => se.from_package_)
                     .ThenInclude(p => p.service_type_)
                 .Include(se => se.to_package_)

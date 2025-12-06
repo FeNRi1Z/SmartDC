@@ -5,17 +5,20 @@ global using backend.Dtos.Auth;
 global using backend.Dtos.Sensor;
 global using backend.Dtos.LLM;
 global using backend.Dtos.Report;
+global using backend.Dtos.Dashboard;
 global using backend.Models;
 global using backend.Repositories.User;
 global using backend.Repositories.Sensor;
 global using backend.Repositories.Room;
 global using backend.Repositories.Report;
+global using backend.Repositories.Dashboard;
 global using backend.Services.Auth;
 global using backend.Services.Sensor;
 global using backend.Services.Room;
 global using backend.Services.LLM;
 global using backend.Services.Notification;
 global using backend.Services.Report;
+global using backend.Services.Dashboard;
 global using backend.Hubs;
 
 global using Microsoft.EntityFrameworkCore;
@@ -82,6 +85,9 @@ builder.Services.AddScoped<IReportService, ReportService>();
 builder.Services.AddScoped<IReportRenderService, ReportRenderService>();
 builder.Services.AddSingleton<ReportHtmlRenderer>();
 builder.Services.AddSingleton<PdfService>();
+
+builder.Services.AddScoped<IDashboardRepository, DashboardRepository>();
+builder.Services.AddScoped<IDashboardService, DashboardService>();
 
 builder.Services.AddAuthentication(JwtBearerDefaults.AuthenticationScheme).AddJwtBearer(options =>
 {

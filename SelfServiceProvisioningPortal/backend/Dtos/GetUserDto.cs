@@ -9,6 +9,7 @@ namespace backend.Dtos
     {
         public Guid id { get; set; } = Guid.NewGuid();
         public string email { get; set; } = string.Empty;
+        public string username { get; set; } = string.Empty;
 
         public string first_name { get; set; } = string.Empty;
 

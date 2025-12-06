@@ -8,27 +8,25 @@ volumes:
   postgres_data:
   nuget_cache:
 
-
-  
 networks:
-  selfserviceprovisioningportal-net:
-    driver: bridge
+  smartdc-network:
+    external: true
 
 services:
-  db:
-    image: postgres
-    container_name: selfserviceprovisioningportal-database-dev
-    restart: unless-stopped
-    environment:
-      POSTGRES_USER: user
-      POSTGRES_PASSWORD: password
-      POSTGRES_DB: smartDC_db
-    ports:
-      - "5432:5432"
-    volumes:
-      - postgres_data:/var/lib/postgresql/data
-    networks:
-      - selfserviceprovisioningportal-net
+  # db:
+  #   image: postgres
+  #   container_name: selfserviceprovisioningportal-database-dev
+  #   restart: unless-stopped
+  #   environment:
+  #     POSTGRES_USER: user
+  #     POSTGRES_PASSWORD: password
+  #     POSTGRES_DB: smartDC_db
+  #   ports:
+  #     - "5432:5432"
+  #   volumes:
+  #     - postgres_data:/var/lib/postgresql/data
+  #   networks:
+  #     - selfserviceprovisioningportal-net
 
   backend:
     build:
@@ -44,7 +42,7 @@ services:
       - ./backend:/app
       - nuget_cache:/root/.nuget/packages
     networks:
-      - selfserviceprovisioningportal-net
+      - smartdc-network
 
   frontend:
     build:
@@ -55,12 +53,12 @@ services:
       - "5174:5173"
     environment:
       - NODE_ENV=development
-      - VITE_API_BASE_URL=http://backend:5181
+      - VITE_API_BASE_URL=http://selfserviceprovisioningportal-backend-dev:5181
     volumes:
-    - ./frontend:/app
-    - /app/node_modules
-    - /app/.pnpm-store   # <-- เพิ่มบรรทัดนี้ เพื่อรักษา store ของ pnpm
+      - ./frontend:/app
+      - /app/node_modules
+      - /app/.pnpm-store # <-- เพิ่มบรรทัดนี้ เพื่อรักษา store ของ pnpm
     tty: true # enables terminal support
     stdin_open: true # keeps stdin open for input
     networks:
-      - selfserviceprovisioningportal-net
+      - smartdc-network

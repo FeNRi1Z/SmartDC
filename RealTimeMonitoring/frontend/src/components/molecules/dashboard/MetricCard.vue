@@ -7,9 +7,7 @@
         {{ data.icon }}
       </span>
     </div>
-    <div class="metric-change" :class="getChangeClass(data.change)">
-      {{ data.change }}
-    </div>
+    <div class="metric-change" :class="getChangeClass(data.change)"></div>
   </div>
 </template>
 

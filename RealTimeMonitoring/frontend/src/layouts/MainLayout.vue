@@ -33,6 +33,7 @@ import BottomNav from '../components/organisms/BottomNav.vue';
 import { ElBreadcrumb, ElBreadcrumbItem } from 'element-plus';
 
 import { useUiStore } from '../store/ui';
+import { useReportStore } from '../store/report';
 import { mapState, mapActions } from 'pinia';
 
 export default {
@@ -51,6 +52,7 @@ export default {
   },
   computed: {
     ...mapState(useUiStore, ['isCollapsed', 'isMobile']),
+    ...mapState(useReportStore, ['template']),
     breadcrumbItems() {
       const parts = this.$route.path.split('/').filter(Boolean);
       const breadcrumbs = [];
@@ -58,9 +60,17 @@ export default {
 
       for (let i = 0; i < parts.length; i++) {
         path += '/' + parts[i];
+
         let label = parts[i].replace(/-/g, ' ');
         label = label.charAt(0).toUpperCase() + label.slice(1);
 
+        // --- 1) พิเศษสำหรับหน้า report ---
+        // /report/<id>
+        if (parts[0] === 'report' && i === 1 && this.template) {
+          label = this.template.report_name;
+        }
+
+        // --- 2) กรณีพิเศษของ monitor (กฎเดิม) ---
         if (parts[i - 1] === 'monitor') {
           break;
         }
@@ -70,6 +80,7 @@ export default {
           to: i < parts.length - 1 ? path : null,
         });
       }
+
       return breadcrumbs;
     },
   },

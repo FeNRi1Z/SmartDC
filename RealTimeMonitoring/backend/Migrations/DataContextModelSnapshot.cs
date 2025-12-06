@@ -296,6 +296,9 @@ namespace backend.Migrations
                     b.Property<DateTime?>("deleted_at")
                         .HasColumnType("timestamp without time zone");
 
+                    b.Property<Dictionary<string, object>>("layout_json")
+                        .HasColumnType("jsonb");
+
                     b.Property<string>("report_name")
                         .IsRequired()
                         .HasColumnType("text");

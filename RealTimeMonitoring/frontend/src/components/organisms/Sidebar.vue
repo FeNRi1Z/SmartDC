@@ -28,6 +28,17 @@
     </div>
 
     <ul class="sidebar-menu">
+      <el-button
+        v-if="currentSidebarHeader.label == 'Report'"
+        class="header-btn"
+        color="var(--primary-color)"
+        @click="createNewTemplate"
+      >
+        <div class="header-btn-content">
+          <span class="material-symbols-rounded"> add_circle </span>
+          <span v-if="!isCollapsed">Create New Report</span>
+        </div>
+      </el-button>
       <slot>
         <SidebarItem
           v-for="(item, index) in currentSidebarMenus"
@@ -44,13 +55,16 @@
 
 <script>
 import SidebarItem from '../molecules/SidebarItem.vue';
-import { useUiStore } from '../../store/ui';
 import { mapState } from 'pinia';
 import { mapActions } from 'pinia';
+import { useUiStore } from '../../store/ui';
+import { useReportStore } from '../../store/report';
+
+import { ElButton } from 'element-plus';
 
 export default {
   name: 'Sidebar',
-  components: { SidebarItem },
+  components: { SidebarItem, ElButton },
   data() {
     return {
       currentRoute: this.$route.path,
@@ -72,13 +86,24 @@ export default {
       this.currentRoute = to.path;
     },
   },
+  async mounted() {
+    await this.loadReports();
+  },
   methods: {
-    ...mapActions(useUiStore, ['toggleSidebar']),
+    ...mapActions(useUiStore, ['toggleSidebar', 'loadReports']),
     isRouteActive(route) {
       return this.$route.path.startsWith(route);
     },
     goTo(route) {
       this.$router.push(route);
+    },
+    async createNewTemplate() {
+      const store = useReportStore();
+      await store.createTemplate();
+      await this.loadReports();
+    },
+    isActive(id) {
+      return this.$route.params.id === id;
     },
   },
 };
@@ -112,6 +137,33 @@ export default {
 
 .sidebar-header.collapsed {
   justify-content: center;
+}
+
+.header-btn {
+  border-radius: 5px !important;
+  padding: clamp(1rem, 1vw, 1.2rem) clamp(0.7rem, 1vw, 0.8rem) !important;
+  margin-bottom: 0.2rem;
+}
+
+.header-btn-content {
+  display: flex;
+  align-items: center;
+  gap: 0.5rem;
+}
+
+.header-btn .material-symbols-rounded {
+  font-variation-settings:
+    'FILL' 0,
+    'wght' 700,
+    'GRAD' 0,
+    'opsz' 24;
+  font-size: 1.5rem;
+  color: var(--septenary-color);
+}
+
+.header-btn span {
+  font-size: 1rem;
+  font-weight: 600;
 }
 
 .icon-btn {

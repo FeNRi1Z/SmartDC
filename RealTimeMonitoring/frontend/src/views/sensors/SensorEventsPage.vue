@@ -41,6 +41,7 @@
       <div class="modal-content-wrapper">
         <!-- Date Time Filter -->
         <el-date-picker
+          v-if="!isMobile"
           v-model="eventFilterTemp.dateTimeRangeTemp"
           type="datetimerange"
           range-separator="To"
@@ -51,6 +52,47 @@
           :shortcuts="dateTimeShortcuts"
           style="width: 100%; margin-bottom: 1rem"
         />
+
+        <div v-else class="mobile-picker-block">
+          <div style="width: 100%; display: flex; gap: 0.5rem">
+            <el-date-picker
+              v-model="mobileDateTime.startDate"
+              type="date"
+              placeholder="Start Date"
+              value-format="YYYY-MM-DD"
+              size="small"
+              style="width: 50%"
+            />
+            <el-time-picker
+              v-model="mobileDateTime.startTime"
+              arrow-control
+              placeholder="Start time"
+              value-format="HH:mm"
+              :default-value="new Date(2025, 9, 10, 0, 0)"
+              size="small"
+              style="width: 50%"
+            />
+          </div>
+          <div style="width: 100%; display: flex; gap: 0.5rem">
+            <el-date-picker
+              v-model="mobileDateTime.endDate"
+              type="date"
+              placeholder="End Date"
+              value-format="YYYY-MM-DD"
+              size="small"
+              style="width: 50%"
+            />
+            <el-time-picker
+              v-model="mobileDateTime.endTime"
+              arrow-control
+              placeholder="End time"
+              value-format="HH:mm"
+              :default-value="new Date(2025, 9, 10, 0, 0)"
+              size="small"
+              style="width: 50%"
+            />
+          </div>
+        </div>
         <!-- Search -->
         <el-input
           v-model="eventFilterTemp.searchKeywordTemp"
@@ -486,12 +528,18 @@ import { GridLayout } from 'grid-layout-plus';
 import BaseModal from '../../components/molecules/BaseModal.vue';
 import BasePagination from '../../components/molecules/BasePagination.vue';
 
-import { ElTable, ElTableColumn, ElTag, ElButton } from 'element-plus';
+import {
+  ElTable,
+  ElTableColumn,
+  ElTag,
+  ElButton,
+  ElSelect,
+  ElOption,
+  ElInput,
+  ElDatePicker,
+  ElTimePicker,
+} from 'element-plus';
 import { mapActions } from 'pinia';
-import { ElSelect } from 'element-plus';
-import { ElOption } from 'element-plus';
-import { ElInput } from 'element-plus';
-import { ElDatePicker } from 'element-plus';
 import { mapWritableState } from 'pinia';
 
 export default {
@@ -505,6 +553,7 @@ export default {
     ElOption,
     ElInput,
     ElDatePicker,
+    ElTimePicker,
     BaseModal,
     BasePagination,
     GridLayout,
@@ -570,6 +619,12 @@ export default {
           },
         },
       ],
+      mobileDateTime: {
+        startDate: null,
+        startTime: null,
+        endDate: null,
+        endTime: null,
+      },
       currentRowId: null,
       showAnomalyModal: false,
       selectedEvent: null,
@@ -619,6 +674,53 @@ export default {
           y += h;
           return item;
         });
+      },
+    },
+    'eventFilterTemp.dateTimeRangeTemp'(newVal) {
+      if (newVal && newVal.length === 2) {
+        const [start, end] = newVal;
+        const [sDate, sTime] = start.split(' ');
+        const [eDate, eTime] = end.split(' ');
+
+        if (this.mobileDateTime.startDate !== sDate)
+          this.mobileDateTime.startDate = sDate;
+        if (this.mobileDateTime.startTime !== sTime)
+          this.mobileDateTime.startTime = sTime;
+        if (this.mobileDateTime.endDate !== eDate)
+          this.mobileDateTime.endDate = eDate;
+        if (this.mobileDateTime.endTime !== eTime)
+          this.mobileDateTime.endTime = eTime;
+      } else {
+        if (this.mobileDateTime.startDate) this.mobileDateTime.startDate = null;
+        if (this.mobileDateTime.startTime) this.mobileDateTime.startTime = null;
+        if (this.mobileDateTime.endDate) this.mobileDateTime.endDate = null;
+        if (this.mobileDateTime.endTime) this.mobileDateTime.endTime = null;
+      }
+    },
+    mobileDateTime: {
+      deep: true,
+      handler(newVal) {
+        const { startDate, startTime, endDate, endTime } = newVal;
+
+        if (startDate && startTime && endDate && endTime) {
+          const newRange = [
+            `${startDate} ${startTime}`,
+            `${endDate} ${endTime}`,
+          ];
+          const current = this.eventFilterTemp.dateTimeRangeTemp;
+
+          if (
+            !current ||
+            current[0] !== newRange[0] ||
+            current[1] !== newRange[1]
+          ) {
+            this.eventFilterTemp.dateTimeRangeTemp = newRange;
+          }
+        } else {
+          if (this.eventFilterTemp.dateTimeRangeTemp !== null) {
+            this.eventFilterTemp.dateTimeRangeTemp = null;
+          }
+        }
       },
     },
   },
@@ -1047,6 +1149,14 @@ export default {
   display: flex;
   flex-direction: column;
   margin: 0.5rem;
+}
+
+.mobile-picker-block {
+  display: flex;
+  flex-wrap: wrap;
+  justify-content: first baseline;
+  gap: 0.5rem;
+  margin-bottom: 1rem;
 }
 
 :deep(.el-table__body tr:hover > td) {

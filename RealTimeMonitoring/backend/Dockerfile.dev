@@ -2,6 +2,30 @@
 # Backend Development Dockerfile
 # ==============================
 
+# FROM mcr.microsoft.com/dotnet/sdk:8.0 AS dev
+
+# WORKDIR /app
+# EXPOSE 5181
+
+# ENV ASPNETCORE_ENVIRONMENT=Development
+# ENV ASPNETCORE_URLS=http://+:5181
+# ENV DOTNET_USE_POLLING_FILE_WATCHER=true
+# ENV DOTNET_WATCH_RESTART_ON_RUDE_EDIT=true
+
+# RUN apt-get update && \
+#     apt-get install -y unzip curl git && \
+#     curl -sSL https://aka.ms/getvsdbgsh | bash /dev/stdin -v latest -l /vsdbg
+
+# COPY *.csproj ./
+# RUN dotnet nuget locals all --clear && dotnet restore
+
+# COPY . .
+
+# RUN ln -sf /usr/share/zoneinfo/Asia/Bangkok /etc/localtime
+
+# CMD ["bash", "-c", "DOTNET_USE_POLLING_FILE_WATCHER=true DOTNET_WATCH_RESTART_ON_RUDE_EDIT=true dotnet watch --project ./backend.csproj run --urls=http://0.0.0.0:5181"]
+
+
 FROM mcr.microsoft.com/dotnet/sdk:8.0 AS dev
 
 WORKDIR /app
@@ -12,15 +36,58 @@ ENV ASPNETCORE_URLS=http://+:5181
 ENV DOTNET_USE_POLLING_FILE_WATCHER=true
 ENV DOTNET_WATCH_RESTART_ON_RUDE_EDIT=true
 
+# ------------------------------------------------------
+# (1) OS tools + debugger
+# ------------------------------------------------------
 RUN apt-get update && \
     apt-get install -y unzip curl git && \
     curl -sSL https://aka.ms/getvsdbgsh | bash /dev/stdin -v latest -l /vsdbg
 
-COPY *.csproj ./
-RUN dotnet nuget locals all --clear && dotnet restore
+# ------------------------------------------------------
+# (2) Playwright dependencies
+# ------------------------------------------------------
+RUN apt-get update && apt-get install -y \
+    libnss3 libatk1.0-0 libatk-bridge2.0-0 libcups2 \
+    libxkbcommon0 libxcomposite1 libxdamage1 libxrandr2 \
+    libasound2 libpangocairo-1.0-0 libpango-1.0-0 \
+    libx11-6 libx11-xcb1 libxcb1 libxext6 libxi6 \
+    libxtst6 libglib2.0-0 libgbm1 libgtk-3-0 xvfb \
+    && rm -rf /var/lib/apt/lists/*
 
+# ------------------------------------------------------
+# (3) Install Playwright CLI
+# ------------------------------------------------------
+RUN dotnet tool install --global Microsoft.Playwright.CLI
+ENV PATH="$PATH:/root/.dotnet/tools"
+
+# ------------------------------------------------------
+# (4) Copy csproj & restore (cached layer)
+# ------------------------------------------------------
+COPY *.csproj ./
+RUN dotnet restore
+
+# ------------------------------------------------------
+# (5) Copy all project files (needed before build)
+# ------------------------------------------------------
 COPY . .
 
+# ------------------------------------------------------
+# (6) Build project (required BEFORE installing browsers)
+#     🔥 สำคัญ! ต้องมี build ก่อน CLI ถึงจะรู้จัก Playwright assembly
+# ------------------------------------------------------
+RUN dotnet build -c Debug
+
+# ------------------------------------------------------
+# (7) Install Chromium browser (cached forever unless Playwright version changes)
+# ------------------------------------------------------
+RUN playwright install chromium --with-deps
+
+# ------------------------------------------------------
+# (8) Timezone
+# ------------------------------------------------------
 RUN ln -sf /usr/share/zoneinfo/Asia/Bangkok /etc/localtime
 
-CMD ["bash", "-c", "DOTNET_USE_POLLING_FILE_WATCHER=true DOTNET_WATCH_RESTART_ON_RUDE_EDIT=true dotnet watch --project ./backend.csproj run --urls=http://0.0.0.0:5181"]
+# ------------------------------------------------------
+# (9) Dev runtime with hot reload
+# ------------------------------------------------------
+CMD ["bash", "-c", "DOTNET_USE_POLLING_FILE_WATCHER=true dotnet watch --project ./backend.csproj run --urls=http://0.0.0.0:5181"]

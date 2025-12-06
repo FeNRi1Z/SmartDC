@@ -16,7 +16,7 @@
     >
       {{ icon }}
     </span>
-    <span v-if="!isCollapsed">{{ label }}</span>
+    <span v-if="!isCollapsed" class="sidebar-item-label">{{ label }}</span>
   </li>
 </template>
 
@@ -78,5 +78,9 @@ export default {
     color 0.2s ease,
     background-color 0.2s ease,
     border-color 0.2s ease;
+}
+
+.sidebar-item-label {
+  font-size: clamp(0.85rem, 1.5vw, 1rem);
 }
 </style>

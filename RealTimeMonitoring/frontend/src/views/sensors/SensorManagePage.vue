@@ -650,7 +650,7 @@ export default {
   data() {
     return {
       currentPage: 1,
-      pageSize: 15,
+      pageSize: 17,
       showAddModal: false,
       showFilterModal: false,
       equipmentFilterTemp: {

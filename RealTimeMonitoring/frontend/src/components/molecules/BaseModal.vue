@@ -16,8 +16,8 @@
         <h2 class="header-title">{{ title }}</h2>
         <el-popconfirm
           v-if="isDeleteBtn"
-          title="Are you sure you want to delete this package?"
-          width="350"
+          title="Are you sure you want to delete this?"
+          width="300"
           confirm-button-text="Delete"
           cancel-button-text="Cancel"
           @confirm="emitConfirmDelete"

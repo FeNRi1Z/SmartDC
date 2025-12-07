@@ -1,7 +1,7 @@
 <template>
   <div class="content-wrapper">
     <div class="header">
-      <h2>Self Service Package Manager</h2>
+      <h2>Packages Management</h2>
     </div>
 
     <!-- Edit Package Modal -->
@@ -147,7 +147,7 @@
     </BaseModal>
 
     <div class="main-contain">
-      <div class="panel">
+      <div class="panel" :class="{ isSidebarCollapse: isCollapsed }">
         <div class="panel-p">
           <strong
             >Manage all service package for Self-Service Provisioning</strong
@@ -180,7 +180,7 @@
                 v-for="pkg in packages.current_draw_cap_package"
                 :key="pkg.id"
                 shadow="hover"
-                style="min-width: 250px; min-height: 120px; cursor: pointer"
+                body-class="package-card"
                 @click="openPackageModal(pkg)"
               >
                 <div class="package-card-content">
@@ -224,7 +224,7 @@
                 v-for="pkg in packages.bandwidth_package"
                 :key="pkg.id"
                 shadow="hover"
-                style="min-width: 250px; min-height: 120px; cursor: pointer"
+                body-class="package-card"
                 @click="openPackageModal(pkg)"
               >
                 <div class="package-card-content">
@@ -386,7 +386,7 @@ export default {
     };
   },
   computed: {
-    ...mapState(useUiStore, ['isMobile']),
+    ...mapState(useUiStore, ['isMobile', 'isCollapsed']),
     ...mapState(useSelfServiceStore, ['packages', 'serviceTypeOptions']),
     selectedUnit() {
       const selectedType = this.serviceTypeOptions.find(
@@ -539,24 +539,21 @@ export default {
 .panel {
   display: flex;
   flex-direction: column;
-  gap: 1rem;
+  gap: 0.5rem;
   width: 100%;
   background-color: var(--senary-color);
   border-radius: 5px;
-  padding: 1rem 1rem 7.8rem 1rem;
+  padding: 1rem;
 }
 
-@media (max-width: 768px) {
-  .panel {
-    padding-bottom: 1rem;
-  }
+.panel.isSidebarCollapse {
+  padding-bottom: 9.7rem;
 }
 
 .panel-p {
   color: var(--primary-color);
   font-size: clamp(0.8rem, 1.5vw, 1.4rem);
   font-weight: 400;
-  margin-bottom: 1rem;
 }
 
 .package-wrapper {
@@ -624,39 +621,169 @@ export default {
 .packages {
   display: flex;
   flex-wrap: wrap;
-  justify-content: safe;
-  padding: 1rem;
-  gap: 1rem;
+  justify-content: flex-start;
+  padding: clamp(0.5rem, 2vw, 1rem);
+  gap: clamp(0.5rem, 1.5vw, 1rem);
+}
+
+:deep(.package-card) {
+  /* Responsive width */
+  width: clamp(180px, 20vw, 250px);
+  min-width: 150px;
+  max-width: 250px;
+
+  /* Responsive height */
+  height: clamp(80px, 12vh, 150px);
+  min-height: 80px;
+  max-height: 150px;
+
+  cursor: pointer;
+  border-radius: 5px !important;
+  transition:
+    box-shadow 0.3s ease,
+    transform 0.2s ease;
+  padding: clamp(0.75rem, 2vw, 1.5rem) !important;
+}
+
+:deep(.package-card):hover {
+  transform: translateY(-2px);
 }
 
 .package-card-content {
   display: flex;
   flex-direction: column;
+  gap: clamp(0.2rem, 0.5vw, 0.4rem);
+  height: 100%;
+  justify-content: space-between;
 }
 
 .pkg-name {
-  font-size: 1rem;
+  font-size: clamp(0.7rem, 1.2vw, 0.9rem);
   font-weight: 700;
   color: var(--primary-color);
+  line-height: 1.2;
 }
 
 .pkg-detail {
   display: flex;
   align-items: center;
-  gap: 0.3rem;
+  gap: clamp(0.3rem, 0.8vw, 0.5rem);
   color: #333;
   font-weight: 900;
+  font-size: clamp(0.85rem, 1.5vw, 1.1rem);
 }
 
 .pkg-detail .icon {
-  font-size: 1.1rem;
+  font-size: clamp(1.2rem, 2vw, 1.5rem);
   font-weight: 900;
   color: var(--primary-color);
 }
 
 .pkg-price {
-  font-size: 1.1rem;
+  font-size: clamp(0.85rem, 1.5vw, 1.1rem);
   font-weight: 700;
   color: #2e7d32;
+}
+
+/* Mobile devices (portrait) */
+@media (min-width: 430px) and (max-width: 480px) {
+  .panel {
+    padding-bottom: 1rem;
+  }
+
+  .panel.isSidebarCollapse {
+    padding-bottom: 1rem;
+  }
+
+  :deep(.package-card) {
+    width: 150px;
+    height: 80px;
+    padding: 0.75rem !important;
+  }
+
+  .package-card-content {
+    gap: 0.2rem;
+  }
+
+  .pkg-name {
+    font-size: 0.7rem;
+  }
+
+  .pkg-detail {
+    font-size: 0.85rem;
+    gap: 0.3rem;
+  }
+
+  .pkg-detail .icon {
+    font-size: 1rem;
+  }
+
+  .pkg-price {
+    font-size: 0.85rem;
+  }
+}
+
+/* Tablets */
+@media (min-width: 481px) and (max-width: 768px) {
+  .panel {
+    padding-bottom: 1rem;
+  }
+
+  .panel.isSidebarCollapse {
+    padding-bottom: 1rem;
+  }
+
+  :deep(.package-card) {
+    width: 170px;
+    height: calc(80px + (110px - 80px) * ((100vw - 481px) / (768px - 481px)));
+  }
+}
+
+/* Small laptops */
+@media (min-width: 769px) and (max-width: 1262px) {
+  .panel {
+    padding-bottom: 1rem;
+  }
+
+  .panel.isSidebarCollapse {
+    padding-bottom: 1rem;
+  }
+
+  :deep(.package-card) {
+    width: calc(220px + (240px - 220px) * ((100vw - 769px) / (1024px - 769px)));
+    height: calc(
+      110px + (130px - 110px) * ((100vw - 769px) / (1024px - 769px))
+    );
+  }
+}
+
+/* Desktop */
+@media (min-width: 1263px) {
+  :deep(.package-card) {
+    width: 250px;
+    height: 120px;
+    padding: 1rem !important;
+  }
+
+  .package-card-content {
+    gap: 0.4rem;
+  }
+
+  .pkg-name {
+    font-size: 0.9rem;
+  }
+
+  .pkg-detail {
+    font-size: 1.1rem;
+    gap: 0.5rem;
+  }
+
+  .pkg-detail .icon {
+    font-size: 1.5rem;
+  }
+
+  .pkg-price {
+    font-size: 1.1rem;
+  }
 }
 </style>

@@ -249,7 +249,7 @@ namespace backend.Migrations
                         .HasColumnType("timestamp without time zone")
                         .HasDefaultValueSql("CURRENT_TIMESTAMP");
 
-                    b.Property<Guid>("user_id")
+                    b.Property<Guid?>("user_id")
                         .HasColumnType("uuid");
 
                     b.HasKey("id");
@@ -749,9 +749,7 @@ namespace backend.Migrations
 
                     b.HasOne("backend.Models.Users", "user_")
                         .WithMany()
-                        .HasForeignKey("user_id")
-                        .OnDelete(DeleteBehavior.Cascade)
-                        .IsRequired();
+                        .HasForeignKey("user_id");
 
                     b.Navigation("room_");
 

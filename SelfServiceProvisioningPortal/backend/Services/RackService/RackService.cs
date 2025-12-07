@@ -50,7 +50,7 @@ namespace backend.Services.RackService
                                         .ThenInclude(p => p.service_type_)
                                     .Include(rp => rp.rack_)
                                         .ThenInclude(r => r.user_)
-                                    .Where(rp => rp.rack_id == g.id && 
+                                    .Where(rp => rp.rack_id == g.id &&
                                                  rp.packages_!.service_type_!.type_name == "Bandwidth")
                                     .Select(rp => _mapper.Map<GetRackPackageDto>(rp))
                                     .FirstOrDefault(),
@@ -59,7 +59,7 @@ namespace backend.Services.RackService
                                         .ThenInclude(p => p.service_type_)
                                     .Include(rp => rp.rack_)
                                         .ThenInclude(r => r.user_)
-                                    .Where(rp => rp.rack_id == g.id && 
+                                    .Where(rp => rp.rack_id == g.id &&
                                                  rp.packages_!.service_type_!.type_name == "Colocation")
                                     .Select(rp => _mapper.Map<GetRackPackageDto>(rp))
                                     .FirstOrDefault()
@@ -124,7 +124,7 @@ namespace backend.Services.RackService
                     .ThenInclude(r => r.user_)
                 .Include(rp => rp.packages_)
                     .ThenInclude(p => p.service_type_)
-                .Where(rp => rp.rack_.rack_name == rackName && rp.rack_.user_!.id == userId && rp.rack_.deleted_at == null && rp.packages_!.service_type_!.type_name == serviceType )
+                .Where(rp => rp.rack_.rack_name == rackName && rp.rack_.user_!.id == userId && rp.rack_.deleted_at == null && rp.packages_!.service_type_!.type_name == serviceType)
                 .OrderBy(rp => rp.packages_!.package_name)
                 .FirstOrDefaultAsync();
             res.Data = _mapper.Map<GetRackPackageDto>(dbPackages); ;
@@ -254,7 +254,7 @@ namespace backend.Services.RackService
                 res.Message = "No pending event found for this rack and service type.";
                 return res;
             }
-            else 
+            else
             {
                 dbEvent.status = EventStatus.Canceled;
                 dbEvent.timestamp = DateTime.Now;
@@ -263,7 +263,7 @@ namespace backend.Services.RackService
                                         .FirstOrDefaultAsync(rp => rp.rack_id == dbEvent.rack_.id && rp.packages_id == dbEvent.to_package_.id);
                 if (dbRackPackage != null)
                 {
-                   
+
                     if (dbEvent.from_package_ != null)
                     {
                         dbRackPackage.packages_id = dbEvent.from_package_.id;
@@ -284,10 +284,10 @@ namespace backend.Services.RackService
                         await _hubContext.Clients.All.SendAsync("RackUpdated");
                     }
                 }
-                res.Data = _mapper.Map<GetSelfServiceEventDto>(dbEvent);;
+                res.Data = _mapper.Map<GetSelfServiceEventDto>(dbEvent); ;
                 return res;
             }
-                
+
         }
         public async Task<ServiceResponse<float>> GetCurrentBill()
         {
@@ -307,17 +307,22 @@ namespace backend.Services.RackService
             var res = new ServiceResponse<List<RackAllServiceDto>>();
             var dbRack = await _context.Racks
                 .Where(rp => rp.deleted_at == null)
+                .OrderByDescending(r => r.updated_at)
                 .Select(g => new RackAllServiceDto
                 {
                     id = g.id,
                     rack_name = g.rack_name,
+                    room_id = g.room_!.id,
                     room_name = g.room_!.room_name,
+                    floor = g.room_!.floor,
+                    client_id = g.user_!.id,
+                    client_name = g.user_!.first_name + " " + g.user_!.last_name,
                     package_bandwidth_ = _context.RackPackages
                                     .Include(rp => rp.packages_)
                                         .ThenInclude(p => p.service_type_)
                                     .Include(rp => rp.rack_)
                                         .ThenInclude(r => r.user_)
-                                    .Where(rp => rp.rack_id == g.id && 
+                                    .Where(rp => rp.rack_id == g.id &&
                                                  rp.packages_!.service_type_!.type_name == "Bandwidth")
                                     .Select(rp => _mapper.Map<GetRackPackageDto>(rp))
                                     .FirstOrDefault(),
@@ -326,7 +331,7 @@ namespace backend.Services.RackService
                                         .ThenInclude(p => p.service_type_)
                                     .Include(rp => rp.rack_)
                                         .ThenInclude(r => r.user_)
-                                    .Where(rp => rp.rack_id == g.id && 
+                                    .Where(rp => rp.rack_id == g.id &&
                                                  rp.packages_!.service_type_!.type_name == "Colocation")
                                     .Select(rp => _mapper.Map<GetRackPackageDto>(rp))
                                     .FirstOrDefault()
@@ -364,26 +369,27 @@ namespace backend.Services.RackService
                         .FirstOrDefaultAsync(r => r.rack_name == newRack.rack_name);
                 if (dbRacks != null)
                 {
-                    if (newRack.bandwidth_package_id != Guid.Empty)
+                    if (newRack.bandwidth_package_id.HasValue)
                     {
                         var rackPackageBandwidth = new RackPackages
                         {
                             rack_id = dbRacks.id,
-                            packages_id = newRack.bandwidth_package_id
+                            packages_id = newRack.bandwidth_package_id.Value
                         };
                         _context.RackPackages.Add(rackPackageBandwidth);
-                        await _context.SaveChangesAsync();
                     }
-                    if (newRack.current_draw_cap_id != Guid.Empty)
+
+                    if (newRack.current_draw_cap_id.HasValue)
                     {
                         var rackPackageColocation = new RackPackages
                         {
                             rack_id = dbRacks.id,
-                            packages_id = newRack.current_draw_cap_id
+                            packages_id = newRack.current_draw_cap_id.Value
                         };
                         _context.RackPackages.Add(rackPackageColocation);
-                        await _context.SaveChangesAsync();
                     }
+
+                    await _context.SaveChangesAsync();
                 }
                 res.Data = await _context.RackPackages
                         .Include(rp => rp.rack_)

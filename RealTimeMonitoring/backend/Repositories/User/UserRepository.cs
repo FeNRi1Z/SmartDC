@@ -33,9 +33,9 @@ namespace backend.Repositories.User
          }
       }
 
-      public Task<Users?> GetByUsernameAsync(string username)
+      public async Task<Users?> GetByUsernameAsync(string username)
       {
-         return _context.Users.FirstOrDefaultAsync(x => x.username == username);
+         return await _context.Users.FirstOrDefaultAsync(x => x.username == username);
       }
 
       public async Task<Users> CreateAsync(Users user)
@@ -45,23 +45,27 @@ namespace backend.Repositories.User
          return user;
       }
 
-      public Task<Users?> GetByIdAsync(Guid id)
+      public async Task<Users?> GetByIdAsync(Guid id)
       {
-         return _context.Users
-             .AsNoTracking()
-             .Where(u => u.id == id)
-             .Select(u => new Users
+         return await _context.Users
+             .FirstOrDefaultAsync(u => u.id == id);
+      }
+
+      public async Task<List<GetClientsDto>> GetAllByRoleAsync(UserRole role)
+      {
+         return await _context.Users
+             .Where(u => u.role == role)
+             .Select(u => new GetClientsDto
              {
-                id = u.id,
-                first_name = u.first_name,
-                last_name = u.last_name,
-                username = u.username,
-                email = u.email,
-                address = u.address,
-                post_code = u.post_code,
-                phone = u.phone,
+                 id = u.id,
+                 username = u.username,
+                 email = u.email,
+                 fullName = u.first_name + " " + u.last_name,
+                 address = u.address,
+                 phone = u.phone,
+                 created_at = u.created_at
              })
-             .FirstOrDefaultAsync();
+             .ToListAsync();
       }
 
       public async Task<Users> UpdateAsync(Users user)

@@ -14,6 +14,7 @@ namespace backend.Repositories.User
       Task<Users?> GetByUsernameAsync(string username);
       Task<Users> CreateAsync(Users user);
       Task<Users?> GetByIdAsync(Guid id);
+      Task<List<GetClientsDto>> GetAllByRoleAsync(UserRole role);
       Task<Users> UpdateAsync(Users user);
    }
 }

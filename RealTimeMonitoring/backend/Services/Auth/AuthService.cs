@@ -63,14 +63,14 @@ namespace backend.Services.Auth
          if (user == null)
          {
             response.Success = false;
-            response.Message = "Invalid email or password!";
+            response.Message = "Invalid email!";
             return response;
          }
 
          if (!VerifyPasswordHash(dto.password, user.password_hash, user.password_salt))
          {
             response.Success = false;
-            response.Message = "Invalid email or password!";
+            response.Message = "Invalid password!";
             return response;
          }
 
@@ -132,6 +132,11 @@ namespace backend.Services.Auth
          return await _userRepo.GetByIdAsync(id);
       }
 
+      public async Task<List<GetClientsDto>> GetAllClientsAsync()
+      {
+         return await _userRepo.GetAllByRoleAsync(UserRole.client);
+      }
+
       public async Task<Users> UpdateUserAsync(Guid id, UpdateUserRequest req)
       {
          var user = await _userRepo.GetByIdAsync(id);
@@ -191,7 +196,7 @@ namespace backend.Services.Auth
          var tokenDescriptor = new SecurityTokenDescriptor
          {
             Subject = new ClaimsIdentity(claims),
-            Expires = DateTime.Now.AddDays(7),
+            Expires = DateTime.Now.AddDays(30),
             SigningCredentials = creds
          };
 
@@ -199,6 +204,29 @@ namespace backend.Services.Auth
          SecurityToken token = tokenHandler.CreateToken(tokenDescriptor);
 
          return tokenHandler.WriteToken(token);
+      }
+
+      public async Task<ServiceResponse<bool>> ResetPasswordAsync(Guid userId, ResetPasswordRequest request)
+      {
+         var response = new ServiceResponse<bool>();
+
+         var user = await _userRepo.GetByIdAsync(userId);
+         if (user == null)
+         {
+            response.Success = false;
+            response.Message = "User not found";
+            return response;
+         }
+
+         CreatePasswordHash(request.NewPassword, out byte[] newHash, out byte[] newSalt);
+         user.password_hash = newHash;
+         user.password_salt = newSalt;
+
+         await _userRepo.UpdateAsync(user);
+
+         response.Data = true;
+         response.Message = "Password reset successfully";
+         return response;
       }
    }
 }

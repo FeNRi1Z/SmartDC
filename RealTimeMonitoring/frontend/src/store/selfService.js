@@ -6,6 +6,8 @@ import { ElMessage } from 'element-plus';
 
 export const useSelfServiceStore = defineStore('selfServiceStore', {
   state: () => ({
+    clients: [],
+
     events: [],
     loadingEvents: false,
     errorEvents: null,
@@ -47,6 +49,17 @@ export const useSelfServiceStore = defineStore('selfServiceStore', {
       bandwidth_package: [],
       current_draw_cap_package: [],
       service_types: [],
+    },
+
+    racks: [],
+    rackFilter: {
+      active: false,
+      searchKeyword: '',
+      room: [],
+      floor: [],
+      bandwidth_package: [],
+      colocation_package: [],
+      service_type: [],
     },
   }),
   getters: {
@@ -129,6 +142,96 @@ export const useSelfServiceStore = defineStore('selfServiceStore', {
       const floors = state.rooms.map((r) => r.more_data).filter((f) => !!f);
       return [...new Set(floors)];
     },
+    clientOptions(state) {
+      if (!Array.isArray(state.clients) || state.clients.length === 0)
+        return [];
+      return state.clients.map((c) => ({
+        id: c.id,
+        username: c.username,
+        name: c.fullName,
+        email: c.email,
+        address: c.address,
+        phone: c.phone,
+      }));
+    },
+    filteredRackData(state) {
+      let list = Array.isArray(state.racks) ? [...state.racks] : [];
+      const f = state.rackFilter;
+
+      if (list.length === 0) return [];
+
+      // ✅ 1) SEARCH (รองรับ nested package)
+      if (f.searchKeyword?.trim()) {
+        const kw = f.searchKeyword.toLowerCase();
+
+        list = list.filter((row) => {
+          const searchableText = [
+            row.rack_name,
+            row.room_name,
+            row.floor,
+            row.client_name,
+
+            // ✅ Bandwidth
+            row.bandwidth_package?.package_name,
+            row.bandwidth_package?.package_value,
+            row.bandwidth_package?.service_type_name,
+            row.bandwidth_package?.service_type_unit,
+            row.bandwidth_package?.package_price,
+
+            // ✅ Colocation
+            row.colocation_package?.package_name,
+            row.colocation_package?.package_value,
+            row.colocation_package?.service_type_name,
+            row.colocation_package?.service_type_unit,
+            row.colocation_package?.package_price,
+          ]
+            .filter(Boolean)
+            .join(' ')
+            .toLowerCase();
+
+          return searchableText.includes(kw);
+        });
+      }
+
+      // ✅ 2) Room Filter
+      if (f.room?.length > 0) {
+        list = list.filter((r) => f.room.includes(r.room_name));
+      }
+
+      // ✅ 3) Floor Filter
+      if (f.floor?.length > 0) {
+        list = list.filter((r) => f.floor.includes(r.floor));
+      }
+
+      // ✅ 4) Bandwidth Package Filter (filter by package_name)
+      if (f.bandwidth_package?.length > 0) {
+        list = list.filter((r) =>
+          f.bandwidth_package.includes(r.bandwidth_package?.package_name),
+        );
+      }
+
+      // ✅ 5) Colocation Package Filter
+      if (f.colocation_package?.length > 0) {
+        list = list.filter((r) =>
+          f.colocation_package.includes(r.colocation_package?.package_name),
+        );
+      }
+
+      // ✅ 6) Service Type Filter (ทั้ง bandwidth + colocation)
+      if (f.service_type?.length > 0) {
+        list = list.filter((r) => {
+          const bwTypeId = r.bandwidth_package?.service_type_id;
+          const coloTypeId = r.colocation_package?.service_type_id;
+
+          return (
+            f.service_type.includes(bwTypeId) ||
+            f.service_type.includes(coloTypeId)
+          );
+        });
+      }
+
+      return list;
+    },
   },
   actions: {
     async fetchRooms(force = false) {
@@ -197,8 +300,86 @@ export const useSelfServiceStore = defineStore('selfServiceStore', {
         this.loadingEvents = false;
       }
     },
+    async fetchRacks() {
+      try {
+        const res = await apiSelfService.get('/api/Rack/GetAllRacks');
+        const rawData = res.data?.data || [];
+
+        this.racks = rawData.map((r) => {
+          const bandwidthPkg = r.package_bandwidth_?.packages_ || null;
+          const colocationPkg = r.package_colocation_?.packages_ || null;
+
+          return {
+            id: r.id,
+            rack_name: r.rack_name,
+            room_id: r.room_id,
+            room_name: r.room_name,
+            floor: r.floor,
+
+            client_id: r.client_id || null,
+            client_name: r.client_name || 'N/A',
+
+            bandwidth_package: bandwidthPkg
+              ? {
+                  package_id: bandwidthPkg.id,
+                  package_name: bandwidthPkg.package_name,
+                  package_value: bandwidthPkg.value,
+                  package_price: bandwidthPkg.price,
+                  service_type_id: bandwidthPkg.service_type_?.id,
+                  service_type_name: bandwidthPkg.service_type_?.type_name,
+                  service_type_unit: bandwidthPkg.service_type_?.unit,
+                }
+              : null,
+
+            colocation_package: colocationPkg
+              ? {
+                  package_id: colocationPkg.id,
+                  package_name: colocationPkg.package_name,
+                  package_value: colocationPkg.value,
+                  package_price: colocationPkg.price,
+                  service_type_id: colocationPkg.service_type_?.id,
+                  service_type_name: colocationPkg.service_type_?.type_name,
+                  service_type_unit: colocationPkg.service_type_?.unit,
+                }
+              : null,
+          };
+        });
+      } catch (err) {
+        console.error('❌ fetchRacks failed:', err);
+      }
+    },
+    async fetchAllPackages() {
+      try {
+        const res = await apiSelfService.get(
+          '/api/Package/GetAllServicePackages',
+        );
+
+        if (res.data?.success) {
+          this.packages = res.data.data;
+        }
+      } catch (err) {
+        console.error('Failed to load packages:', err);
+      }
+    },
+    async fetchAllClients() {
+      try {
+        const res = await api.get('/Auth/clients');
+        this.clients = res.data || [];
+      } catch (err) {
+        console.error('Failed to fetch clients:', err);
+        this.clients = [];
+      }
+    },
     async preloadSelfServiceEventData() {
       await Promise.all([this.fetchEvents(), this.fetchRooms()]);
+    },
+    async preloadSelfServiceRackData() {
+      await Promise.all([
+        this.fetchAllPackages(),
+        this.fetchRacks(),
+        this.fetchRooms(),
+        this.fetchAllClients(),
+      ]);
     },
     applyFilters(payload, type) {
       if (type === 'event') {
@@ -211,6 +392,7 @@ export const useSelfServiceStore = defineStore('selfServiceStore', {
           dateTimeRange: payload.dateTimeRangeTemp || null,
           status: payload.status || [],
         };
+
         this.eventFilter.active =
           !!this.eventFilter.searchKeyword ||
           this.eventFilter.serviceType.length > 0 ||
@@ -218,6 +400,24 @@ export const useSelfServiceStore = defineStore('selfServiceStore', {
           this.eventFilter.floor.length > 0 ||
           !!this.eventFilter.dateTimeRange ||
           this.eventFilter.status.length > 0;
+      } else if (type === 'rack') {
+        this.rackFilter = {
+          active: false,
+          searchKeyword: payload.searchKeywordTemp?.trim() || '',
+          room: payload.roomTemp || [],
+          floor: payload.floorTemp || [],
+          bandwidth_package: payload.bandwidthPackageTemp || [],
+          colocation_package: payload.colocationPackageTemp || [],
+          service_type: payload.serviceTypeTemp || [], // ✅ เพิ่มตรงนี้
+        };
+
+        this.rackFilter.active =
+          !!this.rackFilter.searchKeyword ||
+          this.rackFilter.room.length > 0 ||
+          this.rackFilter.floor.length > 0 ||
+          this.rackFilter.bandwidth_package.length > 0 ||
+          this.rackFilter.colocation_package.length > 0 ||
+          this.rackFilter.service_type.length > 0; // ✅ เพิ่มตรงนี้
       }
     },
     resetFilters(type) {
@@ -230,6 +430,16 @@ export const useSelfServiceStore = defineStore('selfServiceStore', {
           floor: [],
           dateTimeRange: null,
           status: [],
+        };
+      } else if (type === 'rack') {
+        this.rackFilter = {
+          active: false,
+          searchKeyword: '',
+          room: [],
+          floor: [],
+          bandwidth_package: [],
+          colocation_package: [],
+          service_type: [],
         };
       }
     },
@@ -289,19 +499,6 @@ export const useSelfServiceStore = defineStore('selfServiceStore', {
           return '#d41243'; // red-orange
         default:
           return '#7F7F7F'; // gray fallback
-      }
-    },
-    async fetchAllPackages() {
-      try {
-        const res = await apiSelfService.get(
-          '/api/Package/GetAllServicePackages',
-        );
-
-        if (res.data?.success) {
-          this.packages = res.data.data;
-        }
-      } catch (err) {
-        console.error('Failed to load packages:', err);
       }
     },
     async editPackage(packageId, updatedData) {
@@ -367,6 +564,43 @@ export const useSelfServiceStore = defineStore('selfServiceStore', {
           err?.response?.data?.message || 'Failed to add package.',
         );
         throw err;
+      }
+    },
+    async editRack(payload) {
+      try {
+        await apiSelfService.put('/api/Rack/EditRack', payload);
+        ElMessage.success('Rack updated successfully!');
+      } catch (err) {
+        console.error('Edit rack failed:', err);
+        ElMessage.error(err?.response?.data?.message || 'Failed to edit rack.');
+        throw err;
+      } finally {
+        await this.fetchRacks();
+      }
+    },
+    async deleteRack(rackId) {
+      try {
+        await apiSelfService.delete(`/api/Rack/DeleteRack/${rackId}`);
+        ElMessage.success('Rack deleted successfully!');
+      } catch (err) {
+        console.error('Delete rack failed:', err);
+        ElMessage.error(
+          err?.response?.data?.message || 'Failed to delete rack.',
+        );
+      } finally {
+        await this.fetchRacks();
+      }
+    },
+    async addRack(payload) {
+      try {
+        await apiSelfService.post('/api/Rack/AddRack', payload);
+        ElMessage.success('Rack added successfully!');
+      } catch (err) {
+        console.error('Add rack failed:', err);
+        ElMessage.error(err?.response?.data?.message || 'Failed to add rack.');
+        throw err;
+      } finally {
+        await this.fetchRacks();
       }
     },
   },

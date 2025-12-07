@@ -54,6 +54,12 @@ namespace backend.Controllers.Auth
 
             return Ok(user);
         }
+        [HttpGet("clients")]
+        public async Task<IActionResult> GetAllClients()
+        {
+            var clients = await _authService.GetAllClientsAsync();
+            return Ok(clients);
+        }
 
         // PUT /api/users/{id}
         [HttpPut("user/{id}")]
@@ -61,6 +67,17 @@ namespace backend.Controllers.Auth
         {
             var updated = await _authService.UpdateUserAsync(id, request);
             return Ok(updated);
+        }
+
+        [HttpPut("user/{id}/password/reset")]
+        public async Task<IActionResult> ResetPassword(Guid id, [FromBody] ResetPasswordRequest request)
+        {
+            var result = await _authService.ResetPasswordAsync(id, request);
+
+            if (!result.Success)
+                return BadRequest(result);
+
+            return Ok(result);
         }
     }
 }

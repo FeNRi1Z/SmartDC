@@ -10,7 +10,7 @@ namespace backend.Dtos
         public string rack_name { get; set; } = string.Empty;
         public Guid user_id { get; set; }
         public Guid room_id { get; set; }
-        public Guid bandwidth_package_id { get; set; }
-        public Guid current_draw_cap_id { get; set; }
+        public Guid? bandwidth_package_id { get; set; }
+        public Guid? current_draw_cap_id { get; set; }
     }
 }

@@ -13,6 +13,9 @@ namespace backend.Services.Auth
       // Client
       Task<RegisterUserResponse> RegisterAsync(RegisterUserRequest request);
       Task<Users?> GetUserByIdAsync(Guid id);
+      Task<List<GetClientsDto>> GetAllClientsAsync();
       Task<Users> UpdateUserAsync(Guid id, UpdateUserRequest request);
+
+      Task<ServiceResponse<bool>> ResetPasswordAsync(Guid userId, ResetPasswordRequest request);
    }
 }

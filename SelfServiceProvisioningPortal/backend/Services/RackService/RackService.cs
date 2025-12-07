@@ -305,23 +305,31 @@ namespace backend.Services.RackService
         public async Task<ServiceResponse<List<RackAllServiceDto>>> GetAllRacks()
         {
             var res = new ServiceResponse<List<RackAllServiceDto>>();
-            var dbRack = await _context.RackPackages
-                .Include(rp => rp.rack_)
-                    .ThenInclude(r => r.user_)
-                .Include(rp => rp.rack_)
-                    .ThenInclude(r => r.room_)
-                .Include(rp => rp.packages_)
-                    .ThenInclude(p => p.service_type_)
-                .Where(rp => rp.rack_.deleted_at == null)
-                .GroupBy(rp => rp.rack_.id)
+            var dbRack = await _context.Racks
+                .Where(rp => rp.deleted_at == null)
                 .Select(g => new RackAllServiceDto
                 {
-                    package_bandwidth_ = g.Where(rp => rp.packages_!.service_type_!.type_name == "Bandwidth")
-                                            .Select(rp => _mapper.Map<GetRackPackageDto>(rp))
-                                            .FirstOrDefault(),
-                    package_colocation_ = g.Where(rp => rp.packages_!.service_type_!.type_name == "Colocation")
-                                            .Select(rp => _mapper.Map<GetRackPackageDto>(rp))
-                                            .FirstOrDefault()
+                    id = g.id,
+                    rack_name = g.rack_name,
+                    room_name = g.room_!.room_name,
+                    package_bandwidth_ = _context.RackPackages
+                                    .Include(rp => rp.packages_)
+                                        .ThenInclude(p => p.service_type_)
+                                    .Include(rp => rp.rack_)
+                                        .ThenInclude(r => r.user_)
+                                    .Where(rp => rp.rack_id == g.id && 
+                                                 rp.packages_!.service_type_!.type_name == "Bandwidth")
+                                    .Select(rp => _mapper.Map<GetRackPackageDto>(rp))
+                                    .FirstOrDefault(),
+                    package_colocation_ = _context.RackPackages
+                                    .Include(rp => rp.packages_)
+                                        .ThenInclude(p => p.service_type_)
+                                    .Include(rp => rp.rack_)
+                                        .ThenInclude(r => r.user_)
+                                    .Where(rp => rp.rack_id == g.id && 
+                                                 rp.packages_!.service_type_!.type_name == "Colocation")
+                                    .Select(rp => _mapper.Map<GetRackPackageDto>(rp))
+                                    .FirstOrDefault()
                 }).ToListAsync();
             res.Data = dbRack;
             return res;

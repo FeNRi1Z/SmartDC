@@ -45,7 +45,7 @@ namespace backend.Services.RackService
                     .ThenInclude(r => r.room_)
                 .Include(rp => rp.packages_)
                     .ThenInclude(p => p.service_type_)
-                .Where(rp => rp.rack_.user_!.id == userId)
+                .Where(rp => rp.rack_.user_!.id == userId && rp.rack_.deleted_at == null)
                 .GroupBy(rp => rp.rack_.id)
                 .Select(g => new RackAllServiceDto
                 {
@@ -78,7 +78,7 @@ namespace backend.Services.RackService
                 from rack in _context.Racks
                             .Include(r => r.user_)
                             .Include(r => r.room_)
-                            .Where(r => r.user_!.id == userId)
+                            .Where(r => r.user_!.id == userId && r.deleted_at == null)
                 join rp in _context.RackPackages
                     .Include(rp => rp.packages_)
                         .ThenInclude(p => p.service_type_)
@@ -119,7 +119,7 @@ namespace backend.Services.RackService
                     .ThenInclude(r => r.user_)
                 .Include(rp => rp.packages_)
                     .ThenInclude(p => p.service_type_)
-                .Where(rp => rp.rack_.rack_name == rackName && rp.rack_.user_!.id == userId && rp.packages_!.service_type_!.type_name == serviceType)
+                .Where(rp => rp.rack_.rack_name == rackName && rp.rack_.user_!.id == userId && rp.rack_.deleted_at == null && rp.packages_!.service_type_!.type_name == serviceType )
                 .OrderBy(rp => rp.packages_!.package_name)
                 .FirstOrDefaultAsync();
             res.Data = _mapper.Map<GetRackPackageDto>(dbPackages); ;
@@ -307,6 +307,7 @@ namespace backend.Services.RackService
                     .ThenInclude(r => r.room_)
                 .Include(rp => rp.packages_)
                     .ThenInclude(p => p.service_type_)
+                .Where(rp => rp.rack_.deleted_at == null)
                 .GroupBy(rp => rp.rack_.id)
                 .Select(g => new RackAllServiceDto
                 {
@@ -416,9 +417,10 @@ namespace backend.Services.RackService
             }
             else
             {
-                _context.Racks.Remove(dbRack);
+                dbRack.deleted_at = DateTime.Now;
                 await _context.SaveChangesAsync();
                 res.Data = true;
+                res.Message = "Rack soft deleted successfully.";
                 return res;
             }
         }

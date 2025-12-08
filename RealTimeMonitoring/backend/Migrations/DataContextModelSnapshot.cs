@@ -263,6 +263,9 @@ namespace backend.Migrations
                         .HasColumnType("uuid")
                         .HasDefaultValueSql("gen_random_uuid()");
 
+                    b.Property<DateTime?>("last_sent_at")
+                        .HasColumnType("timestamp without time zone");
+
                     b.Property<Guid?>("report_id")
                         .HasColumnType("uuid");
 

@@ -103,12 +103,18 @@
           placeholder="Bandwidth Package"
           style="width: 100%; margin-bottom: 1rem"
         >
-          <el-option
-            v-for="item in packages.bandwidth_package"
-            :key="item.id"
-            :label="item.package_name"
-            :value="item.package_name"
-          />
+          <el-option-group
+            v-for="group in groupedBandwidthPackageOptions"
+            :key="group.label"
+            :label="group.label"
+          >
+            <el-option
+              v-for="item in group.options"
+              :key="item.id"
+              :label="item.label"
+              :value="item.value"
+            />
+          </el-option-group>
         </el-select>
 
         <!-- Colocation Package Filter -->
@@ -283,12 +289,18 @@
               clearable
               filterable
             >
-              <el-option
-                v-for="p in packages.bandwidth_package"
-                :key="p.id"
-                :label="p.package_name"
-                :value="p.id"
-              />
+              <el-option-group
+                v-for="group in groupedBandwidthPackageOptions"
+                :key="group.label"
+                :label="group.label"
+              >
+                <el-option
+                  v-for="item in group.options"
+                  :key="item.id"
+                  :label="item.label"
+                  :value="item.id"
+                />
+              </el-option-group>
             </el-select>
           </el-form-item>
 
@@ -621,6 +633,7 @@ export default {
       'rackFilter',
       'roomOptions',
       'floorOptions',
+      'groupedBandwidthPackageOptions',
       'clientOptions',
       'packages',
     ]),

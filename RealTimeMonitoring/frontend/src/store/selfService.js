@@ -26,14 +26,17 @@ export const useSelfServiceStore = defineStore('selfServiceStore', {
       {
         type_name: 'Bandwidth (Mbps)',
         value: 'a8924b9c-bb12-4574-be67-ed12be6f30e3',
+        unit: 'Mbps',
       },
       {
         type_name: 'Bandwidth (Gbps)',
         value: '6df02677-1f2d-429e-864d-50cd4a91ca51',
+        unit: 'Gbps',
       },
       {
         type_name: 'Colocation (KVA)',
         value: 'd70ac9fb-4fdf-4329-aa5b-1006040ebd71',
+        unit: 'KVA',
       },
     ],
     eventStatusOptions: [
@@ -231,6 +234,31 @@ export const useSelfServiceStore = defineStore('selfServiceStore', {
       }
 
       return list;
+    },
+    groupedBandwidthPackageOptions() {
+      if (!Array.isArray(this.packages.bandwidth_package)) return [];
+
+      const groups = {};
+
+      this.packages.bandwidth_package.forEach((pkg) => {
+        const unit = pkg.service_type_?.unit || 'Unknown';
+
+        if (!groups[unit]) {
+          groups[unit] = {
+            label: `Bandwidth (${unit})`,
+            options: [],
+          };
+        }
+
+        groups[unit].options.push({
+          label: pkg.package_name,
+          value: pkg.package_name,
+          id: pkg.id,
+          unit: unit,
+        });
+      });
+
+      return Object.values(groups);
     },
   },
   actions: {

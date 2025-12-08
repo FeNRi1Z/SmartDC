@@ -38,5 +38,52 @@ namespace backend.Services.Notification
             }
         }
 
+        public async Task SendPdfReportAsync(string toEmail, string reportName, DateTime start, DateTime end, byte[] pdf)
+        {
+            var message = new MimeMessage();
+            message.From.Add(new MailboxAddress("SmartDC Report", _smtpUser));
+            message.To.Add(new MailboxAddress("", toEmail));
+            message.Subject = $"📄 SmartDC Auto Report - {reportName}";
+
+            // ✅ สร้างข้อความรายละเอียดในเมล
+            string textBody = $@"
+SmartDC Automatic Report
+
+Report Name : {reportName}
+Time Range  : {start:dd MMM yyyy HH:mm}  →  {end:dd MMM yyyy HH:mm}
+
+This email contains your scheduled report in PDF format.
+
+If you have any questions, please contact the system administrator.
+
+---
+SmartDC System
+";
+
+            var body = new BodyBuilder
+            {
+                TextBody = textBody
+            };
+
+            // ✅ แนบไฟล์ PDF
+            body.Attachments.Add($"{reportName}.pdf", pdf);
+
+            message.Body = body.ToMessageBody();
+
+            try
+            {
+                using var client = new SmtpClient();
+                await client.ConnectAsync(_smtpHost, _smtpPort, false);
+                await client.AuthenticateAsync(_smtpUser, _smtpPass);
+                await client.SendAsync(message);
+                await client.DisconnectAsync(true);
+
+                Console.WriteLine($"✅ PDF Report sent to {toEmail}");
+            }
+            catch (Exception ex)
+            {
+                Console.WriteLine("❌ Send PDF Email error: " + ex.Message);
+            }
+        }
     }
 }

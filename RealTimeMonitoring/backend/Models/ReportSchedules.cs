@@ -11,5 +11,6 @@ namespace backend.Models
       public ReportTemplate? report_ { get; set; }
       public Users? user_ { get; set; }
       public int schedule { get; set; }
+      public DateTime? last_sent_at { get; set; } = DateTime.MinValue;
    }
 }

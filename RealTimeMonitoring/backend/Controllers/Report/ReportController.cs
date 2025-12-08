@@ -128,8 +128,16 @@ namespace backend.Controllers.Report
                         if (sensorType != null)
                         {
                             var avg = await _reportRenderService.GetAvgAsync(sensorType, req.Start, req.End);
-                            result.Data["value"] = avg;
-                            result.Data["sensorType"] = sensorType;
+                            if (avg != null)
+                            {
+                                result.Data["value"] = avg;
+                                result.Data["sensorType"] = sensorType;
+                            }
+                            else
+                            {
+                                result.Data["value"] = 0;
+                                result.Data["sensorType"] = sensorType;
+                            }
 
                             // Pass config
                             result.Data["decimals"] = el.config.GetValueOrDefault("decimals", 2);
@@ -141,9 +149,18 @@ namespace backend.Controllers.Report
                         if (sensorType != null)
                         {
                             var mm = await _reportRenderService.GetMinMaxAsync(sensorType, req.Start, req.End);
-                            result.Data["min"] = mm.Min;
-                            result.Data["max"] = mm.Max;
-                            result.Data["sensorType"] = sensorType;
+                            if (mm.Min.HasValue || mm.Max.HasValue)
+                            {
+                                result.Data["min"] = mm.Min;
+                                result.Data["max"] = mm.Max;
+                                result.Data["sensorType"] = sensorType;
+                            }
+                            else
+                            {
+                                result.Data["min"] = 0;
+                                result.Data["max"] = 0;
+                                result.Data["sensorType"] = sensorType;
+                            }
 
                             // Pass config from frontend
                             result.Data["decimals"] = el.config.GetValueOrDefault("decimals", 2);
@@ -154,7 +171,20 @@ namespace backend.Controllers.Report
                     case "event-summary":
                         var summary = await _reportRenderService.GetEventSummaryAsync(req.Start, req.End);
 
-                        result.Data["summary"] = summary;
+                        if (summary != null && (summary.CriticalHigh > 0 || summary.CriticalLow > 0 || summary.Normal > 0 || summary.Anomaly > 0))
+                        {
+                            result.Data["summary"] = summary;
+                        }
+                        else
+                        {
+                            result.Data["summary"] = new EventSummaryResult
+                            {
+                                CriticalHigh = 0,
+                                CriticalLow = 0,
+                                Normal = 0,
+                                Anomaly = 0
+                            };
+                        }
 
                         // Config สี
                         if (el.config.ContainsKey("colors"))
@@ -207,6 +237,46 @@ namespace backend.Controllers.Report
 
             // 4) Return file
             return File(pdfBytes, "application/pdf", $"{body.ReportName}.pdf");
+        }
+
+        [HttpPost("reports/{id:guid}/test-send-mail")]
+        public async Task<IActionResult> TestSendReportMail(Guid id, [FromBody] TestSendReportMailDto req, [FromServices] ReportHtmlRenderer htmlRenderer, [FromServices] PdfService pdfService, [FromServices] EmailService emailService)
+        {
+            // 1) Render report (reuse logic เดิม)
+            var renderedResult = await RenderReport(id, new RenderRequestDto
+            {
+                Start = req.Start,
+                End = req.End
+            });
+
+            if (renderedResult.Result is NotFoundObjectResult)
+                return NotFound("Report template not found");
+
+            if (renderedResult.Result is BadRequestObjectResult badReq)
+                return BadRequest(badReq.Value);
+
+            var body = (RenderedReportDto)((OkObjectResult)renderedResult.Result!).Value!;
+
+            // ✅ กันกรณีไม่มีข้อมูลเลย
+            if (body.Elements == null || body.Elements.Count == 0)
+                return BadRequest("No report elements found");
+
+            // 2) Convert to HTML
+            var html = htmlRenderer.RenderHtml(body);
+            int chartCount = body.Elements.Count(e => e.Type == "minmax-sensor");
+
+            // 3) Convert HTML → PDF
+            var pdfBytes = await pdfService.GeneratePdfAsync(html, chartCount);
+
+            // 4) Send Mail
+            await emailService.SendPdfReportAsync(req.Email, body.ReportName, req.Start, req.End, pdfBytes);
+
+            return Ok(new
+            {
+                message = "✅ Test report email sent successfully",
+                reportName = body.ReportName,
+                to = req.Email
+            });
         }
     }
 

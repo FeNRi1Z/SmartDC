@@ -6,6 +6,7 @@ global using backend.Dtos.Sensor;
 global using backend.Dtos.LLM;
 global using backend.Dtos.Report;
 global using backend.Dtos.Dashboard;
+global using backend.Dtos.Setting;
 global using backend.Models;
 global using backend.Repositories.User;
 global using backend.Repositories.Sensor;
@@ -19,6 +20,7 @@ global using backend.Services.LLM;
 global using backend.Services.Notification;
 global using backend.Services.Report;
 global using backend.Services.Dashboard;
+global using backend.Services.Setting;
 global using backend.Hubs;
 
 global using Microsoft.EntityFrameworkCore;
@@ -69,8 +71,10 @@ builder.Services.AddScoped<IRoomService, RoomService>();
 
 builder.Services.AddScoped<ISensorEventService, SensorEventService>();
 builder.Services.AddScoped<OpenRouterService>();
+
 // builder.Services.AddHostedService<AnomalySuggestionWorker>();
 // builder.Services.AddHostedService<NotificationWorker>();
+// builder.Services.AddHostedService<AutoReportWorker>();
 
 builder.Services.AddSingleton<EmailService>();
 builder.Services.AddScoped<LineService>();
@@ -88,6 +92,8 @@ builder.Services.AddSingleton<PdfService>();
 
 builder.Services.AddScoped<IDashboardRepository, DashboardRepository>();
 builder.Services.AddScoped<IDashboardService, DashboardService>();
+
+builder.Services.AddScoped<ISettingsService, SettingsService>();
 
 builder.Services.AddAuthentication(JwtBearerDefaults.AuthenticationScheme).AddJwtBearer(options =>
 {

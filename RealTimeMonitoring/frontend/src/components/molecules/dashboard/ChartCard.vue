@@ -190,6 +190,9 @@ export default {
               width: 4,
             },
           },
+          tooltip: {
+            valueFormatter: (value) => Number(value).toFixed(2),
+          },
         })),
 
         color: this.data.color,

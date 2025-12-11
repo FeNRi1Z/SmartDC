@@ -221,7 +221,10 @@ export default {
       if (column.property === "status") {
         if (row.status === "Pending") {
           return { backgroundColor: "#FFFFFF" };
-        } else if (row.status === "In Progress") {
+        } else if (row.status === "Canceled"){
+          return { backgroundColor: "var(--foundation-septenarydark-active)" };
+        }
+         else if (row.status === "In Progress") {
           return { backgroundColor: "var(--foundation-quinarynormal)" };
         } else if (row.status === "Not Approved") {
           return { backgroundColor: "var(--foundation-senarynormal)" };

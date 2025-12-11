@@ -347,7 +347,11 @@ export default {
       return (status) => {
         if (status === "Pending") {
           return "primary";
-        } else if (status === "In Progress") {
+        }
+        else if (status === "Canceled"){
+          return "secondary";
+        } 
+        else if (status === "In Progress") {
           return "info";
         } else if (status === "Not Approved") {
           return "warning";
@@ -387,7 +391,9 @@ export default {
 
         if (status === "Pending") {
           return "status-pending";
-        } else if (status === "In Progress") {
+        }else if (status === "Canceled"){
+          return "status-in-canceled";
+        }else if (status === "In Progress") {
           return "status-in-progress";
         } else if (status === "Not Approved") {
           return "status-not-approved";
@@ -656,6 +662,10 @@ p {
 .el-tag--info {
   background-color: var(--foundation-quinarynormal);
 }
+.el-tag--secondary {
+  background-color: var(--foundation-septenarydark-active);
+  color: var(--foundation-senarylight-hover);
+}
 .el-tag--success {
   background-color: var(--foundationsecondarynormal);
   color: var(--foundation-senarylight-hover);
@@ -729,6 +739,9 @@ p {
 }
 .el-card.status-pending  {
   color: var(--foundationprimarydark-hover);
+}
+.el-card.status-in-canceled  {
+  color: var(--foundation-septenarydark-active);
 }
 .el-card.status-success  {
   color: var(--foundationsecondarynormal);

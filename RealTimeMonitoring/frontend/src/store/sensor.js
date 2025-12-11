@@ -20,6 +20,7 @@ export const useSensorStore = defineStore('sensor', {
     },
     realtimeQueue: [],
     realtimeConnected: false,
+    notifications: [],
 
     equipments: [],
     loadingEquipments: false,
@@ -261,6 +262,19 @@ export const useSensorStore = defineStore('sensor', {
         this.events[idx].suggestion = payload.suggestion;
         this.events[idx].parsedSuggestion = JSON.parse(payload.suggestion);
       }
+    },
+    addNotification(event) {
+      this.notifications.unshift(event);
+
+      if (this.notifications.length > 5) {
+        this.notifications.pop();
+      }
+    },
+    addRealtimeNoti(event) {
+      // ใส่บนสุด
+      setTimeout(() => {
+        this.addNotification(event);
+      }, 2000);
     },
     async fetchEquipments() {
       this.loadingEquipments = true;

@@ -137,9 +137,9 @@ export default {
   },
 
   methods: {
-    async Save() {
+    Save() {
       try {
-        await this.$refs.EmailFormRef.validateField("emailSelect");
+        this.$refs.EmailFormRef.validateField(("emailSelect"));
         console.log("Validation passed");
         this.dialogVisiblesave = true;
       } catch (error) {
@@ -161,8 +161,6 @@ export default {
             },
           })
           .then((response) => {
-            console.log(response.data);
-            this.formEmail.newEmail = "";
             ElNotification({
               title: "Success",
               message: "New email has been added.",
@@ -189,8 +187,6 @@ export default {
             },
           }
         );
-        console.log(response.data);
-        this.formEmail.emailSelect = "";
         this.dialogVisiblesave = false;
         ElNotification({
           title: "Success",

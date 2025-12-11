@@ -63,18 +63,15 @@ namespace backend.Controllers.Sensor
                                             .ThenInclude(eq => eq!.equipment_type_)
                                     .AsQueryable();
 
-            // ✅ filter by sensor
             if (sensorId.HasValue)
                 eventsQuery = eventsQuery.Where(e => e.sensor_id == sensorId.Value);
 
-            // ✅ filter by time range
             if (start.HasValue)
                 eventsQuery = eventsQuery.Where(e => e.timestamp >= start.Value);
 
             if (end.HasValue)
                 eventsQuery = eventsQuery.Where(e => e.timestamp <= end.Value);
 
-            // ✅ get ordered result
             var events = await eventsQuery
                 .OrderBy(e => e.timestamp)
                 .Select(e => new SensorEventDto

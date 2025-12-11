@@ -55,8 +55,8 @@
         :class="{ 'custom-current-row': item === currentRow }"
       >
         <div class="top-detail">
-          <h3 class="name-package">{{ item.rack_package_.rack_.rack_name }}</h3>
-          <p class="location-package">Room {{ item.rack_package_.rack_.room_.room_name }}</p>
+          <h3 class="name-package">{{ item.rack_package_.rack_?.rack_name }}</h3>
+          <p class="location-package">Room {{ item.rack_package_.rack_.room_?.room_name }}</p>
         </div>
         <div class="bottom-detail">
           <span class="current-package">
@@ -66,7 +66,7 @@
             ) }}
           </span>
           <el-tag :type="getStatusType(item.self_service_event_?.status)" disable-transitions>
-            {{ item.self_service_event_?.status }}
+            {{ item.self_service_event_?.status}}
           </el-tag>
         </div>
       </el-card>

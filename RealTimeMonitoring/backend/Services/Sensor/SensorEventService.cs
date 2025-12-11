@@ -129,11 +129,7 @@ namespace backend.Services.Sensor
             return eventsCreated;
         }
 
-        public async Task<BackfillAnomalyResponse> BackfillAnomalyEventsAsync(
-            Guid? sensorId = null,
-            DateTime? start = null,
-            DateTime? end = null,
-            bool clearExisting = false)
+        public async Task<BackfillAnomalyResponse> BackfillAnomalyEventsAsync(Guid? sensorId = null, DateTime? start = null, DateTime? end = null, bool clearExisting = false)
         {
             if (!start.HasValue || !end.HasValue)
                 throw new Exception("Start/End time is required.");

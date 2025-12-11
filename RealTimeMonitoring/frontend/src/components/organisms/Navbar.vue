@@ -64,23 +64,33 @@
           trigger="click"
           @visible-change="onDropdownVisibleChange('bell', $event)"
         >
-          <span
-            class="material-symbols-rounded"
-            :style="{
-              fontVariationSettings:
-                '\'FILL\' 1, \'wght\' 700, \'GRAD\' 0, \'opsz\' 24',
-              color: 'var(--septenary-color)',
-              cursor: 'pointer',
-            }"
+          <el-badge
+            :hidden="!hasNewNotification"
+            is-dot
+            :offset="[-4, 5]"
             @click.stop
           >
-            notifications
-          </span>
+            <span
+              class="material-symbols-rounded"
+              :style="{
+                fontVariationSettings:
+                  '\'FILL\' 1, \'wght\' 700, \'GRAD\' 0, \'opsz\' 24',
+                color: 'var(--septenary-color)',
+                cursor: 'pointer',
+              }"
+            >
+              notifications
+            </span>
+          </el-badge>
           <template #dropdown>
             <div class="notif-dropdown">
-              <p class="notif-header">Recent Notifications</p>
+              <p class="notif-header">Recent Events</p>
               <ul class="notif-list">
-                <li v-for="(noti, i) in notiMock" :key="i" class="notif-item">
+                <li
+                  v-for="(noti, i) in notifications"
+                  :key="i"
+                  class="notif-item"
+                >
                   <span
                     class="material-symbols-rounded"
                     :style="{
@@ -91,10 +101,18 @@
                   >
                     notifications
                   </span>
-                  <span>{{ noti }}</span>
+                  <span>
+                    {{ noti.sensorName }} - {{ noti.eventType }} @
+                    {{ formatDateTime(noti.timestamp) }}
+                  </span>
                 </li>
               </ul>
-              <p v-if="!notiMock.length" class="empty">No new notifications</p>
+              <div v-if="!notifications.length" class="notif-empty">
+                <span class="material-symbols-rounded empty-icon"
+                  >notifications_off</span
+                >
+                <p>No new events</p>
+              </div>
             </div>
           </template>
         </el-dropdown>
@@ -188,29 +206,30 @@
 </template>
 
 <script>
+import { formatDateTime } from '../../utils/dateFormat';
 import NavbarLogo from '../atoms/NavbarLogo.vue';
 import BaseModal from '../molecules/BaseModal.vue';
 
+import { ElDropdown, ElBadge } from 'element-plus';
+
+import { startConnection, getConnection } from '../../services/signalr';
+
 import { useUiStore } from '../../store/ui';
 import { useAuthStore } from '../../store/auth';
+import { useSensorStore } from '../../store/sensor';
 import { mapWritableState } from 'pinia';
 import { mapActions } from 'pinia';
+import { mapState } from 'pinia';
 
 export default {
   name: 'Navbar',
-  components: { NavbarLogo, BaseModal },
+  components: { NavbarLogo, BaseModal, ElDropdown, ElBadge },
   data() {
     return {
       logoutConfirmModal: false,
       profileSrc: null,
       activeDropdown: null,
-      notiMock: [
-        'Server Room A: Temperature Alert',
-        'Rack 12: Power Fluctuation Detected',
-        'Cooling System Maintenance Scheduled',
-        'User Admin updated configuration',
-        'Humidity normalized in Zone C',
-      ],
+      hasNewNotification: false,
       menus: [
         { label: 'Dashboard', route: '/dashboard' },
         { label: 'Sensors', route: '/sensors' },
@@ -223,17 +242,43 @@ export default {
   computed: {
     ...mapWritableState(useUiStore, ['isMobile', 'showMobileMenu']),
     ...mapWritableState(useAuthStore, ['loading', 'error']),
+    ...mapState(useSensorStore, ['notifications']),
   },
-  mounted() {
+  watch: {
+    notifications: {
+      handler(newVal) {
+        if (newVal.length > 0) {
+          this.hasNewNotification = true;
+        }
+      },
+      deep: true,
+    },
+  },
+  async mounted() {
     this.handleResize();
     window.addEventListener('resize', this.handleResize);
+
+    const conn = getConnection();
+
+    // New event
+    conn.on('event-created', (dto) => {
+      this.addRealtimeNoti(dto);
+    });
+
+    await startConnection();
+    this.markRealtimeConnected();
   },
   beforeUnmount() {
     window.removeEventListener('resize', this.handleResize);
   },
   methods: {
     ...mapActions(useUiStore, ['toggleMobileMenu', 'handleResize']),
+    ...mapActions(useSensorStore, ['markRealtimeConnected', 'addRealtimeNoti']),
+    formatDateTime,
     onDropdownVisibleChange(type, visible) {
+      if (type === 'bell' && visible) {
+        this.hasNewNotification = false; // <-- reset badge
+      }
       if (visible) {
         if (this.activeDropdown && this.activeDropdown !== type) {
           const dropdowns = document.querySelectorAll('.el-dropdown');
@@ -424,7 +469,7 @@ export default {
 
 .notif-header {
   color: var(--primary-color);
-  font-size: 1.2rem;
+  font-size: 1rem;
   font-weight: 700;
   padding: 0.2rem 0.7rem 0.7rem;
   border-bottom: 1px solid rgba(0, 0, 0, 0.05);
@@ -447,6 +492,24 @@ export default {
 
 .notif-item:hover {
   background-color: rgba(0, 0, 0, 0.05);
+}
+
+.notif-empty {
+  padding: 20px;
+  text-align: center;
+  color: #7a869a;
+}
+
+.item {
+  margin-top: 10px;
+  margin-left: 40px;
+}
+
+.empty-icon {
+  font-size: 36px;
+  opacity: 0.6;
+  display: block;
+  margin-bottom: 6px;
 }
 
 .empty {

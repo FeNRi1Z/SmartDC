@@ -137,9 +137,9 @@ export default {
   },
 
   methods: {
-    Save() {
+    async Save() {
       try {
-        this.$refs.EmailFormRef.validateField(("emailSelect"));
+        await this.$refs.EmailFormRef.validateField(("emailSelect"));
         console.log("Validation passed");
         this.dialogVisiblesave = true;
       } catch (error) {
@@ -149,6 +149,7 @@ export default {
           message: error.emailSelect[0].message,
           type: "error",
         });
+        this.dialogVisiblesave = false;
       }
     },
     async addEmail() {

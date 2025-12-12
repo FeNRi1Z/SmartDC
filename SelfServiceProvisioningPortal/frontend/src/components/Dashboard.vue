@@ -663,8 +663,7 @@ p {
   background-color: var(--foundation-quinarynormal);
 }
 .el-tag--secondary {
-  background-color: var(--foundation-septenarydark-active);
-  color: var(--foundation-senarylight-hover);
+  background-color: var(--foundation-septenarynormal-active);
 }
 .el-tag--success {
   background-color: var(--foundationsecondarynormal);

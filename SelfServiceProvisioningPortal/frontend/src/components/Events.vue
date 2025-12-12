@@ -141,6 +141,7 @@ export default {
       ],
       statusOptions: [
         "Pending",
+        "Canceled",
         "In Progress",
         "Success",
         "Not Approved",
@@ -463,6 +464,9 @@ h1 {
   .el-tag--info {
     background-color: var(--foundation-quinarynormal);
   }
+  .el-tag--secondary {
+  background-color: var(--foundation-septenarynormal-active);
+}
   .el-tag--success {
     background-color: var(--foundationsecondarynormal);
     color: var(--foundation-senarylight-hover);
@@ -474,5 +478,6 @@ h1 {
     background-color: red;
     color: var(--foundation-senarylight-hover);
   }
+  
 }
 </style>

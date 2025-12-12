@@ -113,8 +113,20 @@ export default {
     async Save() {
       try{
         await this.$refs.userFormRef.validate();
-      this.SaveData = JSON.parse(JSON.stringify(this.formData));
-      this.dialogVisible = true;
+        const currentDataString = JSON.stringify(this.formData);
+        const savedDataString = JSON.stringify(this.SaveData);
+        if(currentDataString === savedDataString){
+          this.dialogVisible = false;
+          ElNotification({
+            title: "Info",
+            message: "No changes detected.",
+            type: "info",
+          });
+          return;
+        }
+        else{
+        this.dialogVisible = true;
+        }
       }catch(error){
         console.error("Validation failed:",error)
         ElNotification({
@@ -144,6 +156,7 @@ export default {
           post_code: this.formData.post_code,
         })
         .then((response) => {
+          this.SaveData = JSON.parse(JSON.stringify(this.formData));
           console.log(response.data);
           ElNotification({
             title: "Success",

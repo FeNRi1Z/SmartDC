@@ -138,6 +138,7 @@ export default {
       selectStatusOptions: [],
       statusOptions: [
         "Pending",
+        "Canceled",
         "In Progress",
         "Success",
         "Not Approved",
@@ -155,7 +156,7 @@ export default {
         return this.taskStore.tableRackBandwidth.data;
       } else if (this.selectLocation.length === 0) {
         return this.taskStore.tableRackBandwidth.data.filter((rack) =>
-          this.selectStatus.includes(rack.self_service_event_.status)
+          this.selectStatus.includes(rack.self_service_event_?.status)
         );
       } else if (this.selectStatus.length === 0) {
         return this.taskStore.tableRackBandwidth.data.filter((rack) =>
@@ -165,7 +166,7 @@ export default {
       return this.taskStore.tableRackBandwidth.data.filter(
         (rack) =>
           this.selectLocation.includes(rack.rack_package_.rack_.room_.room_name) &&
-          this.selectStatus.includes(rack.self_service_event_.status)
+          this.selectStatus.includes(rack.self_service_event_?.status)
       );
     },
     setLocation() {
@@ -369,6 +370,9 @@ h1 {
   .el-tag--info {
     background-color: var(--foundation-quinarynormal);
   }
+  .el-tag--secondary {
+  background-color: var(--foundation-septenarynormal-active);
+}
   .el-tag--success {
     background-color: var(--foundationsecondarynormal);
     color: var(--foundation-senarylight-hover);

@@ -517,7 +517,7 @@
 <script>
 import { formatDateTime } from '../../utils/dateFormat';
 import api from '../../api/axios';
-import { startConnection, getConnection } from '../../services/signalr';
+import { startConnection, getSensorConnection } from '../../services/signalr';
 import { mapState } from 'pinia';
 import { useUiStore } from '../../store/ui';
 import { useSensorStore } from '../../store/sensor';
@@ -728,7 +728,7 @@ export default {
     this.preloadSensorEventData();
     this.resetFilters('event');
 
-    const conn = getConnection();
+    const conn = getSensorConnection();
 
     // New event
     conn.on('event-created', (dto) => {

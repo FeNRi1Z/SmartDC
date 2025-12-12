@@ -506,6 +506,11 @@
 <script>
 import { formatDateTime } from '../../utils/dateFormat';
 
+import {
+  startConnection,
+  getSelfServiceConnection,
+} from '../../services/signalr';
+
 import { mapState } from 'pinia';
 import { useUiStore } from '../../store/ui';
 import { useSelfServiceStore } from '../../store/selfService';
@@ -703,6 +708,19 @@ export default {
   async mounted() {
     this.preloadSelfServiceEventData();
     this.resetFilters('event');
+
+    const conn = getSelfServiceConnection();
+
+    // New event
+    conn.on('NewEvents', (dto) => {
+      this.addNewEvent(dto);
+    });
+
+    conn.on('StatusUpdated', () => {
+      this.fetchEvents();
+    });
+
+    await startConnection();
   },
   methods: {
     ...mapActions(useSelfServiceStore, [
@@ -712,6 +730,8 @@ export default {
       'getServiceTypeTagColor',
       'getStatusTagColor',
       'approveEvent',
+      'addNewEvent',
+      'fetchEvents',
     ]),
     formatDateTime,
     openFilterModal() {

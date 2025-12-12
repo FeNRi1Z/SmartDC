@@ -5,11 +5,33 @@ const connection = new signalR.HubConnectionBuilder()
   .withAutomaticReconnect()
   .build();
 
+const otherConnection = new signalR.HubConnectionBuilder()
+  .withUrl('http://localhost:5182/chathub')
+  .withAutomaticReconnect()
+  .build();
+
 export const startConnection = async () => {
-  if (connection.state === 'Disconnected') {
-    await connection.start();
-    console.log('✅ SignalR connected');
+  try {
+    const promises = [];
+
+    if (connection.state === 'Disconnected') {
+      promises.push(
+        connection.start().then(() => console.log('✅ Sensor Hub connected')),
+      );
+    }
+
+    if (otherConnection.state === 'Disconnected') {
+      promises.push(
+        otherConnection
+          .start()
+          .then(() => console.log('✅ Other Hub connected')),
+      );
+    }
+    await Promise.all(promises);
+  } catch (err) {
+    console.error('❌ SignalR Connection Error: ', err);
   }
 };
 
-export const getConnection = () => connection;
+export const getSensorConnection = () => connection;
+export const getSelfServiceConnection = () => otherConnection;

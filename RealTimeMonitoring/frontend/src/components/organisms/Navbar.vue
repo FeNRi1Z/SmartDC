@@ -212,7 +212,7 @@ import BaseModal from '../molecules/BaseModal.vue';
 
 import { ElDropdown, ElBadge } from 'element-plus';
 
-import { startConnection, getConnection } from '../../services/signalr';
+import { startConnection, getSensorConnection } from '../../services/signalr';
 
 import { useUiStore } from '../../store/ui';
 import { useAuthStore } from '../../store/auth';
@@ -258,7 +258,7 @@ export default {
     this.handleResize();
     window.addEventListener('resize', this.handleResize);
 
-    const conn = getConnection();
+    const conn = getSensorConnection();
 
     // New event
     conn.on('event-created', (dto) => {

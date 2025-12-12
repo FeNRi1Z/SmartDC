@@ -271,11 +271,18 @@ export const useSelfServiceStore = defineStore('selfServiceStore', {
         console.error('Failed to fetch rooms:', err);
       }
     },
-    getServiceType(pkg) {
+    getServiceType(pkg, mode) {
       if (!pkg || !pkg.service_type_) return null;
 
       const rawName = pkg.service_type_.type_name;
-      const unit = pkg.service_type_.unit; // Mbps, Gbps, KVA
+
+      function getUnitName(unitNum) {
+        if (unitNum.service_type_.unit == 0) return 'Mbps';
+        else if (unitNum.service_type_.unit == 1) return 'Gbps';
+        else return 'KVA';
+      }
+
+      const unit = mode == 'fetch' ? pkg.service_type_.unit : getUnitName(pkg); // Mbps, Gbps, KVA
 
       const combined = `${rawName} (${unit})`;
 
@@ -293,32 +300,7 @@ export const useSelfServiceStore = defineStore('selfServiceStore', {
         const res = await apiSelfService.get('/api/Event/GetAllEvents');
         const raw = res.data?.data ?? [];
 
-        this.events = raw.map((ev) => {
-          const from = ev.from_package_;
-          const to = ev.to_package_;
-
-          const pkg = from?.service_type_ ? from : to;
-
-          return {
-            id: ev.id,
-
-            rack_name: ev.rack_?.rack_name ?? 'N/A',
-            room_name: ev.rack_?.room_?.room_name ?? 'N/A',
-            floor: ev.rack_?.room_?.floor ?? 'N/A',
-
-            name: ev.rack_?.user_
-              ? `${ev.rack_.user_.first_name} ${ev.rack_.user_.last_name}`
-              : 'N/A',
-
-            service_type: this.getServiceType(pkg) ?? 'N/A',
-
-            from_package: from?.package_name ?? 'N/A',
-            to_package: to?.package_name ?? 'N/A',
-
-            timestamp: ev.timestamp,
-            status: ev.status,
-          };
-        });
+        this.events = raw.map((ev) => this.formatEvent(ev, 'fetch'));
       } catch (error) {
         console.error('Failed to fetch events:', error);
         this.events = [];
@@ -327,6 +309,40 @@ export const useSelfServiceStore = defineStore('selfServiceStore', {
       } finally {
         this.loadingEvents = false;
       }
+    },
+    addNewEvent(event) {
+      console.log(event);
+      setTimeout(() => {
+        const formattedEvent = this.formatEvent(event, 'add');
+        formattedEvent.status = 'Pending';
+        this.events.unshift(formattedEvent);
+      }, 2000);
+    },
+    formatEvent(ev, mode) {
+      const from = ev.from_package_;
+      const to = ev.to_package_;
+
+      const pkg = to;
+
+      return {
+        id: ev.id,
+
+        rack_name: ev.rack_?.rack_name ?? 'N/A',
+        room_name: ev.rack_?.room_?.room_name ?? 'N/A',
+        floor: ev.rack_?.room_?.floor ?? 'N/A',
+
+        name: ev.rack_?.user_
+          ? `${ev.rack_.user_.first_name} ${ev.rack_.user_.last_name}`
+          : 'N/A',
+
+        service_type: this.getServiceType(pkg, mode) ?? 'N/A',
+
+        from_package: from?.package_name ?? 'N/A',
+        to_package: to?.package_name ?? 'N/A',
+
+        timestamp: ev.timestamp,
+        status: ev.status,
+      };
     },
     async fetchRacks() {
       try {

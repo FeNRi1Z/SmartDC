@@ -146,6 +146,7 @@ namespace backend.Services.RackService
                 .FirstOrDefaultAsync();
             var dbRack = await _context.Racks
                 .Include(r => r.user_)
+                .Include(r => r.room_)
                 .Where(r => r.rack_name == rackName && r.user_!.id == userId)
                 .FirstOrDefaultAsync();
             if (dbRack == null)
@@ -167,6 +168,7 @@ namespace backend.Services.RackService
             var newEvent = new SelfServiceEvents
             {
                 rack_id = dbRack.id,
+                rack_ = dbRack,
                 from_package_ = dbRackPackage?.packages_,
                 to_package_ = dbNewPackage,
                 status = EventStatus.Pending

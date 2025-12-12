@@ -37,11 +37,11 @@ const router = createRouter({
   routes: [
     { path: "/", component: Homepage },
     { path: "/Login", component: Login },
-    { path: "/Dashboard", component: Dashboard },
-    { path: "/UserInformation", component: UserInformation },
-    { path: "/ManageAlert", component: ManageAlert },
-    { path: "/Events", component: Events },
-    { path: "/Management/Colocation", component: ColocationRack },
+    { path: "/Dashboard", component: Dashboard, meta: { requiresAuth: true }},
+    { path: "/UserInformation", component: UserInformation, meta: { requiresAuth: true }},
+    { path: "/ManageAlert", component: ManageAlert, meta: { requiresAuth: true }},
+    { path: "/Events", component: Events, meta: { requiresAuth: true }},
+    { path: "/Management/Colocation", component: ColocationRack, meta: { requiresAuth: true }},
     {
       path: "/Management/Colocation/:id",
       name: "ColocationPackage",
@@ -50,6 +50,7 @@ const router = createRouter({
         id: route.params.id,
         status: route.query.status
       }),
+      meta: { requiresAuth: true }
     },
     { path: "/Management/Bandwidth", component: BandwidthRack },
     {
@@ -60,8 +61,31 @@ const router = createRouter({
         id: route.params.id,
         status: route.query.status
       }),
+      meta: { requiresAuth: true }
     },
+    {
+      path: '/:pathMatch(.*)*', 
+      redirect: '/Login' 
+    }
   ],
+});
+router.beforeEach((to, from, next) => {
+  // 1. เช็คว่าหน้านั้นต้องการการล็อกอินหรือไม่?
+  const requiresAuth = to.matched.some(record => record.meta.requiresAuth);
+
+  // 2. เช็คว่ามี Token หรือสถานะล็อกอินอยู่ไหม? 
+  // (สมมติว่าเก็บ token ไว้ใน localStorage)
+  const isAuthenticated = localStorage.getItem('token'); 
+
+  if (requiresAuth && !isAuthenticated) {
+    // กรณี: หน้าต้องล็อกอิน + แต่ไม่มี token
+    // ดีดกลับไปหน้า Login
+    next('/Login');
+  } else {
+    // กรณี: หน้าไม่ต้องล็อกอิน หรือ มี token แล้ว
+    // ปล่อยผ่านไปได้เลย
+    next();
+  }
 });
 
 app.use(router);
@@ -82,7 +106,18 @@ axios.interceptors.response.use((response)=>{
   {
     if (error.response.status === 401 || error.response.status === 500)
     {
-      handleLogOut();
+      const currentRoute = router.currentRoute.value;
+        
+        // ถ้าหน้านั้น requiresAuth = true ถึงจะดีดไป Login
+        if (currentRoute.meta.requiresAuth) {
+           handleLogOut();
+        } else {
+           // ถ้าอยู่หน้า Homepage (ไม่ต้อง Login) แต่ API error 401
+           // แค่ลบ Token ทิ้งเงียบๆ ก็พอ ไม่ต้องเปลี่ยนหน้า
+           localStorage.removeItem("token");
+           // อาจจะเคลียร์ค่าใน Store ด้วย
+           // taskStore.token = null; 
+        }
     }
   }
 })

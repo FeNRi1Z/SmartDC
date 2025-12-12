@@ -61,13 +61,14 @@
       >
       <template #footer>
         <div class="dialog-footer">
-          <el-button @click="dialogVisible = false" class="cancel-button"
+          <el-button @click="dialogVisible = false" class="cancel-button" :disabled="isloading"
             >Cancel</el-button
           >
           <el-button
             type="primary"
             @click="handleConfirm"
             class="confirm-button"
+            :loading="isloading"
           >
             Confirm
           </el-button>
@@ -96,13 +97,14 @@
       <span>Are you sure to cancel your current request?</span>
       <template #footer>
         <div class="dialog-footer">
-          <el-button @click="dialogCancel = false" class="cancel-button"
+          <el-button @click="dialogCancel = false" class="cancel-button" :disabled="isloading"
             >No</el-button
           >
           <el-button
             type="primary"
             @click="handleConfirmCancel"
             class="confirm-button"
+            :loading="isloading"
           >
             Yes
           </el-button>
@@ -137,6 +139,7 @@ export default {
       dialogCancel: false,
       warningRefusetCancel: false,
       package: {},
+      isloading: false,
     };
   },
   props: {
@@ -178,7 +181,8 @@ export default {
       }
     },
     handleConfirmCancel(){
-      this.dialogCancel = false;
+      this.isloading = true;
+      
       axios.post("http://localhost:5182/api/Rack/CancelChangePackage", null, {
         params: {
           rackName: this.id,
@@ -186,6 +190,7 @@ export default {
         },
       })
       .then((response) => {
+        this.dialogCancel = false;
         console.log("this is response from success request ", response.data);
         this.$router.push("/Management/Colocation");
         ElNotification({
@@ -201,10 +206,14 @@ export default {
           message: "Failed to cancel request.",
           type: "error",
         });
-      });
+      }
+      ).finally(() => {
+        this.isloading = false;
+       });
     },
     handleConfirm() {
-      this.dialogVisible = false;
+      this.isloading = true;
+      
       axios
         .post("http://localhost:5182/api/Rack/ChangePackage", null, {
           params: {
@@ -214,6 +223,7 @@ export default {
           },
         })
         .then((response) => {
+          this.dialogVisible = false;
           console.log("this is response from success request ", response.data);
           this.$router.push("/Management/Colocation");
           ElNotification({
@@ -230,7 +240,10 @@ export default {
             message: "Failed to change package.",
             type: "error",
           });
-        });
+        }
+        ).finally(() => {
+          this.isloading = false;
+         });
     },
   },
   beforeCreate() {

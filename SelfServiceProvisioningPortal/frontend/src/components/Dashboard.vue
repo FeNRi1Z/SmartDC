@@ -4,7 +4,9 @@
     <GridLayout
       :layout="currentLayout"
       :col-num="colNum"
-      :row-height="{ lg: 125, md: 125, sm: 135, xs: 125, xxs: 115 }[currentBreakpoint]"
+      :row-height="
+        { lg: 125, md: 125, sm: 135, xs: 125, xxs: 115 }[currentBreakpoint]
+      "
       :is-draggable="false"
       :is-resizable="false"
       :responsive="true"
@@ -42,9 +44,7 @@
             >
               <el-table-column label="Rack" min-width="40px">
                 <template #default="scope">
-                  <strong>{{
-                    scope.row.rack_name
-                  }}</strong>
+                  <strong>{{ scope.row.rack_name }}</strong>
                 </template>
               </el-table-column>
               <el-table-column label="Location">
@@ -55,12 +55,24 @@
               </el-table-column>
               <el-table-column label="Bandwidth">
                 <template #default="scope">
-                  {{ showValue(scope.row.package_bandwidth_?.packages_?.value, scope.row.package_bandwidth_?.packages_?.service_type_?.unit) }}
+                  {{
+                    showValue(
+                      scope.row.package_bandwidth_?.packages_?.value,
+                      scope.row.package_bandwidth_?.packages_?.service_type_
+                        ?.unit
+                    )
+                  }}
                 </template>
               </el-table-column>
               <el-table-column label="Current Draw Cap">
                 <template #default="scope">
-                  {{ showValue(scope.row.package_colocation_?.packages_?.value, scope.row.package_colocation_?.packages_?.service_type_?.unit) }}
+                  {{
+                    showValue(
+                      scope.row.package_colocation_?.packages_?.value,
+                      scope.row.package_colocation_?.packages_?.service_type_
+                        ?.unit
+                    )
+                  }}
                 </template>
               </el-table-column>
             </el-table>
@@ -70,21 +82,34 @@
         <div v-if="item.i === 'service-overview'" class="service-mobile">
           <p class="service-overview-mobile">Service Overview</p>
           <el-scrollbar height="480px" width="400px">
-            <el-card v-for="(item, index) in tableRack" :key="index" class="card-service">
+            <el-card
+              v-for="(item, index) in tableRack"
+              :key="index"
+              class="card-service"
+            >
               <div class="top-content">
-                <h1 class="name-rack">
-                  Rack {{ item.rack_name }}
-                </h1>
+                <h1 class="name-rack">Rack {{ item.rack_name }}</h1>
                 <p class="location-rack">
                   {{ item.room_name }}
                 </p>
               </div>
               <p class="bandwidth-rack">
-                Bandwidth: {{ showValue(item.package_bandwidth_?.packages_?.value, item.package_bandwidth_?.packages_?.service_type_?.unit) }}
+                Bandwidth:
+                {{
+                  showValue(
+                    item.package_bandwidth_?.packages_?.value,
+                    item.package_bandwidth_?.packages_?.service_type_?.unit
+                  )
+                }}
               </p>
               <p class="current-rack">
                 Current Draw Cap:
-                {{ showValue(item.package_colocation_?.packages_?.value, item.package_colocation_?.packages_?.service_type_?.unit) }}
+                {{
+                  showValue(
+                    item.package_colocation_?.packages_?.value,
+                    item.package_colocation_?.packages_?.service_type_?.unit
+                  )
+                }}
               </p>
             </el-card>
           </el-scrollbar>
@@ -92,8 +117,7 @@
         <div v-if="item.i === 'summary'" class="summary-content">
           <el-card class="card-current-bill">
             <p class="header-summary">Current Monthly Bill</p>
-            <p class="body-summary">{{currentBill}} Baht</p>
-            <p class="others-summary">due: 15/12/2025</p>
+            <p class="body-summary">{{ currentBill }} Baht</p>
           </el-card>
           <el-card class="card-total-rack">
             <p class="header-summary">Total Racks</p>
@@ -101,11 +125,13 @@
           </el-card>
           <el-card class="avg-bandwidth">
             <p class="header-summary">Average Bandwidth</p>
-            <span class="body-summary">{{averageBandwidth}}</span> <span>{{bandwidthUnit}}</span>
+            <span class="body-summary">{{ averageBandwidth }}</span>
+            <span>{{ bandwidthUnit }}</span>
           </el-card>
           <el-card class="avg-current-draw-cap">
             <p class="header-summary">Average Current Draw Cap</p>
-            <span class="body-summary">{{ averageCurrentDrawCap }}</span> <span>{{currentDrawCapUnit}}</span>
+            <span class="body-summary">{{ averageCurrentDrawCap }}</span>
+            <span>{{ currentDrawCapUnit }}</span>
           </el-card>
         </div>
 
@@ -150,7 +176,12 @@
               >
                 <template #default="scope">
                   <el-tag
-                    :type="getStatusType(scope.row.status)"
+                    :style="{
+                      backgroundColor: getStatusBackgroundColor(
+                        scope.row.status
+                      ),
+                      color: getStatusColor(scope.row.status),
+                    }"
                     disable-transitions
                   >
                     {{ scope.row.status }}
@@ -166,7 +197,9 @@
           <el-card
             v-for="(item, index) in taskStore.tableEvent.slice(0, 5)"
             :key="index"
-            :class="getStatusClass(item.status)"
+            :style="{
+              color: getStatusBackgroundColor(item.status),
+            }"
           >
             <div class="bottom-detail">
               <span class="material-symbols-outlined unread-dot"> circle </span>
@@ -205,7 +238,6 @@
                   range-separator="to"
                   start-placeholder="Start date"
                   end-placeholder="End date"
-
                 />
               </div>
               <v-chart class="chart" :option="bandwidthUsage" autoresize />
@@ -231,6 +263,7 @@ import {
   LegendComponent,
 } from "echarts/components";
 import VChart, { THEME_KEY } from "vue-echarts";
+import { color } from "echarts";
 use([
   CanvasRenderer,
   LineChart,
@@ -292,8 +325,8 @@ export default {
           text: "Current Draw Cap Usage Over 7 days",
           textStyle: this.chartTitle,
         },
-         tooltip:{
-          trigger: 'axis'
+        tooltip: {
+          trigger: "axis",
         },
         xAxis: {
           type: "category",
@@ -311,8 +344,8 @@ export default {
           text: "Bandwidth Usage Over 7 days",
           textStyle: this.chartTitle,
         },
-        tooltip:{
-          trigger: 'axis'
+        tooltip: {
+          trigger: "axis",
         },
         xAxis: {
           type: "category",
@@ -323,8 +356,8 @@ export default {
           scale: true,
           splitNumber: 3,
         },
-        legend:{
-          data: []
+        legend: {
+          data: [],
         },
         series: [],
       },
@@ -343,27 +376,34 @@ export default {
     [THEME_KEY]: "light",
   },
   computed: {
-    getStatusType() {
-      return (status) => {
-        if (status === "Pending") {
-          return "primary";
-        }
-        else if (status === "Canceled"){
-          return "secondary";
-        } 
-        else if (status === "In Progress") {
-          return "info";
-        } else if (status === "Not Approved") {
-          return "warning";
-        } else if (status === "Success") {
-          return "success";
-        } else if (status === "Unsuccess") {
-          return "danger";
-        }
-      };
-    },
     currentLayout() {
       return this.layout[this.currentBreakpoint] || this.layout.lg;
+    },
+    getStatusBackgroundColor() {
+      return (status) => {
+        if (status === "Pending") {
+          return "#ffc425"; // สีที่คุณกำหนด
+        } else if (status === "Canceled") {
+          return "#a200ff";
+        } else if (status === "In Progress") {
+          return "#00aedb";
+        } else if (status === "Not Approved") {
+          return "#f47835";
+        } else if (status === "Success") {
+          return "#8ec127";
+        } else if (status === "Unsuccess") {
+          return "#d41243";
+        }
+        return "#7F7F7F"; // Default color (เดิมคือสีเทา)
+      };
+    },
+    getStatusColor() {
+      return (status) => {
+        if (status === "Pending") {
+          return "var(--foundationprimarydark-hover)"; // สีที่คุณกำหนด
+        }
+        return "var(--foundation-senarylight-hover)"; // Default color (เดิมคือสีเทา)
+      };
     },
     chartTitle() {
       const width = window.innerWidth;
@@ -387,23 +427,6 @@ export default {
     },
   },
   methods: {
-    getStatusClass(status) {
-
-        if (status === "Pending") {
-          return "status-pending";
-        }else if (status === "Canceled"){
-          return "status-in-canceled";
-        }else if (status === "In Progress") {
-          return "status-in-progress";
-        } else if (status === "Not Approved") {
-          return "status-not-approved";
-        } else if (status === "Success") {
-          return "status-success";
-        } else if (status === "Unsuccess") {
-          return "status-unsuccess";
-        }
-
-    },
     showValue(value, unit) {
       if (value == null || unit == null) {
         return "N/A";
@@ -448,11 +471,15 @@ export default {
         }
       );
     },
-    fillChartData(chartOption, usageTable){
-      if(usageTable.length > 0) {
-        let unit = usageTable[0].resource_usage_[0].service_type_.unit;
-        chartOption.yAxis.name = unit;
+    fillChartData(chartOption, usageTable) {
+      if (!usageTable || usageTable.length === 0) {
+        chartOption.xAxis.data = [];
+        chartOption.series = [];
+        return;
       }
+      let unit = usageTable[0].resource_usage_[0].service_type_.unit;
+      chartOption.yAxis.name = unit;
+
       chartOption.xAxis.data = usageTable[0].resource_usage_.map((entry) =>
         new Date(entry.timestamp).toLocaleString("th-TH", {
           month: "short",
@@ -460,24 +487,25 @@ export default {
           year: "numeric",
         })
       );
-      const seriesData = usageTable.map((rackGroup) =>{
-        const lineData = rackGroup.resource_usage_.map((entry) => entry.volume)
-        return{
+      const seriesData = usageTable.map((rackGroup) => {
+        const lineData = rackGroup.resource_usage_.map((entry) => entry.volume);
+        return {
           name: rackGroup.rack_name,
           data: lineData,
           type: "line",
           label: {
-              show: true,
-              position: "top",
-
-            },
-        }})
+            show: true,
+            position: "top",
+          },
+        };
+      });
       chartOption.series = seriesData;
-
     },
-    fetchAverageResource(){
-      return axios.get("http://localhost:5182/api/Rack/GetAverageResourceValue");
-    }
+    fetchAverageResource() {
+      return axios.get(
+        "http://localhost:5182/api/Rack/GetAverageResourceValue"
+      );
+    },
   },
   watch: {
     async datepickBandwidth(value) {
@@ -515,47 +543,63 @@ export default {
           console.error("Error fetching current draw capacity usage:", error);
         }
       }
-    }
+    },
   },
   async created() {
+    // --- ก้อนที่ 1: ดึง Rack (ไม่เกี่ยวกับกราฟ ไม่เกี่ยวกับบิล) ---
     try {
       const response = await axios.get(
         "http://localhost:5182/api/Rack/GetAllRacksForUser"
       );
-      this.tableRack = response.data.data;
+      this.tableRack = response.data?.data || [];
     } catch (error) {
       console.error("Error fetching racks:", error);
     }
+
+    // --- ก้อนที่ 2: ดึงกราฟ (ถ้าพัง หรือไม่มีค่า ให้มันจบแค่ในนี้) ---
     try {
-      const responseBandwidthUsage = await this.fetchUsageData(
+      // Bandwidth
+      const responseBandwidth = await this.fetchUsageData(
         "Bandwidth",
         null,
         null
       );
-      this.fillChartData(this.bandwidthUsage, responseBandwidthUsage.data.data);
-
-      const responseCurrentDrawCap = await this.fetchUsageData(
-      "Colocation",
-      null,
-      null
+      // ส่ง [] ไปถ้า data เป็น null เพื่อกันบึ้ม
+      this.fillChartData(
+        this.bandwidthUsage,
+        responseBandwidth.data?.data || []
       );
-      this.fillChartData(this.currentDrawCapUsage, responseCurrentDrawCap.data.data);
+
+      // Colocation
+      const responseColo = await this.fetchUsageData("Colocation", null, null);
+      this.fillChartData(
+        this.currentDrawCapUsage,
+        responseColo.data?.data || []
+      );
+    } catch (error) {
+      console.error("Error fetching graphs:", error);
+      // ถึงกราฟ Error บรรทัดข้างล่าง (ก้อนที่ 3) ก็จะยังทำงานต่อได้!
+    }
+
+    // --- ก้อนที่ 3: ดึงบิลและค่าเฉลี่ย (ทำงานต่อแน่นอน 100% แม้กราฟจะว่างเปล่า) ---
+    try {
+      // 3.1 ค่าเฉลี่ย
       const averageResponse = await this.fetchAverageResource();
-      this.averageCurrentDrawCap = averageResponse.data.data.average_current_draw_cap;
-      this.currentDrawCapUnit = averageResponse.data.data.current_draw_cap_unit;
-      this.averageBandwidth = averageResponse.data.data.average_bandwidth;
-      this.bandwidthUnit = averageResponse.data.data.bandwidth_unit;
-      const responsebill = await axios.get(
+      if (averageResponse.data?.data) {
+        const avg = averageResponse.data.data;
+        this.averageCurrentDrawCap = avg.average_current_draw_cap || 0;
+        this.currentDrawCapUnit = avg.current_draw_cap_unit || "";
+        this.averageBandwidth = avg.average_bandwidth || 0;
+        this.bandwidthUnit = avg.bandwidth_unit || "";
+      }
+
+      // 3.2 บิล (พระเอกของเรา)
+      const responseBill = await axios.get(
         "http://localhost:5182/api/Rack/GetCurrentBill"
       );
-      this.currentBill = responsebill.data.data;
-      const responseService = await axios.get(
-        "http://localhost:5182/api/Package/GetAllServicePackages"
-      );
-      console.log("Service Packages:", responseService.data.data);
-
+      this.currentBill = responseBill.data?.data || 0;
     } catch (error) {
-      console.error("Error fetching current usage:", error);
+      console.error("Error fetching bill/summary:", error);
     }
   },
 };
@@ -643,6 +687,7 @@ p {
 .body-summary {
   font-size: 18px;
   font-weight: bold;
+  margin-right: 5px;
 }
 .others-summary {
   font-size: 12px;
@@ -655,26 +700,7 @@ p {
   font-size: 14px;
   height: 35px;
   border-radius: 20px;
-  background-color: white;
   border: 1px solid var(--foundation-accentnormal);
-  color: var(--foundationprimarydark-hover);
-}
-.el-tag--info {
-  background-color: var(--foundation-quinarynormal);
-}
-.el-tag--secondary {
-  background-color: var(--foundation-septenarynormal-active);
-}
-.el-tag--success {
-  background-color: var(--foundationsecondarynormal);
-  color: var(--foundation-senarylight-hover);
-}
-.el-tag--warning {
-  background-color: var(--foundation-senarynormal);
-}
-.el-tag--danger {
-  background-color: red;
-  color: var(--foundation-senarylight-hover);
 }
 :deep(.el-table th.status-column-center .cell) {
   text-align: center !important;
@@ -698,10 +724,10 @@ p {
 .graph-bandwidth {
   width: 48%;
 }
-.graph-current{
+.graph-current {
   margin-left: 2%;
 }
-.graph-bandwidth{
+.graph-bandwidth {
   margin-right: 2%;
 }
 .usage-header {
@@ -710,7 +736,7 @@ p {
   font-size: clamp(18px, 20px, 22px);
   font-weight: bold;
 }
-.header-graph{
+.header-graph {
   display: flex;
   justify-content: space-between;
   align-items: center;
@@ -720,7 +746,7 @@ p {
   --el-date-picker-border-color: var(--foundation-accentnormal);
   --el-date-picker-hover-border-color: var(--foundationprimarynormal);
 }
-.title-usage{
+.title-usage {
   margin-right: 20%;
   width: 70%;
   font-weight: bold;
@@ -736,36 +762,18 @@ p {
   opacity: 1;
   transition: all 0.3s ease; /* เพิ่ม transition ให้มันนุ่มนวล */
 }
-.el-card.status-pending  {
-  color: var(--foundationprimarydark-hover);
-}
-.el-card.status-in-canceled  {
-  color: var(--foundation-septenarydark-active);
-}
-.el-card.status-success  {
-  color: var(--foundationsecondarynormal);
-}
-.el-card.status-unsuccess  {
-  color: red;
-}
-.el-card.status-not-approved  {
-  color: var(--foundation-senarynormal);
-}
-.el-card.status-in-progress  {
-  color: var(--foundation-quinarynormal);
-}
+
 @media screen and (max-width: 1050px) {
   .dashboard-container {
     width: 95%;
     padding: 0 10px;
   }
-  .el-card{
+  .el-card {
     width: clamp(120px, 170px, 190px);
   }
-  .el-tag{
+  .el-tag {
     font-size: 12px;
   }
-
 }
 @media screen and (max-width: 810px) {
   .el-table,
@@ -794,10 +802,10 @@ p {
   .graph-bandwidth {
     width: 90%;
   }
-  .graph-current{
+  .graph-current {
     margin-left: 0;
   }
-  .usage-header{
+  .usage-header {
     font-size: 16px;
   }
 }
@@ -822,7 +830,7 @@ p {
   }
   .summary-content .el-card {
     max-width: 160px;
-    height: 90px;
+    height: 80px;
   }
   .header-summary {
     font-size: clamp(10px, 14px, 16px);
@@ -834,7 +842,7 @@ p {
   .others-summary {
     font-size: clamp(8px, 10px, 12px);
   }
-  h1{
+  h1 {
     font-size: 16px;
   }
   .events-mobile .el-card {
@@ -856,7 +864,7 @@ p {
     width: 90%;
     max-width: 420px;
   }
-  .card-service{
+  .card-service {
     padding: 5px;
   }
   .top-content {
@@ -875,13 +883,12 @@ p {
   .bandwidth-rack {
     font-size: 13px;
   }
-  .title-usage{
-  width: 45%;
-  font-size: 14px;
-}
-:deep(.el-date-editor .el-range-input) {
-  font-size: 12px !important;
-}
+  .title-usage {
+    width: 45%;
+    font-size: 14px;
+  }
+  :deep(.el-date-editor .el-range-input) {
+    font-size: 12px !important;
+  }
 }
 </style>
-

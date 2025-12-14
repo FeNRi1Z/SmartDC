@@ -52,7 +52,7 @@ const router = createRouter({
       }),
       meta: { requiresAuth: true }
     },
-    { path: "/Management/Bandwidth", component: BandwidthRack },
+    { path: "/Management/Bandwidth", component: BandwidthRack, meta: { requiresAuth: true } },
     {
       path: "/Management/Bandwidth/:id",
       name: "BandwidthPackage",

@@ -9,7 +9,8 @@
         class="filter-button"
         type="primary"
         @click="dialogVisible = true"
-        ><span class="material-symbols-outlined filter-icon"> filter_alt </span> Filter</el-button
+        ><span class="material-symbols-outlined filter-icon"> filter_alt </span>
+        Filter</el-button
       >
     </div>
     <el-table
@@ -31,7 +32,10 @@
       :row-class-name="tableRowClassName"
     >
       <el-table-column prop="rack_package_.rack_.rack_name" label="Rack" />
-      <el-table-column prop="rack_package_.rack_.room_.room_name" label="Location" />
+      <el-table-column
+        prop="rack_package_.rack_.room_.room_name"
+        label="Location"
+      />
       <el-table-column label="Current Package">
         <template #default="scope">
           {{
@@ -55,16 +59,24 @@
       >
         <div class="top-detail">
           <h3 class="name-package">{{ item.rack_package_.rack_.rack_name }}</h3>
-          <p class="location-package">Room {{ item.rack_package_.rack_.room_.room_name }}</p>
+          <p class="location-package">
+            Room {{ item.rack_package_.rack_.room_.room_name }}
+          </p>
         </div>
         <div class="bottom-detail">
           <span class="current-package">
-            {{ showValue(
-              item.rack_package_.packages_?.value,
-              item.rack_package_.packages_?.service_type_.unit
-            ) }}
+            {{
+              showValue(
+                item.rack_package_.packages_?.value,
+                item.rack_package_.packages_?.service_type_.unit
+              )
+            }}
           </span>
-          <el-tag :type="getStatusType(item.self_service_event_?.status)" disable-transitions>
+          <el-tag
+            :style="{
+              backgroundColor: getStatusBackgroundColor(item.self_service_event_?.status),color: getStatusColor(item.self_service_event_?.status) }"
+            disable-transitions
+          >
             {{ item.self_service_event_?.status }}
           </el-tag>
         </div>
@@ -120,11 +132,64 @@
         </div>
       </template>
     </el-dialog>
+    <el-dialog v-model="dialogWarning" title="Warning" width="400" draggable>
+      <span
+        >You cannot change package while your request is still Pending or In
+        Progress.</span
+      >
+      <p>Please wait until your current request is processed</p>
+      <p>Or click "Cancel package change" to cancel your current request.</p>
+      <template #footer>
+        <div class="dialog-footer">
+          <el-button
+            class="cancel-button"
+            type="default"
+            @click="handleCancelInside"
+          >
+            Cancel package change
+          </el-button>
+          <el-button
+            type="primary"
+            @click="dialogWarning = false"
+            class="other-button"
+            >Close</el-button
+          >
+        </div>
+      </template>
+    </el-dialog>
+
+    <el-dialog
+      v-model="dialogCancel"
+      title="Cancel Request"
+      width="400"
+      draggable
+    >
+      <span>Are you sure to cancel your current request?</span>
+      <template #footer>
+        <div class="dialog-footer">
+          <el-button
+            @click="dialogCancel = false"
+            class="cancel-button"
+            :disabled="isloading"
+            >No</el-button
+          >
+          <el-button
+            type="primary"
+            @click="handleConfirmCancel"
+            class="confirm-button"
+            :loading="isloading"
+          >
+            Yes
+          </el-button>
+        </div>
+      </template>
+    </el-dialog>
   </div>
 </template>
 
 <script>
 import axios from "axios";
+import { ElNotification } from "element-plus";
 import { useTaskStore } from "../Stores/TaskStore";
 export default {
   name: "BandwidthRack",
@@ -132,6 +197,9 @@ export default {
     return {
       currentRow: null,
       dialogVisible: false,
+      dialogWarning: false,
+      dialogCancel: false,
+      isloading: false,
       selectLocation: [],
       selectLocationOptions: [],
       selectStatus: [],
@@ -146,7 +214,7 @@ export default {
       ],
     };
   },
-  setup(){
+  setup() {
     const taskStore = useTaskStore();
     return { taskStore };
   },
@@ -165,27 +233,42 @@ export default {
       }
       return this.taskStore.tableRackBandwidth.data.filter(
         (rack) =>
-          this.selectLocation.includes(rack.rack_package_.rack_.room_.room_name) &&
-          this.selectStatus.includes(rack.self_service_event_?.status)
+          this.selectLocation.includes(
+            rack.rack_package_.rack_.room_.room_name
+          ) && this.selectStatus.includes(rack.self_service_event_?.status)
       );
     },
     setLocation() {
-      return new Set(this.taskStore.tableRackBandwidth.data.map((rack) => rack.rack_package_.rack_.room_.room_name));
+      return new Set(
+        this.taskStore.tableRackBandwidth.data.map(
+          (rack) => rack.rack_package_.rack_.room_.room_name
+        )
+      );
     },
-    getStatusType() {
+    getStatusBackgroundColor() {
       return (status) => {
         if (status === "Pending") {
-          return "primary";
+          return "#ffc425"; // สีที่คุณกำหนด
+        } else if (status === "Canceled") {
+          return "#a200ff";
         } else if (status === "In Progress") {
-          return "info";
+          return "#00aedb";
         } else if (status === "Not Approved") {
-          return "warning";
+          return "#f47835";
         } else if (status === "Success") {
-          return "success";
+          return "#8ec127";
         } else if (status === "Unsuccess") {
-          return "danger";
+          return "#d41243";
         }
-        return "";
+        return "#7F7F7F"; // Default color (เดิมคือสีเทา)
+      };
+    },
+    getStatusColor(){
+      return (status) => {
+        if (status === "Pending") {
+          return "var(--foundationprimarydark-hover)"; // สีที่คุณกำหนด
+        } 
+        return "var(--foundation-senarylight-hover)"; // Default color (เดิมคือสีเทา)
       };
     },
   },
@@ -195,7 +278,8 @@ export default {
         return {
           backgroundColor: "var(--foundation-quinarynormal)",
         };
-      }},
+      }
+    },
     handleCurrentChange(val) {
       this.currentRow = val;
     },
@@ -203,12 +287,62 @@ export default {
       return row === this.currentRow ? "custom-current-row" : "";
     },
     goToNextPage() {
-      console.log(this.currentRow.rack_package_)
-      this.$router.push({
-        name: "BandwidthPackage", // ใช้ชื่อ route
-        params: { id: this.currentRow.rack_package_.rack_.rack_name}, // ต้องตรงกับ :id ใน path
-        query: { status: this.currentRow.self_service_event_?.status}
-      });
+      if (this.currentRow == null) {
+        ElNotification({
+          title: "Warning",
+          message: "Please select a row before proceeding.",
+          type: "warning",
+        });
+      }
+      if (
+        this.currentRow.self_service_event_?.status === "Pending" ||
+        this.currentRow.self_service_event_?.status === "In Progress"
+      ) {
+        this.dialogWarning = true;
+      } else {
+        console.log(this.currentRow.rack_package_);
+        this.$router.push({
+          name: "ColocationPackage", // ใช้ชื่อ route
+          params: { id: this.currentRow.rack_package_.rack_.rack_name }, // ต้องตรงกับ :id ใน path
+          query: { status: this.currentRow.self_service_event_?.status },
+        });
+      }
+    },
+    handleCancelInside() {
+      this.dialogWarning = false;
+      this.dialogCancel = true;
+    },
+    handleConfirmCancel() {
+      this.isloading = true;
+
+      axios
+        .post("http://localhost:5182/api/Rack/CancelChangePackage", null, {
+          params: {
+            rackName: this.currentRow.rack_package_.rack_.rack_name,
+            serviceType: "Colocation",
+          },
+        })
+        .then((response) => {
+          this.dialogCancel = false;
+          console.log("this is response from success request ", response.data);
+          this.$router.push("/Management/Colocation");
+          ElNotification({
+            title: "Success",
+            message: "Your request has been cancelled.",
+            type: "success",
+          });
+        })
+        .catch((error) => {
+          console.error("Error cancelling request:", error);
+          ElNotification({
+            title: "Error",
+            message: "Failed to cancel request.",
+            type: "error",
+          });
+        })
+        .finally(() => {
+          this.isloading = false;
+        });
     },
     handleConfirm() {
       this.dialogVisible = false;
@@ -292,12 +426,22 @@ h1 {
   color: var(--foundation-septenarylight-hover);
   padding: clamp(10px, 1vw + 0.5rem, 20px);
   margin-top: 3%;
-
 }
 .next-page:hover {
   background-color: var(--foundationprimarynormal);
   color: var(--foundation-septenarylight-hover);
 }
+.next-page:active {
+  background-color: var(
+    --foundationsecondarynormal
+  ); /* กลับเป็นสีปกติเมื่อกดเสร็จ */
+  color: var(--foundation-septenarylight-hover);
+}
+.next-page:focus {
+  background-color: var(--foundationsecondarynormal);
+  color: var(--foundation-septenarylight-hover);
+}
+
 .el-table .custom-current-row {
   background-color: var(--foundation-quinarynormal) !important;
 }
@@ -352,10 +496,11 @@ h1 {
   .mobile-view {
     width: 90%;
   }
-  h3{
+  h3 {
     font-size: 20px;
   }
-  .bottom-detail,.top-detail {
+  .bottom-detail,
+  .top-detail {
     display: flex;
     justify-content: space-between;
     align-items: center;
@@ -363,25 +508,7 @@ h1 {
   .el-tag {
     font-size: clamp(10px, 12px, 14px);
     border-radius: 20px;
-    background-color: white;
     border: 1px solid var(--foundation-accentnormal);
-    color: var(--foundationprimarydark-hover);
-  }
-  .el-tag--info {
-    background-color: var(--foundation-quinarynormal);
-  }
-  .el-tag--secondary {
-  background-color: var(--foundation-septenarynormal-active);
-}
-  .el-tag--success {
-    background-color: var(--foundationsecondarynormal);
-    color: var(--foundation-senarylight-hover);
-  }
-  .el-tag--warning {
-    background-color: var(--foundation-senarynormal);
-  }
-  .el-tag--danger {
-    background-color: red;
     color: var(--foundation-senarylight-hover);
   }
 }
@@ -389,28 +516,27 @@ h1 {
   h1 {
     font-size: 24px;
   }
-  h3{
+  h3 {
     font-size: 20px;
   }
-  .el-card{
+  .el-card {
     width: 100%;
     font-size: 16px;
     --el-card-padding: 10px;
     padding-left: 10px;
     padding-right: 10px;
   }
-  .colocation-detail-section{
+  .colocation-detail-section {
     margin-bottom: 3%;
   }
-  .colocation-detail-section .el-button{
+  .colocation-detail-section .el-button {
     font-size: 12px;
   }
   .button-next {
     width: 90%;
   }
-  .next-page{
+  .next-page {
     margin-top: 5%;
   }
-  
 }
 </style>

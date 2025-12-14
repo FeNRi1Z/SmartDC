@@ -59,7 +59,13 @@
       <div class="bottom-detail">
         <p class="date">{{ item.timestamp.toLocaleString("th-TH") }}</p>
 
-        <el-tag :type="getStatusType(item.status)" disable-transitions>
+        <el-tag
+          :style="{
+            backgroundColor: getStatusBackgroundColor(item.status),
+            color: getStatusColor(item.status),
+          }"
+          disable-transitions
+        >
           {{ item.status }}
         </el-tag>
       </div>
@@ -142,9 +148,9 @@ export default {
       statusOptions: [
         "Pending",
         "Canceled",
+        "Not Approved",
         "In Progress",
         "Success",
-        "Not Approved",
         "Unsuccess",
       ],
       pageSize: 6,
@@ -181,19 +187,30 @@ export default {
           ) && this.selectStatus.includes(event.status)
       );
     },
-    getStatusType() {
+    getStatusBackgroundColor() {
       return (status) => {
         if (status === "Pending") {
-          return "primary";
+          return "#ffc425"; // สีที่คุณกำหนด
+        } else if (status === "Canceled") {
+          return "#a200ff";
         } else if (status === "In Progress") {
-          return "info";
+          return "#00aedb";
         } else if (status === "Not Approved") {
-          return "warning";
+          return "#f47835";
         } else if (status === "Success") {
-          return "success";
+          return "#8ec127";
         } else if (status === "Unsuccess") {
-          return "danger";
+          return "#d41243";
         }
+        return "#7F7F7F"; // Default color (เดิมคือสีเทา)
+      };
+    },
+    getStatusColor() {
+      return (status) => {
+        if (status === "Pending") {
+          return "var(--foundationprimarydark-hover)"; // สีที่คุณกำหนด
+        }
+        return "var(--foundation-senarylight-hover)"; // Default color (เดิมคือสีเทา)
       };
     },
     idtoWatch() {
@@ -201,15 +218,14 @@ export default {
     },
   },
   methods: {
-    formatEventDetail(item){
-      const typeVame = item.to_package_?.service_type_?.type_name
-      const toValue = item.to_package_?.value
-      const unit = item.to_package_?.service_type_?.unit
-      if(item.from_package_ == null){
+    formatEventDetail(item) {
+      const typeVame = item.to_package_?.service_type_?.type_name;
+      const toValue = item.to_package_?.value;
+      const unit = item.to_package_?.service_type_?.unit;
+      if (item.from_package_ == null) {
         return `Change ${typeVame} to ${toValue} ${unit}`;
-      }
-      else{
-        const fromValue = item.from_package_?.value
+      } else {
+        const fromValue = item.from_package_?.value;
         return `Change ${typeVame} From ${fromValue} ${unit} To ${toValue} ${unit}`;
       }
     },
@@ -221,18 +237,35 @@ export default {
       }
       if (column.property === "status") {
         if (row.status === "Pending") {
-          return { backgroundColor: "#FFFFFF" };
-        } else if (row.status === "Canceled"){
-          return { backgroundColor: "var(--foundation-septenarydark-active)" };
-        }
-         else if (row.status === "In Progress") {
-          return { backgroundColor: "var(--foundation-quinarynormal)" };
+          return {
+            backgroundColor: "#ffc425",
+            color: "var(--foundationprimarydark-hover)",
+          };
+        } else if (row.status === "Canceled") {
+          return {
+            backgroundColor: "#a200ff",
+            color: "var(--foundation-senarylight-hover)",
+          };
+        } else if (row.status === "In Progress") {
+          return {
+            backgroundColor: "#00aedb",
+            color: "var(--foundation-senarylight-hover)",
+          };
         } else if (row.status === "Not Approved") {
-          return { backgroundColor: "var(--foundation-senarynormal)" };
+          return {
+            backgroundColor: "#f47835",
+            color: "var(--foundation-senarylight-hover)",
+          };
         } else if (row.status === "Success") {
-          return { backgroundColor: "var(--foundationsecondarynormal)" };
+          return {
+            backgroundColor: "#8ec127",
+            color: "var(--foundation-senarylight-hover)",
+          };
         } else if (row.status === "Unsuccess") {
-          return { backgroundColor: "#F8D7DA" };
+          return {
+            backgroundColor: "#d41243",
+            color: "var(--foundation-senarylight-hover)",
+          };
         }
       }
       return {};
@@ -276,32 +309,36 @@ export default {
       const sortOrder = order;
       this.taskStore.fetchData(sortBy, sortOrder);
     },
+    // ใน Events.vue -> methods
+
     findAndHighlight(id) {
-      console.log("Finding and highlighting ID:", id);
+      // 1. หา Index จากข้อมูล (Logic นี้ทำงานได้แม้ DOM ยังไม่มา)
       const targetIndex = this.filteredTableEvent.findIndex(
         (event) => event.id === id
       );
-      console.log("Target Index:", targetIndex);
-      if (targetIndex === -1) {
-        return;
-      }
+
+      if (targetIndex === -1) return;
+
+      // 2. คำนวณหน้า (Page)
       const targetPage = Math.floor(targetIndex / this.pageSize) + 1;
-      console.log("Target Page:", targetPage);
       this.currentPage = targetPage;
-      console.log("Current Page Set To:", this.currentPage);
       this.currentRow = this.filteredTableEvent[targetIndex];
-      this.$nextTick(() => {
+
+      // 3. สั่ง Scroll (ต้องรอ DOM)
+      // แก้ตรงนี้: ใช้ setTimeout แทน nextTick เพื่อรอให้ el-table เรนเดอร์เสร็จชัวร์ๆ
+      setTimeout(() => {
         const rowElement = this.$el.querySelector(".custom-current-row");
-        console.log("Row Element:", rowElement);
+
         if (rowElement) {
           rowElement.scrollIntoView({ behavior: "smooth", block: "center" });
-          return;
+        } else {
+          // Fallback สำหรับ Mobile Card View
+          const cardElement = this.$el.querySelector(`#event-card-${id}`);
+          if (cardElement) {
+            cardElement.scrollIntoView({ behavior: "smooth", block: "center" });
+          }
         }
-        const cardElement = this.$el.querySelector(`#event-card-${id}`);
-        if (cardElement) {
-          cardElement.scrollIntoView({ behavior: "smooth", block: "center" });
-        }
-      });
+      }, 100); // รอ 100ms (เพียงพอสำหรับตาเปล่าและ DOM)
     },
   },
   watch: {
@@ -402,16 +439,16 @@ h1 {
   h1 {
     font-size: 24px;
   }
-  .event-header{
+  .event-header {
     width: 75%;
   }
-  .filter-button{
+  .filter-button {
     width: 65px;
   }
-  .filter-icon{
+  .filter-icon {
     font-size: 16px;
   }
-  .el-button{
+  .el-button {
     font-size: 12px;
   }
   .el-card {
@@ -425,7 +462,7 @@ h1 {
     color: var(--foundationprimarynormal);
     font-family: "Inter", Helvetica;
   }
-  :deep(.el-card__body){
+  :deep(.el-card__body) {
     width: 97%;
   }
   .top-detail,
@@ -447,37 +484,17 @@ h1 {
   .date {
     font-size: 10px;
   }
-  .el-pagination{
+  .el-pagination {
     width: 75%;
     --el-pagination-font-size: 12px;
     --el-pagination-button-width: 26px;
     --el-pagination-button-height: 32px;
   }
 
-  .el-tag {
+  .el-card .el-tag {
     font-size: clamp(10px, 10px, 14px);
     border-radius: 20px;
-    background-color: white;
     border: 1px solid var(--foundation-accentnormal);
-    color: var(--foundationprimarydark-hover);
   }
-  .el-tag--info {
-    background-color: var(--foundation-quinarynormal);
-  }
-  .el-tag--secondary {
-  background-color: var(--foundation-septenarynormal-active);
-}
-  .el-tag--success {
-    background-color: var(--foundationsecondarynormal);
-    color: var(--foundation-senarylight-hover);
-  }
-  .el-tag--warning {
-    background-color: var(--foundation-senarynormal);
-  }
-  .el-tag--danger {
-    background-color: red;
-    color: var(--foundation-senarylight-hover);
-  }
-  
 }
 </style>

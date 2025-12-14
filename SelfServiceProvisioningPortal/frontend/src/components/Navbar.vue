@@ -243,7 +243,10 @@ export default {
 
         if (status === "Pending") {
           return "status-pending";
-        } else if (status === "In Progress") {
+        }else if (status === "Canceled") {
+          return "status-canceled";
+        } 
+        else if (status === "In Progress") {
           return "status-in-progress";
         } else if (status === "Not Approved") {
           return "status-not-approved";
@@ -415,18 +418,23 @@ export default {
   transition: all 0.3s ease; /* เพิ่ม transition ให้มันนุ่มนวล */
 }
 .el-menu--popup .el-menu-item.status-pending .unread-dot {
-  color: var(--foundationprimarydark-hover);
+  color: #ffc425;
 }
-.el-menu--popup .el-menu-item.status-success .unread-dot {
-  color: var(--foundationsecondarynormal);
-}
-.el-menu--popup .el-menu-item.status-unsuccess .unread-dot {
-  color: red;
-}
-.el-menu--popup .el-menu-item.status-not-approved .unread-dot {
-  color: var(--foundation-senarynormal);
+.el-menu--popup .el-menu-item.status-canceled .unread-dot {
+  color: #a200ff;
 }
 .el-menu--popup .el-menu-item.status-in-progress .unread-dot {
-  color: var(--foundation-quinarynormal);
+  color: #00aedb;
 }
+.el-menu--popup .el-menu-item.status-not-approved .unread-dot {
+  color: #f47835;
+}
+.el-menu--popup .el-menu-item.status-success .unread-dot {
+  color: #8ec127;
+}
+.el-menu--popup .el-menu-item.status-unsuccess .unread-dot {
+  color: #d41243;
+}
+
+
 </style>

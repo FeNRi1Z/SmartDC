@@ -40,9 +40,7 @@
         <p>{{ item.package_details }}</p>
       </el-card>
       <div class="all-button">
-        <el-button class="cancel-button" type="default" @click="handleCancel">
-          Cancel
-        </el-button>
+        
         <el-button class="confirm-button" type="primary" @click="handleCheck"
           >Confirm</el-button
         >
@@ -75,53 +73,7 @@
         </div>
       </template>
     </el-dialog>
-    <el-dialog v-model="dialogWarning" title="Warning" width="400" draggable>
-      <span
-        >You cannot change package while your request is still Pending or In
-        Progress.</span
-      >
-      <p>Please wait until your current request is processed</p>
-      <p>
-        Or click "Select other rack" to return to Colocation Management page
-      </p>
-      <template #footer>
-        <div class="dialog-footer">
-          <el-button @click="dialogWarning = false"> Close </el-button>
-          <el-button type="primary" @click="$router.back()" class="other-button"
-            >Select other rack</el-button
-          >
-        </div>
-      </template>
-    </el-dialog>
-    <el-dialog v-model="dialogCancel" title="Cancel Request" width="400" draggable>
-      <span>Are you sure to cancel your current request?</span>
-      <template #footer>
-        <div class="dialog-footer">
-          <el-button @click="dialogCancel = false" class="cancel-button" :disabled="isloading"
-            >No</el-button
-          >
-          <el-button
-            type="primary"
-            @click="handleConfirmCancel"
-            class="confirm-button"
-            :loading="isloading"
-          >
-            Yes
-          </el-button>
-        </div>
-      </template>
-    </el-dialog>
-    <el-dialog v-model="warningRefusetCancel" title="Warning" width="400" draggable>
-      <span>You cannot cancel request while your request is In Progress or other status except Pending.</span>
-      <p>Please wait until your current request is processed</p>
-      <template #footer>
-        <div class="dialog-footer">
-          <el-button @click="warningRefusetCancel = false">
-            Close
-          </el-button>
-        </div>
-      </template>
-    </el-dialog>
+  
   </div>
 </template>
 
@@ -135,9 +87,6 @@ export default {
       currentPackages: [],
       selectPackage: null,
       dialogVisible: false,
-      dialogWarning: false,
-      dialogCancel: false,
-      warningRefusetCancel: false,
       package: {},
       isloading: false,
     };
@@ -164,6 +113,14 @@ export default {
   },
   methods: {
     handleCheck() {
+      if(this.selectPackage === null){
+        ElNotification({
+          title: "Warning",
+          message: "Please select a package to proceed.",
+          type: "warning",
+        });
+        return;
+      }
       if (this.status === "Pending" || this.status === "In Progress") {
         this.dialogWarning = true;
       } else {
@@ -173,44 +130,7 @@ export default {
     handleCardClick(item) {
       this.selectPackage = item;
     },
-    handleCancel() {
-      if (this.status === "Pending") {
-        this.dialogCancel = true;
-      } else {
-        this.warningRefusetCancel = true;
-      }
-    },
-    handleConfirmCancel(){
-      this.isloading = true;
-      
-      axios.post("http://localhost:5182/api/Rack/CancelChangePackage", null, {
-        params: {
-          rackName: this.id,
-          serviceType: "Colocation",
-        },
-      })
-      .then((response) => {
-        this.dialogCancel = false;
-        console.log("this is response from success request ", response.data);
-        this.$router.push("/Management/Colocation");
-        ElNotification({
-          title: "Success",
-          message: "Your request has been cancelled.",
-          type: "success",
-        });
-      })
-      .catch((error) => {
-        console.error("Error cancelling request:", error);
-        ElNotification({
-          title: "Error",
-          message: "Failed to cancel request.",
-          type: "error",
-        });
-      }
-      ).finally(() => {
-        this.isloading = false;
-       });
-    },
+    
     handleConfirm() {
       this.isloading = true;
       

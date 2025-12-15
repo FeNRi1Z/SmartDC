@@ -38,8 +38,8 @@
       <span>Do you sure to change your information?</span>
       <template #footer>
         <div class="dialog-footer">
-          <el-button @click="dialogVisible = false">Cancel</el-button>
-          <el-button type="primary" @click="handleConfirm"> Confirm </el-button>
+          <el-button @click="dialogVisible = false" class="cancel-button">Cancel</el-button>
+          <el-button type="primary" @click="handleConfirm" class="confirm-button"> Confirm </el-button>
         </div>
       </template>
     </el-dialog>
@@ -237,22 +237,22 @@ h1 {
   margin-left: auto;
   margin-right: 3%;
 }
-.cancel {
-  background-color: var(--foundationseptenarynormal);
+.cancel,.cancel-button {
+  background-color: white;
   border-color: var(--foundationsecondarynormal);
   color: var(--foundationsecondarynormal);
   border-radius: 5px;
 }
-.cancel:hover {
-  background-color: white;
+.cancel:hover,.cancel-button:hover {
+  background-color: var(--foundationseptenarynormal);
   color: var(--foundationsecondarynormal);
 }
-.save {
+.save,.confirm-button {
   background-color: var(--foundationsecondarynormal);
   color: var(--foundationseptenarynormal);
   border-radius: 5px;
 }
-.save:hover {
+.save:hover,.confirm-button:hover {
   background-color: var(--foundationprimarynormal);
   color: var(--foundationseptenarynormal);
 }

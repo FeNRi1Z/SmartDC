@@ -32,15 +32,23 @@
             :label="item.email"
             :value="item.email"
           >
-            <span>{{ item.email }}</span>
+            <div class="option-left-content">
+              <span>{{ item.email }}</span>
+
+              <el-icon v-if="item.is_selected" class="check-icon">
+                <Check />
+              </el-icon>
+            </div>
+
             <el-icon
               class="delete-icon"
-              @click="
+              @click.stop="
                 emailSelect = item.email;
                 this.dialogVisibledelete = true;
               "
-              ><CloseBold
-            /></el-icon>
+            >
+              <CloseBold />
+            </el-icon>
           </el-option>
         </el-select>
         <el-button type="primary" class="save-button" @click="Save"
@@ -73,8 +81,8 @@
       <span>Do you sure to change email to receive notifications?</span>
       <template #footer>
         <div class="dialog-footer">
-          <el-button @click="dialogVisiblesave = false">Cancel</el-button>
-          <el-button type="primary" @click="handleConfirm"> Confirm </el-button>
+          <el-button @click="dialogVisiblesave = false" class="cancel-button">Cancel</el-button>
+          <el-button type="primary" @click="handleConfirm" class="confirm-button"> Confirm </el-button>
         </div>
       </template>
     </el-dialog>
@@ -139,7 +147,7 @@ export default {
   methods: {
     async Save() {
       try {
-        await this.$refs.EmailFormRef.validateField(("emailSelect"));
+        await this.$refs.EmailFormRef.validateField("emailSelect");
         console.log("Validation passed");
         this.dialogVisiblesave = true;
       } catch (error) {
@@ -152,29 +160,57 @@ export default {
         this.dialogVisiblesave = false;
       }
     },
+    // ใน methods: { ... }
+
     async addEmail() {
       try {
         await this.$refs.EmailFormRef.validateField("newEmail");
-        axios
+
+        await axios
           .post("http://localhost:5182/api/User/AddClientEmail", null, {
             params: {
               newClientEmail: this.formEmail.newEmail,
             },
           })
           .then((response) => {
-            ElNotification({
-              title: "Success",
-              message: "New email has been added.",
-              type: "success",
-            });
+            // --- จุดที่ต้องแก้ครับ ---
+
+            // 1. เช็คว่า Backend ตอบกลับมาว่า Success จริงหรือเปล่า?
+            // (ดูตามตัวแปรใน C# คือ res.Success ซึ่ง JSON มักจะเป็นตัวเล็ก success)
+            if (response.data.success) {
+              // กรณีสำเร็จจริง (Success = true)
+              ElNotification({
+                title: "Success",
+                message: "New email has been added.",
+                type: "success",
+              });
+
+              // ใช้ resetFields เพื่อเคลียร์ค่า + เคลียร์ตัวแดง
+              this.$refs.EmailFormRef.resetFields("newEmail");
+
+              this.fetchData();
+            } else {
+              // กรณีไม่สำเร็จ (Success = false) เช่น อีเมลซ้ำ
+              // ให้แสดง Error Message ที่ส่งมาจาก Backend (res.Message)
+              ElNotification({
+                title: "Error",
+                message: response.data.message || "Failed to add email.",
+                type: "error",
+              });
+
+              // ไม่ต้องเคลียร์ค่า input ผู้ใช้จะได้แก้ต่อได้เลย
+            }
           });
       } catch (error) {
-        console.error("Validation failed:", error);
-        ElNotification({
-          title: "Error",
-          message: error.newEmail[0].message,
-          type: "error",
-        });
+        // อันนี้สำหรับ Network Error หรือ Validation Error
+        console.error("Failed:", error);
+        if (error && error.newEmail) {
+          ElNotification({
+            title: "Error",
+            message: error.newEmail[0].message,
+            type: "error",
+          });
+        }
       }
     },
     async handleConfirm() {
@@ -189,6 +225,7 @@ export default {
           }
         );
         this.dialogVisiblesave = false;
+        this.fetchData();
         ElNotification({
           title: "Success",
           message: "Your Email to receive notifications has been changed.",
@@ -210,7 +247,7 @@ export default {
           }
         );
         console.log(response.data);
-        this.formEmail.emailSelect = "";
+        this.$refs.EmailFormRef.resetFields("emailSelect");
         this.dialogVisibledelete = false;
         ElNotification({
           title: "Success",
@@ -341,22 +378,22 @@ h3 {
   width: 12%;
   height: 40px;
 }
-.add-email-button {
-  background-color: var(--foundationseptenarynormal);
-  color: var(--foundationsecondarynormal);
-  border-color: var(--foundationsecondarynormal);
-}
-.add-email-button:hover {
+.add-email-button,.cancel-button {
   background-color: white;
   color: var(--foundationsecondarynormal);
   border-color: var(--foundationsecondarynormal);
 }
+.add-email-button:hover,.cancel-button:hover {
+  background-color: var(--foundationseptenarynormal);
+  color: var(--foundationsecondarynormal);
+  border-color: var(--foundationsecondarynormal);
+}
 
-.save-button {
+.save-button,.confirm-button {
   background-color: var(--foundationsecondarynormal);
   color: var(--foundationseptenarynormal);
 }
-.save-button:hover {
+.save-button:hover,.confirm-button:hover {
   background-color: var(--foundationprimarynormal);
   color: var(--foundationseptenarynormal);
 }
@@ -401,7 +438,7 @@ h3 {
     margin-right: 0%;
   }
   .select-email-container,
-.add-email-container {
+  .add-email-container {
     margin-bottom: 5%;
   }
 }

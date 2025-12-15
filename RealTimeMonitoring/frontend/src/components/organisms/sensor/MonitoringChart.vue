@@ -225,6 +225,15 @@ export default {
             return [start, end];
           },
         },
+        {
+          text: '1 Oct - 7 Oct',
+          value: () => {
+            const year = new Date().getFullYear();
+            const start = new Date(year, 9, 1);
+            const end = new Date(year, 9, 7);
+            return [start, end];
+          },
+        },
       ],
       bucketOptions: [
         '1 minute',

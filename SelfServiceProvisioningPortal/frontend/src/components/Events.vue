@@ -226,7 +226,7 @@ export default {
         return `Change ${typeVame} to ${toValue} ${unit}`;
       } else {
         const fromValue = item.from_package_?.value;
-        return `Change ${typeVame} From ${fromValue} ${unit} To ${toValue} ${unit}`;
+        return `Change ${typeVame} From ${fromValue} ${item.from_package_?.service_type_?.unit} To ${toValue} ${unit}`;
       }
     },
     cellStyle({ row, column }) {

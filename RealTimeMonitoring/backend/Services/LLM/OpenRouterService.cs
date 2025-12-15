@@ -26,7 +26,8 @@ namespace backend.Services.LLM
                 {
                     new { role = "system", content = "You are a data center anomaly analysis assistant." },
                     new { role = "user", content = prompt },
-                }
+                },
+                max_tokens = 2000
             };
 
             var json = JsonSerializer.Serialize(request);

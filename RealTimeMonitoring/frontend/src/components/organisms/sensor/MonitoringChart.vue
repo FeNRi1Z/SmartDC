@@ -535,7 +535,7 @@ export default {
   width: 100%;
   background: white;
   display: flex;
-  justify-content: flex-end;
+  justify-content: flex-start;
   gap: 0.5rem;
   margin-bottom: 0.5rem;
 }

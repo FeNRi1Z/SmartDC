@@ -74,7 +74,7 @@ builder.Services.AddScoped<OpenRouterService>();
 
 builder.Services.AddHostedService<AnomalySuggestionWorker>();
 builder.Services.AddHostedService<NotificationWorker>();
-builder.Services.AddHostedService<AutoReportWorker>();
+// builder.Services.AddHostedService<AutoReportWorker>();
 
 builder.Services.AddSingleton<EmailService>();
 builder.Services.AddScoped<LineService>();

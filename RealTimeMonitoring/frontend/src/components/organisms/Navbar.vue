@@ -260,6 +260,7 @@ export default {
 
     const conn = getSensorConnection();
 
+    conn.off('noti-created');
     // New event notification
     conn.on('noti-created', (dto) => {
       this.addRealtimeNoti(dto);
@@ -269,6 +270,9 @@ export default {
   },
   beforeUnmount() {
     window.removeEventListener('resize', this.handleResize);
+
+    const conn = getSensorConnection();
+    conn.off('noti-created');
   },
   methods: {
     ...mapActions(useUiStore, ['toggleMobileMenu', 'handleResize']),

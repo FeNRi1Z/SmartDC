@@ -57,9 +57,15 @@
           <el-menu-item
             v-for="(item, index) in filteredEvents"
             :key="index"
-            :class="[ { Read: item.is_read === true }, getStatusClass(item.status) ]"
-            ><div @click.stop="handleMarkAsRead(item.id)" class="notification-item-content">
-              <span class="material-symbols-outlined unread-dot" > circle </span>
+            :class="[
+              { Read: item.is_read === true },
+              getStatusClass(item.status),
+            ]"
+            ><div
+              @click.stop="handleMarkAsRead(item.id)"
+              class="notification-item-content"
+            >
+              <span class="material-symbols-outlined unread-dot"> circle </span>
               Rack {{ item.rack_.rack_name }} :
               {{ item.to_package_.value }}
               {{ item.to_package_.service_type_.unit }} change -
@@ -131,12 +137,18 @@
           <el-menu-item
             v-for="(item, index) in filteredEvents"
             :key="index"
-            :class="[ { Read: item.is_read === true }, getStatusClass(item.status) ]"
-            ><div @click.stop="handleMarkAsRead(item.id)" class="notification-item-content">
+            :class="[
+              { Read: item.is_read === true },
+              getStatusClass(item.status),
+            ]"
+            ><div
+              @click.stop="handleMarkAsRead(item.id)"
+              class="notification-item-content"
+            >
               <span class="material-symbols-outlined unread-dot"> circle </span>
               Rack {{ item.rack_.rack_name }} :
               {{ item.to_package_.value }}
-              {{ item.to_package_.service_type_.unit }} change - 
+              {{ item.to_package_.service_type_.unit }} change -
               {{ item.status }}
             </div></el-menu-item
           >
@@ -240,22 +252,19 @@ export default {
   },
   methods: {
     getStatusClass(status) {
-
-        if (status === "Pending") {
-          return "status-pending";
-        }else if (status === "Canceled") {
-          return "status-canceled";
-        } 
-        else if (status === "In Progress") {
-          return "status-in-progress";
-        } else if (status === "Not Approved") {
-          return "status-not-approved";
-        } else if (status === "Success") {
-          return "status-success";
-        } else if (status === "Unsuccess") {
-          return "status-unsuccess";
-        }
-
+      if (status === "Pending") {
+        return "status-pending";
+      } else if (status === "Canceled") {
+        return "status-canceled";
+      } else if (status === "In Progress") {
+        return "status-in-progress";
+      } else if (status === "Not Approved") {
+        return "status-not-approved";
+      } else if (status === "Success") {
+        return "status-success";
+      } else if (status === "Unsuccess") {
+        return "status-unsuccess";
+      }
     },
     handleLogout() {
       console.log("Logging out...");
@@ -263,8 +272,15 @@ export default {
       this.taskStore.disConnect();
       this.$router.push("/");
     },
-    handleMarkAsRead(eventId) {
-      this.taskStore.markAsRead(eventId);
+
+    async handleMarkAsRead(eventId) {
+      // 1. ยิง API บอกว่าอ่านแล้ว
+      await this.taskStore.markAsRead(eventId);
+
+      // 2. ***สำคัญมาก***: ต้องยัด ID ใส่ Store ไว้ เพื่อให้หน้า Events ปลายทางรู้ว่าจะต้องหาตัวไหน
+      this.taskStore.selectEventRow = eventId;
+
+      // 3. สั่งเปลี่ยนหน้า
       this.$router.push("/Events");
     },
   },
@@ -390,7 +406,6 @@ export default {
   .el-sub-menu > .el-menu-item {
     font-size: clamp(16px, 18px, 20px);
   }
-  
 }
 </style>
 
@@ -435,6 +450,4 @@ export default {
 .el-menu--popup .el-menu-item.status-unsuccess .unread-dot {
   color: #d41243;
 }
-
-
 </style>

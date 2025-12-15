@@ -351,11 +351,22 @@ export default {
     },
   },
   async created() {
-    this.selectEventRow = this.taskStore.selectEventRow;
+    // 1. ดึงข้อมูลจาก Server ให้เสร็จก่อน
     await this.taskStore.fetchData("timestamp", "descending");
-    if (this.selectEventRow) {
-      this.findAndHighlight(this.selectEventRow);
-      this.taskStore.selectEventRow = null;
+
+    // 2. เช็คว่ามี ID ที่ต้อง Highlight ค้างอยู่ใน Store ไหม
+    const targetId = this.taskStore.selectEventRow;
+
+    if (targetId) {
+      // ใช้ setTimeout แทน $nextTick
+      // หน่วงเวลา 300ms เพื่อรอให้ el-table สร้าง <tr> เสร็จชัวร์ๆ
+      setTimeout(() => {
+        console.log("Start highlighting for ID:", targetId); // เช็ค log ดูว่าเข้ามาทำไหม
+        this.findAndHighlight(targetId);
+
+        // เคลียร์ค่าทิ้ง
+        this.taskStore.selectEventRow = null;
+      }, 100);
     }
   },
 };

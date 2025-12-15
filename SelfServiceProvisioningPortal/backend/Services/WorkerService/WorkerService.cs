@@ -57,7 +57,7 @@ namespace backend.Services.WorkerService
                                 try 
                                 {
                                     // การตั้งค่าการเชื่อมต่อ (ควรดึง Port จาก DB ถ้า Router แต่ละตัวใช้ Port ไม่เหมือนกัน)
-                                    string eveNgIp = "10.219.64.100";
+                                    string eveNgIp = "10.168.101.100";
                                     int routerConsolePort = 32770; // Port Console ของ Router ใน EVE-NG
 
                                     using (TcpClient client = new TcpClient())

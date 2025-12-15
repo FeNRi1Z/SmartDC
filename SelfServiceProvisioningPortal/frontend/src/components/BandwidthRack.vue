@@ -302,7 +302,7 @@ export default {
       } else {
         console.log(this.currentRow.rack_package_);
         this.$router.push({
-          name: "ColocationPackage", // ใช้ชื่อ route
+          name: "BandwidthPackage", // ใช้ชื่อ route
           params: { id: this.currentRow.rack_package_.rack_.rack_name }, // ต้องตรงกับ :id ใน path
           query: { status: this.currentRow.self_service_event_?.status },
         });

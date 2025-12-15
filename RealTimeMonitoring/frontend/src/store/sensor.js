@@ -238,9 +238,9 @@ export const useSensorStore = defineStore('sensor', {
         this.loadingEvents = false;
       }
     },
-    markRealtimeConnected() {
-      this.realtimeConnected = true;
-    },
+    // markRealtimeConnected() {
+    //   this.realtimeConnected = true;
+    // },
     addRealtimeEvent(event) {
       // ใส่บนสุด
       setTimeout(() => {

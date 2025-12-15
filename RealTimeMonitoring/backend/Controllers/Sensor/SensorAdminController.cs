@@ -91,6 +91,7 @@ namespace backend.Controllers.Sensor
 
             foreach (var ev in events)
             {
+                await _hub.Clients.All.SendAsync("noti-created", ev);
                 await _hub.Clients.All.SendAsync("event-created", ev);
                 await Task.Delay(50);
             }

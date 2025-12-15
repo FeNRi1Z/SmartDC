@@ -260,20 +260,19 @@ export default {
 
     const conn = getSensorConnection();
 
-    // New event
-    conn.on('event-created', (dto) => {
+    // New event notification
+    conn.on('noti-created', (dto) => {
       this.addRealtimeNoti(dto);
     });
 
     await startConnection();
-    this.markRealtimeConnected();
   },
   beforeUnmount() {
     window.removeEventListener('resize', this.handleResize);
   },
   methods: {
     ...mapActions(useUiStore, ['toggleMobileMenu', 'handleResize']),
-    ...mapActions(useSensorStore, ['markRealtimeConnected', 'addRealtimeNoti']),
+    ...mapActions(useSensorStore, ['addRealtimeNoti']),
     formatDateTime,
     onDropdownVisibleChange(type, visible) {
       if (type === 'bell' && visible) {

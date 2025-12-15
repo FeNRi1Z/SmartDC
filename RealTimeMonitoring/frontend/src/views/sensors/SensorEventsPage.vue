@@ -754,7 +754,7 @@ export default {
     });
 
     await startConnection();
-    this.markRealtimeConnected();
+    // this.markRealtimeConnected();
   },
   methods: {
     ...mapActions(useSensorStore, [
@@ -762,7 +762,7 @@ export default {
       'parseSuggestion',
       'applyFilters',
       'resetFilters',
-      'markRealtimeConnected',
+      // 'markRealtimeConnected',
       'addRealtimeEvent',
       'updateSuggestionRealtime',
     ]),

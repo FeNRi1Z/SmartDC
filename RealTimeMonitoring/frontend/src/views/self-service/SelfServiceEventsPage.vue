@@ -711,6 +711,8 @@ export default {
 
     const conn = getSelfServiceConnection();
 
+    conn.off('NewEvents');
+    conn.off('StatusUpdated');
     // New event
     conn.on('NewEvents', (dto) => {
       this.addNewEvent(dto);

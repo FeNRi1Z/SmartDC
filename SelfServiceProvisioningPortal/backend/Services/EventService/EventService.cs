@@ -138,7 +138,8 @@ namespace backend.Services.EventService
                     ssEvent.timestamp = DateTime.Now;
                     await _context.SaveChangesAsync();
                     await _hubContext.Clients.All.SendAsync("StatusUpdated");
-                    var emailNotification = await _context.ClientEmails.FirstOrDefaultAsync(ce => ce.user_!.id == ssEvent.rack_!.user_!.id);
+                    await _hubContext.Clients.All.SendAsync("RackUpdated");
+                    var emailNotification = await _context.ClientEmails.FirstOrDefaultAsync(ce => ce.user_!.id == ssEvent.rack_!.user_!.id && ce.is_selected == true);
                     var subject = $"Unfortunately, your request to change package at rack {ssEvent.rack_!.rack_name} has not been approved";
                     var bodyfornewChange = $"Dear {ssEvent.rack_!.user_!.email},\n\n" +
                         $"Your request to change your {ssEvent.to_package_!.service_type_!.type_name} package at rack {ssEvent.rack_!.rack_name} has been received.\n\n" +

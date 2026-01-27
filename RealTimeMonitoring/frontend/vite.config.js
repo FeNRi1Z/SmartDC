@@ -7,6 +7,7 @@ export default defineConfig({
   server: {
     host: true,
     port: 5173,
+    allowedHosts: ['frontend.realtimemonitoring.orb.local'],
     watch: {
       usePolling: true,
       interval: 150,

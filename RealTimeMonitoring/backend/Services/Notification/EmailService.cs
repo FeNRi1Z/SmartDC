@@ -12,7 +12,7 @@ namespace backend.Services.Notification
         private readonly string _smtpHost = "smtp.gmail.com";
         private readonly int _smtpPort = 587;
         private readonly string _smtpUser = "smartdc.thix@gmail.com";
-        private readonly string _smtpPass = "isoj xrmr eoch zahi";
+        private readonly string _smtpPass = "";
 
         public async Task SendAnomalyAlert(string toEmail, SensorEventDto dto)
         {
